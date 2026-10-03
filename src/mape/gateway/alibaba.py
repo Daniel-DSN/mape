@@ -9,7 +9,9 @@ the official Java SDK, 2026 release):
              access_token (when present), sign
     Body:    the API parameters (form-encoded)
     Sign:    HMAC-SHA256(app_secret, method + sorted(non-empty params))
-             → UPPERCASE hex
+             → UPPERCASE hex  (confirmed by the official example:
+             sign_method=sha256, sign = 64 uppercase hex chars — NOT
+             the legacy MD5 IOP protocol)
 
 Token flow: /auth/token/create with the OAuth code (uuid MUST be the
 same value used in the authorization URL — omit it in both places).
@@ -17,11 +19,11 @@ Access tokens last 24h (sandbox and production); auto-refresh runs
 BEFORE every call when near expiry.
 
 The AliExpress Dropshipping API endpoints used by Mape:
-- /auth/token/create              — exchange auth code for tokens
-- /auth/token/refresh             — renew the access token
-- /aliexpress.ds.product.list.query — search products by keyword
-- /aliexpress.ds.product.query      — product details (cost, stock, dims)
-- /aliexpress.ds.order.create      — place dropship order (ships to customer)
+- /auth/token/create               — exchange auth code for tokens
+- /auth/token/refresh              — renew the access token
+- aliexpress.ds.text.search        — search products by keyword
+- aliexpress.ds.product.get        — product details (cost, stock, dims)
+- aliexpress.ds.order.create       — place dropship order (ships to customer)
 """
 
 from __future__ import annotations
@@ -116,11 +118,11 @@ class FileAlibabaTokenStore(AlibabaTokenStore):
 class AlibabaClient:
     """Signed HTTP client for the AliExpress Open Platform.
 
-    IOP signing:
+    GOP signing (sha256 — the platform's current protocol):
         1. Collect ALL params (system + API, excluding 'sign')
-        2. Sort by key alphabetically
-        3. Concatenate: app_secret + key1value1key2value2... + app_secret
-        4. MD5 hash → the 'sign' parameter
+        2. Sort by key alphabetically, drop empty values
+        3. Concatenate: method + key1value1key2value2...
+        4. HMAC-SHA256(app_secret, that string) → UPPERCASE hex
     """
 
     BASE_URL = "https://api-sg.aliexpress.com"
@@ -158,11 +160,15 @@ class AlibabaClient:
             method="/auth/token/create",
             api_params=params,
         )
+        # Doc (authtokencreate): seller_id/account_id are TOP-LEVEL
+        # fields of the token response — some builds nest them under
+        # user_info, so accept both (the old shape silently lost the id).
+        user_info = raw.get("user_info") or {}
         token = AlibabaToken(
             access_token=raw.get("access_token", ""),
             refresh_token=raw.get("refresh_token", ""),
-            account_id=raw.get("account_id", ""),
-            seller_id=raw.get("user_info", {}).get("seller_id", ""),
+            account_id=raw.get("account_id") or user_info.get("account_id", ""),
+            seller_id=raw.get("seller_id") or user_info.get("seller_id", ""),
             expires_in_seconds=int(raw.get("expires_in", 0) or 0),
             refresh_expires_in_seconds=int(raw.get("refresh_expires_in", 0) or 0),
         )
@@ -234,6 +240,10 @@ class AlibabaClient:
         Returns the FULL truth: per-SKU stock and prices, package
         dimensions (feeds the ML shipping quote), delivery time to
         Brazil, store ratings — everything the listing needs.
+
+        Doc: ship_to_country and product_id are REQUIRED; the response
+        language/currency ride `target_language`/`target_currency`
+        (there is no `local` parameter on this endpoint).
         """
         return self._post(
             method="aliexpress.ds.product.get",
@@ -241,7 +251,7 @@ class AlibabaClient:
                 "product_id": product_id,
                 "ship_to_country": "BR",
                 "target_currency": "BRL",
-                "local": "pt_BR",
+                "target_language": "pt_BR",
             },
         )
 
@@ -261,7 +271,6 @@ class AlibabaClient:
         mobile_no: str = "",
         phone_country: str = "55",
         cpf: str = "",
-        currency: str = "BRL",
         order_memo: str = "",
     ) -> dict:
         """Build the PROVEN DS order DTO (validated against live API 2026-10).
@@ -271,6 +280,11 @@ class AlibabaClient:
         - province (full name: "California" not "CA"; "Minas Gerais" not "MG")
         - cpf (no dots: "03105468188" not "031.054.681-88")
         - param_place_order_request4_open_api_d_t_o (the underscores ARE real)
+
+        The DTO holds ONLY out_order_id / logistics_address /
+        product_items. `payment` and the other DS extras live in the
+        SEPARATE `ds_extend_request` parameter (see place_order) —
+        sending them inside the DTO is rejected as unknown fields.
         """
         logistics = {
             "contact_person": customer_name,
@@ -294,32 +308,40 @@ class AlibabaClient:
                 "sku_attr": sku_attr,
                 "order_memo": order_memo,
             }],
-            "payment": {"pay_currency": currency},
         }
 
-    def place_order(self, order_params: dict) -> dict:
+    def place_order(self, order_params: dict, currency: str = "") -> dict:
         """Place a dropship order — ships directly to the end customer.
 
-        The GOP API takes ONE parameter: the
-        param_place_order_request4_open_api_dto JSON DTO (research:
-        live API probe, 2026-10). Everything else (address, SKUs,
-        quantities) travels inside it.
+        Two form parameters travel together:
+        - param_place_order_request4_open_api_d_t_o — the order DTO
+          (out_order_id, logistics_address, product_items)
+        - ds_extend_request — DS extras; `payment.pay_currency` goes
+          HERE (doc: ds_extend_request.payment), never in the DTO.
+
+        out_order_id is the idempotency key: retries of the same order
+        MUST reuse it or AE will double-charge.
         """
         # ensure_ascii=True: escaped accentuation survives composed JSON
         # (the DTO goes inside a form param — non-ASCII breaks the
         # server-side JSON decode → "missing parameter" lies)
         import json
 
+        api_params = {
+            "param_place_order_request4_open_api_d_t_o":
+                json.dumps(order_params),  # ASCII only = safe
+        }
+        if currency:
+            api_params["ds_extend_request"] = json.dumps(
+                {"payment": {"pay_currency": currency}}
+            )
         return self._post(
             method="aliexpress.ds.order.create",
-            api_params={
-                "param_place_order_request4_open_api_d_t_o":
-                    json.dumps(order_params),  # ASCII only = safe
-            },
+            api_params=api_params,
         )
 
     # ------------------------------------------------------------------
-    # IOP protocol
+    # GOP protocol (sha256)
     # ------------------------------------------------------------------
 
     def _sign(self, api_name: str, params: dict) -> str:
@@ -441,12 +463,18 @@ class AliExpressWebhookVerifier:
         self._app_secret = app_secret.encode()
 
     def verify(self, raw_body: bytes, authorization_header: str) -> bool:
-        """True if the signature matches (constant-time, no leaks)."""
-        if not authorization_header:
+        """True if the signature matches (constant-time, no leaks).
+
+        The header is hex LOWERCASE — the opposite of the API signature
+        (which is UPPERCASE). Compare the RAW BYTES as received: any
+        re-serialization changes key order and kills the match.
+        """
+        if not authorization_header or not authorization_header.strip():
             return False
         expected = hmac.new(
             self._app_secret,
             self._app_key + raw_body,
             hashlib.sha256,
-        ).hexdigest()  # lowercase hex — THE webhooks format
-        return hmac.compare_digest(expected.lower(), authorization_header.lower())
+        ).hexdigest()
+        given = authorization_header.strip().lower()
+        return hmac.compare_digest(expected, given)

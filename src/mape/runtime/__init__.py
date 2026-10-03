@@ -56,6 +56,12 @@ def main(argv: list[str] | None = None) -> int:
     dropship_parser.add_argument("--address", default=None)
     dropship_parser.add_argument("--city", default=None)
     dropship_parser.add_argument("--zip", default=None)
+    dropship_parser.add_argument("--province", default=None,
+                                 help="Full province/state name (AE requires it)")
+    dropship_parser.add_argument("--country", default="BR",
+                                 help="Destination country code (AE requires it)")
+    dropship_parser.add_argument("--cpf", default=None,
+                                 help="Buyer CPF (required for BR deliveries)")
     dropship_parser.add_argument("--real", action="store_true",
                                   help="Place a REAL AliExpress DS order")
 

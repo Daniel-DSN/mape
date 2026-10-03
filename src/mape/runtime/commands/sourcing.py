@@ -593,7 +593,9 @@ def cmd_cheapest(args) -> int:
 
     raw = client._post("aliexpress.ds.text.search", {
         "keyWord": args.keyword,
-        "local": "en_US",
+        # Live probe (2026-10): pt_BR returns Portuguese titles for PT
+        # keywords (en_US answers watering cans for "caneca").
+        "local": "pt_BR",
         "countryCode": "BR",
         "currency": "BRL",
         "pageSize": "50",
@@ -662,35 +664,44 @@ def cmd_dropship(args) -> int:
         client = AlibabaClient(app_key, app_secret, store=store)
 
         def real_supplier_order(params):
-            dto = client.build_ds_order(
-                out_order_id=params.get("out_order_id", f"DS-{args.order_id}"),
-                product_id=int(params.get("product_id", 0)),
-                sku_attr=params.get("sku_attr", ""),
-                quantity=int(params.get("quantity", 1)),
-                customer_name=params.get("customer_name", ""),
-                country=params.get("country", "BR"),
-                province=params.get("province", ""),
-                city=params.get("city", ""),
-                address=params.get("address", ""),
-                zip_code=params.get("zip", ""),
-                mobile_no=params.get("mobile_no", ""),
-                phone_country=params.get("phone_country", "55"),
-                cpf=params.get("cpf", ""),
-                currency=params.get("currency", "BRL"),
-                order_memo=params.get("order_memo", "DS order — no AE invoice"),
+            """The orchestrator hands over the AE-shaped DTO pieces."""
+            items = (params.get("product_items") or [{}])[0]
+            address = params.get("logistics_address") or {}
+            product_id = items.get("product_id", 0)
+            try:
+                product_id = int(product_id)
+            except (TypeError, ValueError):
+                # SKUs like "AE-1005005169097710" carry the AE id
+                digits = "".join(c for c in str(product_id) if c.isdigit())
+                product_id = int(digits) if digits else 0
+
+            dto = {
+                "out_order_id": params.get("out_order_id") or f"DS-{args.order_id}",
+                "logistics_address": address,
+                "product_items": [{
+                    "product_id": product_id,
+                    "product_count": int(items.get("product_count", 1)),
+                    **({"sku_attr": items["sku_attr"]}
+                       if items.get("sku_attr") else {}),
+                }],
+            }
+            response = client.place_order(dto, currency="BRL")
+            result = response.get("result") or (
+                (response.get("data") or {}).get("result") or {}
             )
-            response = client.place_order(dto)
-            result = response.get("result", {})
-            if result.get("is_success"):
-                return {
-                    "order_id": str(result.get("order_id", "")),
-                    "order_amount": str(result.get("total_amount", "")),
-                    "tracking_number": str(result.get("tracking_number", "")),
-                }
-            raise RuntimeError(
-                f"AE DS error: {result.get('error_code', '?')} — "
-                f"{result.get('error_msg', 'unknown')}"
-            )
+            if not result.get("is_success"):
+                raise RuntimeError(
+                    f"AE DS error: {result.get('error_code', '?')} — "
+                    f"{result.get('error_msg', 'unknown')}"
+                )
+            # Doc: ds.order.create answers {is_success, order_list[]}.
+            # NO amount and NO tracking here — both arrive later.
+            order_list = result.get("order_list") or []
+            return {
+                "order_id": str(order_list[0]) if order_list else "",
+                "order_amount": "",
+                "tracking_number": "",
+            }
 
         order_placer = real_supplier_order
         print("  → REAL MODE: ds.order.create (GOP)")
@@ -710,19 +721,28 @@ def cmd_dropship(args) -> int:
         order_placer=order_placer,
     )
 
+    # country/province/city/address are REQUIRED by ds.order.create
+    # (the API answers B_DROPSHIPPER_DELIVERY_ADDRESS_VALIDATE_FAIL
+    # without them) — to_logistics_address() maps these onto the DTO.
     address = {
         "full_name": args.customer_name or "Cliente",
         "phone": args.customer_phone or "",
         "address1": args.address or "",
         "city": args.city or "",
         "zip": args.zip or "",
+        "province": getattr(args, "province", "") or "",
+        "country": getattr(args, "country", "") or "BR",
+        "cpf": getattr(args, "cpf", "") or "",
     }
 
     result = orchestrator.fulfill(args.order_id, address)
     if result:
-        print(f"\n  ✓ Order {args.order_id} → AliExpress {result.get('order_id', '?')}")
-        print(f"    Supplier cost: R$ {result.get('order_amount', '?')}")
-        print(f"    Tracking: {result.get('tracking_number', 'pending')}")
+        from ...core.money import from_cents
+        print(f"\n  ✓ Order {args.order_id} → AliExpress "
+              f"{result.supplier_order_id or '(id pending)'}")
+        print(f"    Supplier cost: {from_cents(result.supplier_cost_cents)}")
+        print(f"    Expected margin: {from_cents(result.expected_margin_cents)}")
+        print(f"    Tracking: {result.tracking_number or 'pending'}")
         return 0
     print(f"\n  ✗ Order {args.order_id} not fulfillable (check verdict/quarantine)")
     return 1

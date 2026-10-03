@@ -1,0 +1,375 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 682,
+  "lastModified": "2022-04-07 16:12:58",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 3086,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 682,
+      "errorCodes": {
+        "data": [
+          {
+            "codeDesc": "Failed to obtain the solution",
+            "code": "4005",
+            "data": [],
+            "solution": " Failed to retrieve the plan. Check if a plan exists.",
+            "id": 522
+          }
+        ],
+        "id": 522
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 521
+      },
+      "title": "Seller accepts standard resolution proposal",
+      "path": "aliexpress.issue.solution.agree",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result_object",
+                "demo": "true",
+                "required": false,
+                "paramType": "3",
+                "mappingValue": "result->result_object",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197221,
+                "apiId": "303983",
+                "docVisible": false,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "resultObject",
+                "parentId": 4197218,
+                "dataSecurityLevel": "s2",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"是否成功\"},{\"en_US\":\"Success indicator\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "buyer_login_id",
+                "demo": "tomdddd",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197213,
+                "apiId": "303983",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "buyerLoginId",
+                "parentId": 4197212,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"买家登录id\"},{\"en_US\":\"Buyer's login ID\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "issue_id",
+                "demo": "124567",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197214,
+                "apiId": "303983",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "issueId",
+                "parentId": 4197212,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"纠纷id\"},{\"en_US\":\"Dispute ID\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "return_address_id",
+                "demo": "456789",
+                "required": false,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197215,
+                "apiId": "303983",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "returnAddressId",
+                "parentId": 4197212,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"若退货需提供退货地址id\"},{\"en_US\":\"Return address ID (required if a return is involved)\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "solution_id",
+                "demo": "1234567",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197217,
+                "apiId": "303983",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "solutionId",
+                "parentId": 4197212,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"同意方案id\"},{\"en_US\":\"Accepted proposal ID\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.issue.solution.agree\");\nrequest.addApiParameter(\"buyer_login_id\", \"tomdddd\");\nrequest.addApiParameter(\"issue_id\", \"124567\");\nrequest.addApiParameter(\"return_address_id\", \"456789\");\nrequest.addApiParameter(\"solution_id\", \"1234567\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.issue.solution.agree');\n$request->addApiParam('buyer_login_id','tomdddd');\n$request->addApiParam('issue_id','124567');\n$request->addApiParam('return_address_id','456789');\n$request->addApiParam('solution_id','1234567');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.issue.solution.agree\");\nrequest.AddApiParameter(\"buyer_login_id\", \"tomdddd\");\nrequest.AddApiParameter(\"issue_id\", \"124567\");\nrequest.AddApiParameter(\"return_address_id\", \"456789\");\nrequest.AddApiParameter(\"solution_id\", \"1234567\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.issue.solution.agree')\nrequest.add_api_parameter(\"buyer_login_id\", \"tomdddd\")\nrequest.add_api_parameter(\"issue_id\", \"124567\")\nrequest.add_api_parameter(\"return_address_id\", \"456789\")\nrequest.add_api_parameter(\"solution_id\", \"1234567\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.issue.solution.agree')\nrequest.add_api_param('buyer_login_id', 'tomdddd')\nrequest.add_api_param('issue_id', '124567')\nrequest.add_api_param('return_address_id', '456789')\nrequest.add_api_param('solution_id', '1234567')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.issue.solution.agree' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051599471' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'buyer_login_id=tomdddd' \\\n-d 'issue_id=124567' \\\n-d 'return_address_id=456789' \\\n-d 'solution_id=1234567' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 520,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\",\n  \"aliexpress_issue_solution_agree_response\": {\n    \"result_object\": \"true\"\n  }\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result_object\": \"true\",\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 520
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 521
+      },
+      "lastModified": "2022-04-07 16:12:58",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4197213,
+            "data": [],
+            "children": [],
+            "name": "buyer_login_id",
+            "id": 521,
+            "type": "String",
+            "required": true,
+            "desc": "Buyer's login ID"
+          },
+          {
+            "treeId": 4197214,
+            "data": [],
+            "children": [],
+            "name": "issue_id",
+            "id": 521,
+            "type": "Number",
+            "required": true,
+            "desc": "Dispute ID"
+          },
+          {
+            "treeId": 4197215,
+            "data": [],
+            "children": [],
+            "name": "return_address_id",
+            "id": 521,
+            "type": "Number",
+            "required": false,
+            "desc": "Return address ID (required if a return is involved)"
+          },
+          {
+            "treeId": 4197217,
+            "data": [],
+            "children": [],
+            "name": "solution_id",
+            "id": 521,
+            "type": "Number",
+            "required": true,
+            "desc": "Accepted proposal ID"
+          }
+        ],
+        "id": 521
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 3086,
+      "desc": "Seller accepts standard resolution proposal\n",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4197221,
+            "data": [],
+            "children": [],
+            "name": "result_object",
+            "id": 706,
+            "type": "Boolean",
+            "required": false,
+            "desc": "Success indicator"
+          }
+        ],
+        "id": 706
+      }
+    }
+  ]
+}

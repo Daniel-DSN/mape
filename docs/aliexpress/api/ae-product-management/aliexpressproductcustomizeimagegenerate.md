@@ -1,0 +1,82 @@
+# Graph interface
+
+- **Source**: https://openservice.aliexpress.com/doc/api.htm
+- **Section**: AE-Product Management
+- **docId**: 1784
+
+## Overview
+
+Graph interface
+
+- **Last modified**: 2025-02-13 17:21:10
+- **Views**: 3561
+- **Auth type**: 1
+- **Path**: `aliexpress.product.customize.image.generate`
+- **Method**: `GET/POST`
+
+## Request parameters
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `param0` | Object | yes |  |
+| `param0.mask_image_url` | String | yes |  |
+| `param0.background_image_url` | String | yes |  |
+
+## Common (system) parameters
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `app_key` | String | yes | Unique app ID issued by AE Open Platform console when you apply for an app category |
+| `timestamp` | String | yes | The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time |
+| `access_token` | String | yes | API interface call credentials |
+| `sign_method` | String | yes | The HMAC hash algorithm you are using to calculate your signature |
+| `sign` | String | yes | Part of the authentication process that is used for identifying and verifying who is sending a request (click [here](https://developers.aliexpress.com/doc.htm?docId=107468&docType=1) for details) |
+
+## Response parameters
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `result` | Object | yes | result |
+| `result.success` | Boolean | yes | Whether the combination is successful |
+| `result.model` | Object | yes | generate image url |
+| `result.msg_info` | String | yes | Error info |
+| `result.msg_code` | String | yes | Error code |
+
+## Request example (cURL)
+
+```bash
+curl -X POST url + 'aliexpress.product.customize.image.generate' \\
+-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\
+-d 'app_key=12345678' \\
+-d 'timestamp=1791051553058' \\
+-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\
+-d 'sign_method=sha256' \\
+-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\
+-d 'param0=%7B%22background_image_url%22%3A%22https%3A%2F%2Fae01.alicdn.com%2Fkf%2FS6c4a833153d74c1f8a2d857f155e2d69S.jpeg%22%2C%22mask_image_url%22%3A%22https%3A%2F%2Fae01.alicdn.com%2Fkf%2FSd8cf22f523c04c0595fd4811b96ee243p.png%22%7D' \\
+```
+
+## Request example (Python)
+
+```python
+client = iop.IopClient(url, appkey ,appSecret)
+request = iop.IopRequest('aliexpress.product.customize.image.generate')
+request.add_api_param('param0', '{\\"background_image_url\\":\\"https://ae01.alicdn.com/kf/S6c4a833153d74c1f8a2d857f155e2d69S.jpeg\\",\\"mask_image_url\\":\\"https://ae01.alicdn.com/kf/Sd8cf22f523c04c0595fd4811b96ee243p.png\\"}')
+response = client.execute(request, access_token)
+print(response.type)
+print(response.body)
+```
+
+## Response example
+
+```json
+{
+ "result": {
+ "msg_code": "null",
+ "success": "true",
+ "msg_info": "null",
+ "model": {}
+ },
+ "code": "0",
+ "request_id": "0ba2887315178178017221014"
+}
+```

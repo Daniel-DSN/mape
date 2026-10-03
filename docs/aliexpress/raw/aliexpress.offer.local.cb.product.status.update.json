@@ -1,0 +1,420 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 1745,
+  "lastModified": "2024-11-19 20:37:13",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 1802,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 1745,
+      "errorCodes": {
+        "data": [
+          {
+            "codeDesc": "It is forbidden to remove products from the shelves during the event. Please do not call",
+            "code": "500023",
+            "data": [],
+            "solution": "It is forbidden to remove products from the shelves during the event. Please do not call",
+            "id": 2544
+          }
+        ],
+        "id": 2544
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 2543
+      },
+      "title": "AE - Local Crossborder - Product Status Update",
+      "path": "aliexpress.offer.local.cb.product.status.update",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "product_id",
+                "demo": "100123123123",
+                "required": true,
+                "paramType": "2",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4124424,
+                "apiId": "302813",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "productId",
+                "parentId": 4124423,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"商品id\"},{\"en_US\":\"product id\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "success",
+                "demo": "true",
+                "required": true,
+                "paramType": "3",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4124425,
+                "apiId": "302813",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "success",
+                "parentId": 4124423,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"是否成功\"},{\"en_US\":\"if operation success\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "channel",
+                "demo": "AE_GLOBAL",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4124418,
+                "apiId": "302813",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "channel",
+                "parentId": 4124411,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"渠道（可以在这个API中查询：global.seller.relation.query）\"},{\"en_US\":\"refer to global.seller.relation.query\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "product_opt_type",
+                "demo": "ON_SHELF",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4124421,
+                "apiId": "302813",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "productOptType",
+                "parentId": 4124411,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"ON_SHELF/OFF_SHELF\"},{\"en_US\":\"ON_SHELF/OFF_SHELF\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "channel_seller_id",
+                "demo": "6046768601",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4124414,
+                "apiId": "302813",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "channelSellerId",
+                "parentId": 4124411,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"渠道seller id （可以在这个API中查询：global.seller.relation.query）， 请使用 business_type = AE_GLOBAL 的跨境店铺 channel_seller_id\"},{\"en_US\":\"Channel seller id (can be queried in this API: global.seller.relation.query), please use the overseas hosted store channel_seller_id with business_type = AE_GLOBAL\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "product_id",
+                "demo": "101232323232",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4124415,
+                "apiId": "302813",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "productId",
+                "parentId": 4124411,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"商品id\"},{\"en_US\":\"product id\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.offer.local.cb.product.status.update\");\nrequest.addApiParameter(\"channel\", \"AE_GLOBAL\");\nrequest.addApiParameter(\"product_opt_type\", \"ON_SHELF\");\nrequest.addApiParameter(\"channel_seller_id\", \"6046768601\");\nrequest.addApiParameter(\"product_id\", \"101232323232\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.offer.local.cb.product.status.update');\n$request->addApiParam('channel','AE_GLOBAL');\n$request->addApiParam('product_opt_type','ON_SHELF');\n$request->addApiParam('channel_seller_id','6046768601');\n$request->addApiParam('product_id','101232323232');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.offer.local.cb.product.status.update\");\nrequest.AddApiParameter(\"channel\", \"AE_GLOBAL\");\nrequest.AddApiParameter(\"product_opt_type\", \"ON_SHELF\");\nrequest.AddApiParameter(\"channel_seller_id\", \"6046768601\");\nrequest.AddApiParameter(\"product_id\", \"101232323232\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.offer.local.cb.product.status.update')\nrequest.add_api_parameter(\"channel\", \"AE_GLOBAL\")\nrequest.add_api_parameter(\"product_opt_type\", \"ON_SHELF\")\nrequest.add_api_parameter(\"channel_seller_id\", \"6046768601\")\nrequest.add_api_parameter(\"product_id\", \"101232323232\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.offer.local.cb.product.status.update')\nrequest.add_api_param('channel', 'AE_GLOBAL')\nrequest.add_api_param('product_opt_type', 'ON_SHELF')\nrequest.add_api_param('channel_seller_id', '6046768601')\nrequest.add_api_param('product_id', '101232323232')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.offer.local.cb.product.status.update' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051568857' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'channel=AE_GLOBAL' \\\n-d 'product_opt_type=ON_SHELF' \\\n-d 'channel_seller_id=6046768601' \\\n-d 'product_id=101232323232' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 2542,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\",\n  \"aliexpress_offer_local_cb_product_status_update_response\": {\n    \"success\": \"true\",\n    \"product_id\": \"100123123123\"\n  }\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"code\": \"0\",\n  \"success\": \"true\",\n  \"product_id\": \"100123123123\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 2542
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 2543
+      },
+      "lastModified": "2024-11-19 20:37:13",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4124418,
+            "data": [],
+            "children": [],
+            "name": "channel",
+            "id": 2543,
+            "type": "String",
+            "required": true,
+            "desc": "refer to global.seller.relation.query"
+          },
+          {
+            "treeId": 4124421,
+            "data": [],
+            "children": [],
+            "name": "product_opt_type",
+            "id": 2543,
+            "type": "String",
+            "required": true,
+            "desc": "ON_SHELF/OFF_SHELF"
+          },
+          {
+            "treeId": 4124414,
+            "data": [],
+            "children": [],
+            "name": "channel_seller_id",
+            "id": 2543,
+            "type": "Number",
+            "required": true,
+            "desc": "Channel seller id (can be queried in this API: global.seller.relation.query), please use the overseas hosted store channel_seller_id with business_type = AE_GLOBAL"
+          },
+          {
+            "treeId": 4124415,
+            "data": [],
+            "children": [],
+            "name": "product_id",
+            "id": 2543,
+            "type": "Number",
+            "required": true,
+            "desc": "product id"
+          }
+        ],
+        "id": 2543
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 1802,
+      "desc": "AE Local Crossborder Apply Product onshelf/ offshelf",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4124424,
+            "data": [],
+            "children": [],
+            "name": "product_id",
+            "id": 2545,
+            "type": "Number",
+            "required": true,
+            "desc": "product id"
+          },
+          {
+            "treeId": 4124425,
+            "data": [],
+            "children": [],
+            "name": "success",
+            "id": 2545,
+            "type": "Boolean",
+            "required": true,
+            "desc": "if operation success"
+          }
+        ],
+        "id": 2545
+      }
+    }
+  ]
+}

@@ -1,0 +1,416 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 670,
+  "lastModified": "2022-04-07 16:12:37",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 3836,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 670,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 416
+      },
+      "title": "delete unreferenced images",
+      "path": "aliexpress.photobank.redefining.delunusephoto",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "2",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result",
+                "demo": "0",
+                "required": false,
+                "paramType": "4",
+                "mappingValue": "result",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "error_message",
+                    "demo": "系统异常！",
+                    "required": false,
+                    "paramType": "1",
+                    "mappingValue": "result->error_message",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4200139,
+                    "apiId": "304077",
+                    "docVisible": false,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "errorMessage",
+                    "parentId": 4200138,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"错误信息\"},{\"en_US\":\"error message\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "is_success",
+                    "demo": "true",
+                    "required": false,
+                    "paramType": "3",
+                    "mappingValue": "result->is_success",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4200140,
+                    "apiId": "304077",
+                    "docVisible": false,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "success",
+                    "parentId": 4200138,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "boolean",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"success:调用是否成功, true或者false;\"},{\"en_US\":\"call status\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "error_code",
+                    "demo": "16009999",
+                    "required": false,
+                    "paramType": "2",
+                    "mappingValue": "result->error_code",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4200141,
+                    "apiId": "304077",
+                    "docVisible": false,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "errorCode",
+                    "parentId": 4200138,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "java.lang.Integer",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"错误代码\"},{\"en_US\":\"error code\"}]"
+                  }
+                ],
+                "maxListSize": "",
+                "id": 4200138,
+                "apiId": "304077",
+                "docVisible": false,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "s2",
+                "serviceParamPath": "com.aliexpress.icopenapi.photobank.domain.AeopDeleteImageResponse",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"result\"},{\"en_US\":\"result\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "2",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "aeop_delete_image_request",
+                "demo": "{}",
+                "required": false,
+                "paramType": "Object",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [
+                  {
+                    "serviceParamHttpType": "3",
+                    "serviceParamType": "1",
+                    "hitLog": false,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "image_repository_id",
+                    "demo": "100403959",
+                    "required": false,
+                    "paramType": "Number",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4200137,
+                    "apiId": "304077",
+                    "docVisible": false,
+                    "paramOrder": "0",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "1",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "imageRepositoryId",
+                    "parentId": 4200136,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.lang.Long",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"图片ID(通过“图片银行列表分页查询”接口进行获取，出参中“ iid:图片”为图片ID。\"},{\"en_US\":\"image id\"}]"
+                  }
+                ],
+                "maxListSize": "",
+                "id": 4200136,
+                "apiId": "304077",
+                "docVisible": false,
+                "paramOrder": "1",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "com.aliexpress.icopenapi.photobank.domain.AeopDeleteImageRequest",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"none\"},{\"en_US\":\"none\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.photobank.redefining.delunusephoto\");\nrequest.addApiParameter(\"aeop_delete_image_request\", \"{\\\"image_repository_id\\\":\\\"100403959\\\"}\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.photobank.redefining.delunusephoto');\n$request->addApiParam('aeop_delete_image_request','{\\\"image_repository_id\\\":\\\"100403959\\\"}');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.photobank.redefining.delunusephoto\");\nrequest.AddApiParameter(\"aeop_delete_image_request\", \"{\\\"image_repository_id\\\":\\\"100403959\\\"}\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.photobank.redefining.delunusephoto')\nrequest.add_api_parameter(\"aeop_delete_image_request\", \"{\\\"image_repository_id\\\":\\\"100403959\\\"}\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.photobank.redefining.delunusephoto')\nrequest.add_api_param('aeop_delete_image_request', '{\\\"image_repository_id\\\":\\\"100403959\\\"}')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.photobank.redefining.delunusephoto' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051581685' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'aeop_delete_image_request=%7B%22image_repository_id%22%3A%22100403959%22%7D' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 415,
+            "complexResponseCode": "{\n  \"aliexpress_photobank_redefining_delunusephoto_response\": {\n    \"result\": {\n      \"error_message\": \"系统异常！\",\n      \"error_code\": \"16009999\",\n      \"is_success\": \"true\"\n    }\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result\": {\n    \"error_message\": \"系统异常！\",\n    \"error_code\": \"16009999\",\n    \"is_success\": \"true\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 415
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 416
+      },
+      "lastModified": "2022-04-07 16:12:37",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4200136,
+            "data": [],
+            "children": [
+              {
+                "treeId": 4200137,
+                "data": [],
+                "children": [],
+                "name": "image_repository_id",
+                "id": 416,
+                "type": "Number",
+                "required": false,
+                "desc": "image id"
+              }
+            ],
+            "name": "aeop_delete_image_request",
+            "id": 416,
+            "type": "Object",
+            "required": false,
+            "desc": "none"
+          }
+        ],
+        "id": 416
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 3836,
+      "desc": "delete unreferenced images",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4200138,
+            "data": [],
+            "children": [
+              {
+                "treeId": 4200139,
+                "data": [],
+                "children": [],
+                "name": "error_message",
+                "id": 815,
+                "type": "String",
+                "required": false,
+                "desc": "error message"
+              },
+              {
+                "treeId": 4200140,
+                "data": [],
+                "children": [],
+                "name": "is_success",
+                "id": 815,
+                "type": "Boolean",
+                "required": false,
+                "desc": "call status"
+              },
+              {
+                "treeId": 4200141,
+                "data": [],
+                "children": [],
+                "name": "error_code",
+                "id": 815,
+                "type": "Number",
+                "required": false,
+                "desc": "error code"
+              }
+            ],
+            "name": "result",
+            "id": 815,
+            "type": "Object",
+            "required": false,
+            "desc": "result"
+          }
+        ],
+        "id": 815
+      }
+    }
+  ]
+}

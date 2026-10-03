@@ -1,0 +1,412 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 1947,
+  "lastModified": "2025-07-17 14:37:00",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 2281,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 1947,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 2799
+      },
+      "title": "New and old size attributes support querying",
+      "path": "aliexpress.offer.redefining.supportsizeprop",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "success",
+                "demo": "true",
+                "required": false,
+                "paramType": "3",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4164360,
+                "apiId": "303411",
+                "docVisible": false,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "isSuccess",
+                "parentId": 4164359,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"请求结果：成功，失败\"},{\"en_US\":\"response success\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "support_new_size",
+                "demo": "true",
+                "required": false,
+                "paramType": "3",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4164361,
+                "apiId": "303411",
+                "docVisible": false,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "supportNewSizeProp",
+                "parentId": 4164359,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"是否支持新版尺寸属性\"},{\"en_US\":\"support new size prop\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "support_old_size",
+                "demo": "true",
+                "required": false,
+                "paramType": "3",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4164362,
+                "apiId": "303411",
+                "docVisible": false,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "supportOldSizeProp",
+                "parentId": 4164359,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"是否支持旧版尺寸属性\"},{\"en_US\":\"support old size prop\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "channel_seller_id",
+                "demo": "2671514005",
+                "required": false,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4164355,
+                "apiId": "303411",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "channelSellerId",
+                "parentId": 4164354,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"渠道seller id,不填则默认使用当前登录卖家id （可以在这个API中查询：global.seller.relation.query)\"},{\"en_US\":\"channel seller id\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "category_id",
+                "demo": "211105",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4164356,
+                "apiId": "303411",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "categoryId",
+                "parentId": 4164354,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"叶子类目id\"},{\"en_US\":\"leaf category id\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "product_id",
+                "demo": "1005009287761121",
+                "required": false,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4164357,
+                "apiId": "303411",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "productId",
+                "parentId": 4164354,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"商品id,编辑场景有商品就传，新发没商品不用传\"},{\"en_US\":\"product id\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.offer.redefining.supportsizeprop\");\nrequest.addApiParameter(\"channel_seller_id\", \"2671514005\");\nrequest.addApiParameter(\"category_id\", \"211105\");\nrequest.addApiParameter(\"product_id\", \"1005009287761121\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.offer.redefining.supportsizeprop');\n$request->addApiParam('channel_seller_id','2671514005');\n$request->addApiParam('category_id','211105');\n$request->addApiParam('product_id','1005009287761121');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.offer.redefining.supportsizeprop\");\nrequest.AddApiParameter(\"channel_seller_id\", \"2671514005\");\nrequest.AddApiParameter(\"category_id\", \"211105\");\nrequest.AddApiParameter(\"product_id\", \"1005009287761121\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.offer.redefining.supportsizeprop')\nrequest.add_api_parameter(\"channel_seller_id\", \"2671514005\")\nrequest.add_api_parameter(\"category_id\", \"211105\")\nrequest.add_api_parameter(\"product_id\", \"1005009287761121\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.offer.redefining.supportsizeprop')\nrequest.add_api_param('channel_seller_id', '2671514005')\nrequest.add_api_param('category_id', '211105')\nrequest.add_api_param('product_id', '1005009287761121')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.offer.redefining.supportsizeprop' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051555130' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'channel_seller_id=2671514005' \\\n-d 'category_id=211105' \\\n-d 'product_id=1005009287761121' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 2798,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_offer_redefining_supportsizeprop_response\": {\n    \"support_old_size\": \"true\",\n    \"success\": \"true\",\n    \"support_new_size\": \"true\"\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"code\": \"0\",\n  \"support_old_size\": \"true\",\n  \"success\": \"true\",\n  \"support_new_size\": \"true\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 2798
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 2799
+      },
+      "lastModified": "2025-07-17 14:37:00",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4164355,
+            "data": [],
+            "children": [],
+            "name": "channel_seller_id",
+            "id": 2799,
+            "type": "Number",
+            "required": false,
+            "desc": "channel seller id"
+          },
+          {
+            "treeId": 4164356,
+            "data": [],
+            "children": [],
+            "name": "category_id",
+            "id": 2799,
+            "type": "Number",
+            "required": true,
+            "desc": "leaf category id"
+          },
+          {
+            "treeId": 4164357,
+            "data": [],
+            "children": [],
+            "name": "product_id",
+            "id": 2799,
+            "type": "Number",
+            "required": false,
+            "desc": "product id"
+          }
+        ],
+        "id": 2799
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 2281,
+      "desc": "Check if the product and category support the use of new and old sizes",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4164360,
+            "data": [],
+            "children": [],
+            "name": "success",
+            "id": 2801,
+            "type": "Boolean",
+            "required": false,
+            "desc": "response success"
+          },
+          {
+            "treeId": 4164361,
+            "data": [],
+            "children": [],
+            "name": "support_new_size",
+            "id": 2801,
+            "type": "Boolean",
+            "required": false,
+            "desc": "support new size prop"
+          },
+          {
+            "treeId": 4164362,
+            "data": [],
+            "children": [],
+            "name": "support_old_size",
+            "id": 2801,
+            "type": "Boolean",
+            "required": false,
+            "desc": "support old size prop"
+          }
+        ],
+        "id": 2801
+      }
+    }
+  ]
+}

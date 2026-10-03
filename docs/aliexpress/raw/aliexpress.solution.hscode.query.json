@@ -1,0 +1,277 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 764,
+  "lastModified": "2022-04-12 10:40:10",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 1891,
+  "authType": 0,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 764,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": false,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 509
+      },
+      "title": "aliexpress.solution.hscode.query",
+      "path": "aliexpress.solution.hscode.query",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "hs_code",
+                "demo": "851712000011",
+                "required": false,
+                "paramType": "1",
+                "mappingValue": "result->hs_code",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 2615912,
+                "apiId": "209135",
+                "docVisible": null,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "hsCode",
+                "parentId": 2615911,
+                "dataSecurityLevel": "s1",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"hs code of specific category\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "country_code",
+                "demo": "TR",
+                "required": false,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 2615908,
+                "apiId": "209135",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "countryCode",
+                "parentId": 2615907,
+                "dataSecurityLevel": "",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"country code\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "category_id",
+                "demo": "5090301",
+                "required": false,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 2615909,
+                "apiId": "209135",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "categoryId",
+                "parentId": 2615907,
+                "dataSecurityLevel": "",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"Leaf category ID in Aliexpress\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.solution.hscode.query\");\nrequest.addApiParameter(\"country_code\", \"TR\");\nrequest.addApiParameter(\"category_id\", \"5090301\");\nIopResponse response = client.execute(request, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.solution.hscode.query');\n$request->addApiParam('country_code','TR');\n$request->addApiParam('category_id','5090301');\nvar_dump($c->execute($request));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.solution.hscode.query\");\nrequest.AddApiParameter(\"country_code\", \"TR\");\nrequest.AddApiParameter(\"category_id\", \"5090301\");\nIopResponse response = client.Execute(request);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.solution.hscode.query')\nrequest.add_api_parameter(\"country_code\", \"TR\")\nrequest.add_api_parameter(\"category_id\", \"5090301\")\nresponse = client.execute(request)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.solution.hscode.query')\nrequest.add_api_param('country_code', 'TR')\nrequest.add_api_param('category_id', '5090301')\nresponse = client.execute(request)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.solution.hscode.query' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051550302' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'country_code=TR' \\\n-d 'category_id=5090301' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 508,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\",\n  \"aliexpress_solution_hscode_query_response\": {\n    \"hs_code\": \"851712000011\"\n  }\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\",\n  \"hs_code\": \"851712000011\"\n}"
+          }
+        ],
+        "id": 508
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 509
+      },
+      "lastModified": "2022-04-12 10:40:10",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 2615908,
+            "data": [],
+            "children": [],
+            "name": "country_code",
+            "id": 509,
+            "type": "String",
+            "required": false,
+            "desc": "country code"
+          },
+          {
+            "treeId": 2615909,
+            "data": [],
+            "children": [],
+            "name": "category_id",
+            "id": 509,
+            "type": "Number",
+            "required": false,
+            "desc": "Leaf category ID in Aliexpress"
+          }
+        ],
+        "id": 509
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 1891,
+      "desc": "API for Logistics ISVs to obtain the hscode based on the category of the product.",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 2615912,
+            "data": [],
+            "children": [],
+            "name": "hs_code",
+            "id": 679,
+            "type": "String",
+            "required": false,
+            "desc": "hs code of specific category"
+          }
+        ],
+        "id": 679
+      }
+    }
+  ]
+}

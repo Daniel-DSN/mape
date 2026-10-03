@@ -11,6 +11,7 @@ Covers:
 
 import json
 import time
+import urllib.error
 import urllib.request
 
 import pytest
@@ -147,6 +148,46 @@ class TestWebhookReceiver:
             assert response.status == 200
             assert json.loads(response.read()) == {"received": True}
             # Handler runs after response; give it a moment
+            for _ in range(20):
+                if received:
+                    break
+                time.sleep(0.05)
+            assert received == [{"topic": "orders", "sku": "MUG-01"}]
+        finally:
+            receiver.stop()
+
+    def test_receiver_rejects_unsigned_request(self):
+        """With a verifier wired, a bad/missing signature never routes."""
+        received = []
+        verifier = lambda body, header: header == "good-signature"
+        receiver = WebhookReceiver(
+            port=18769, router=lambda p: received.append(p), verifier=verifier,
+        )
+        receiver.start()
+        try:
+            time.sleep(0.1)
+            data = json.dumps({"topic": "orders", "sku": "MUG-01"}).encode()
+
+            unsigned = urllib.request.Request(
+                "http://localhost:18769/ml/webhook", data=data)
+            with pytest.raises(urllib.error.HTTPError) as exc:
+                urllib.request.urlopen(unsigned, timeout=5)
+            assert exc.value.code == 401
+
+            forged = urllib.request.Request(
+                "http://localhost:18769/ml/webhook", data=data,
+                headers={"Authorization": "nope"})
+            with pytest.raises(urllib.error.HTTPError) as exc:
+                urllib.request.urlopen(forged, timeout=5)
+            assert exc.value.code == 401
+
+            assert received == []  # nothing reached the router
+
+            signed = urllib.request.Request(
+                "http://localhost:18769/ml/webhook", data=data,
+                headers={"Authorization": "good-signature"})
+            response = urllib.request.urlopen(signed, timeout=5)
+            assert response.status == 200
             for _ in range(20):
                 if received:
                     break

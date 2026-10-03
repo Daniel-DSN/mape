@@ -1,0 +1,375 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 494,
+  "lastModified": "2022-03-29 19:40:42",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 4030,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 494,
+      "errorCodes": {
+        "data": [
+          {
+            "codeDesc": "This dispute cannot be operated, please go to the dispute backend for operation!",
+            "code": "4004",
+            "data": [],
+            "solution": "This dispute cannot be handled here. Please proceed to the dispute management backend to operate it.",
+            "id": 300
+          }
+        ],
+        "id": 300
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 299
+      },
+      "title": "Seller uploads evidence images for the dispute",
+      "path": "aliexpress.issue.image.upload",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result_object",
+                "demo": "true",
+                "required": false,
+                "paramType": "3",
+                "mappingValue": "result->result_object",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197210,
+                "apiId": "303982",
+                "docVisible": false,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "resultObject",
+                "parentId": 4197207,
+                "dataSecurityLevel": "s2",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"返回成功失败标志\"},{\"en_US\":\"Returns a success/failure indicator\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "buyer_login_id",
+                "demo": "tom",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197202,
+                "apiId": "303982",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "buyerLoginId",
+                "parentId": 4197201,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"买家登录帐号\"},{\"en_US\":\"Buyer's login account\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "extension",
+                "demo": "jpg",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197203,
+                "apiId": "303982",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "extension",
+                "parentId": 4197201,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"文件后缀名\"},{\"en_US\":\"File extension\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "4",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "image_bytes",
+                "demo": "1",
+                "required": false,
+                "paramType": "byte[]",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197204,
+                "apiId": "303982",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "imageBytes",
+                "parentId": 4197201,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "byte[]",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"图片内容 字节流\"},{\"en_US\":\"Image content (byte stream)\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "issue_id",
+                "demo": "123",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4197205,
+                "apiId": "303982",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "issueId",
+                "parentId": 4197201,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"纠纷id\"},{\"en_US\":\"Dispute ID\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.issue.image.upload\");\nrequest.addApiParameter(\"buyer_login_id\", \"tom\");\nrequest.addApiParameter(\"extension\", \"jpg\");\nrequest.addFileParameter(\"image_bytes\",new FileItem(\"/Users/D ocuments/book.jpg\"));\nrequest.addApiParameter(\"issue_id\", \"123\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.issue.image.upload');\n$request->addApiParam('buyer_login_id','tom');\n$request->addApiParam('extension','jpg');\n$request->addFileParam('image_bytes',file_get_contents('./IopSdk.php'));\n$request->addApiParam('issue_id','123');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.issue.image.upload\");\nrequest.AddApiParameter(\"buyer_login_id\", \"tom\");\nrequest.AddApiParameter(\"extension\", \"jpg\");\nrequest.AddFileParameter(\"image_bytes\", new FileItem(\"./IopTest.exe\"));\nrequest.AddApiParameter(\"issue_id\", \"123\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.issue.image.upload')\nrequest.add_api_parameter(\"buyer_login_id\", \"tom\")\nrequest.add_api_parameter(\"extension\", \"jpg\")\nrequest.add_file_parameter(\"image_bytes\",\"./IopSdk.rb\")\nrequest.add_api_parameter(\"issue_id\", \"123\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.issue.image.upload')\nrequest.add_api_param('buyer_login_id', 'tom')\nrequest.add_api_param('extension', 'jpg')\nrequest.add_file_param('image_bytes',open('/Users/IopSdk.py').read())\nrequest.add_api_param('issue_id', '123')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.issue.image.upload' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051599015' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'buyer_login_id=tom' \\\n-d 'extension=jpg' \\\n-F 'image_bytes=@IopSdk.img' \\\n-d 'issue_id=123' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 298,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_issue_image_upload_response\": {\n    \"result_object\": \"true\"\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result_object\": \"true\",\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 298
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 299
+      },
+      "lastModified": "2022-03-29 19:40:42",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4197202,
+            "data": [],
+            "children": [],
+            "name": "buyer_login_id",
+            "id": 299,
+            "type": "String",
+            "required": true,
+            "desc": "Buyer's login account"
+          },
+          {
+            "treeId": 4197203,
+            "data": [],
+            "children": [],
+            "name": "extension",
+            "id": 299,
+            "type": "String",
+            "required": true,
+            "desc": "File extension"
+          },
+          {
+            "treeId": 4197204,
+            "data": [],
+            "children": [],
+            "name": "image_bytes",
+            "id": 299,
+            "type": "byte[]",
+            "required": false,
+            "desc": "Image content (byte stream)"
+          },
+          {
+            "treeId": 4197205,
+            "data": [],
+            "children": [],
+            "name": "issue_id",
+            "id": 299,
+            "type": "Number",
+            "required": true,
+            "desc": "Dispute ID"
+          }
+        ],
+        "id": 299
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 4030,
+      "desc": "Seller uploads evidence images for the dispute",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4197210,
+            "data": [],
+            "children": [],
+            "name": "result_object",
+            "id": 705,
+            "type": "Boolean",
+            "required": false,
+            "desc": "Returns a success/failure indicator"
+          }
+        ],
+        "id": 705
+      }
+    }
+  ]
+}

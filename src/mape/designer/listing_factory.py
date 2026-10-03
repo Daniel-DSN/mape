@@ -80,7 +80,7 @@ class ListingFactory:
                 "product_id": product_id,
                 "ship_to_country": "BR",
                 "target_currency": "BRL",
-                "local": "en_US",
+                "target_language": "pt_BR",
             })
             result = raw.get("result", {})
             base_info = result.get("ae_item_base_info_dto", {})
@@ -89,7 +89,10 @@ class ListingFactory:
 
             title = base_info.get("subject", "")
             description = base_info.get("description", "") or title
-            image_urls = multimedia.get("image_urls", [])
+            # Doc types image_urls as String ("url;url;..."), the SDK
+            # sometimes answers a list — normalize or [:6] cuts chars.
+            from ..translator.alibaba import image_tuple
+            image_urls = list(image_tuple(multimedia.get("image_urls")))
 
             if not title or not skus:
                 return FactoryResult(
@@ -176,7 +179,7 @@ class ListingFactory:
                 "product_id": product_id,
                 "ship_to_country": country,
                 "target_currency": "BRL",
-                "local": "en_US",
+                "target_language": "pt_BR",
             })
             skus = raw.get("result", {}).get("ae_item_sku_info_dtos", [])
             if skus:
@@ -195,9 +198,10 @@ class ListingFactory:
         # for url in image_urls:
         #     result = self._client._post(
         #         "aliexpress.photobank.redefining.uploadimageforsdk",
-        #         {"image_url": url}
+        #         # Doc: image_bytes (byte[]), file_name, optional group_id
+        #         {"image_bytes": download(url), "file_name": basename(url)},
         #     )
-        #     photobank_url = result.get("photobank_url")
+        #     photobank_url = result["result"]["photobank_url"]
         #     uploaded.append(photobank_url)
         return image_urls
 

@@ -1,0 +1,459 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 2005,
+  "lastModified": "2025-12-23 11:54:35",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 1339,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 2005,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 2919
+      },
+      "title": "Brazil Seller Invoice Query",
+      "path": "aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "2",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result",
+                "demo": "{   \"data\": {     \"pageInfo\": {       \"total\": 1,       \"current\": 1,       \"pageSize\": 20     },     \"dataSource\": [       {         \"fileName\": \"S1a234b567c890123d456789ef0123456Z.xml\",         \"tradeOrderId\": \"8123456789012345\",         \"invoiceNumber\": \"12345\",         \"invoiceKey\": \"35210812345678000123550010000123451234567890\",         \"cnpj\": \"12345678000123\",         \"status\": \"REVIEW_SUCCESS\",         \"printInvoiceDate\": 1634567890000,         \"uploadTime\": \"18-10-2025 14:32:15\",         \"verifyTime\": \"18-10-2025 14:32:15\",         \"nfeTotalValue\": {           \"amount\": 128.5,           \"currencyCode\": \"BRL\"         },         \"extendInfo\": {           \"sender_cnpj\": \"12345678000123\",           \"sender_ie\": \"123456789012\",           \"sender_name\": \"EXAMPLE COMMERCE LTDA\",           \"sender_city\": \"Campinas\",           \"sender_state\": \"SP\",           \"recipient_cpf\": \"12345678901\",           \"recipient_name\": \"Example Customer\",           \"recipient_city\": \"SP\",           \"recipient_state\": \"Sao Paulo\"         }       }     ]   },   \"succeeded\": true }",
+                "required": true,
+                "paramType": "4",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "2",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "data",
+                    "demo": "[       {         \"fileName\": \"S1a234b567c890123d456789ef0123456Z.xml\",         \"tradeOrderId\": \"8123456789012345\",         \"invoiceNumber\": \"12345\",         \"invoiceKey\": \"35210812345678000123550010000123451234567890\",         \"cnpj\": \"12345678000123\",         \"status\": \"REVIEW_SUCCESS\",         \"printInvoiceDate\": 1634567890000,         \"uploadTime\": \"18-10-2025 14:32:15\",         \"verifyTime\": \"18-10-2025 14:32:15\",         \"nfeTotalValue\": {           \"amount\": 128.5,           \"currencyCode\": \"BRL\"         },         \"extendInfo\": {           \"sender_cnpj\": \"12345678000123\",           \"sender_ie\": \"123456789012\",           \"sender_name\": \"EXAMPLE COMMERCE LTDA\",           \"sender_city\": \"Campinas\",           \"sender_state\": \"SP\",           \"recipient_cpf\": \"12345678901\",           \"recipient_name\": \"Example Customer\",           \"recipient_city\": \"SP\",           \"recipient_state\": \"Sao Paulo\"         }       }     ]",
+                    "required": true,
+                    "paramType": "4",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4174531,
+                    "apiId": "303643",
+                    "docVisible": true,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "data",
+                    "parentId": 4174530,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.lang.Object",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"核心字段说明 1. status - 发票状态 类型：String 说明：表示发票的审核状态 示例值：\\\"REVIEW_SUCCESS\\\"（审核成功） 字段路径：dataSource[].status 2. nfeTotalValue - 发票总金额 类型：Object 说明：NFE发票的总金额，包含币种信息 示例值：amount: 128.5, currencyCode: \\\"BRL\\\"（128.5巴西雷亚尔） 字段路径：dataSource[].nfeTotalValue.amount 和 dataSource[].nfeTotalValue.currencyCode 3. invoiceNumber - 发票票号 类型：String 说明：NFE发票的票号 示例值：\\\"12345\\\" 字段路径：dataSource[].invoiceNumber 4. invoiceKey - 发票号 类型：String 说明：NFE发票的唯一标识Key（44位数字） 示例值：\\\"35210812345678000123550010000123451234567890\\\" 字段路径：dataSource[].invoiceKey 5. sender_cnpj - 发票税号（发件人） 类型：String 说明：发件人（卖家）的CNPJ税号 示例值：\\\"12345678000123\\\" 字段路径：dataSource[].extendInfo.sender_cnpj 6. sender_ie - 发件人IE号 类型：String 说明：发件人的州注册号（Inscrição Estadual） 示例值：\\\"123456789012\\\" 字段路径：dataSource[].extendInfo.sender_ie 7. recipient_cpf - 收件人税号 类型：String 说明：收件人（买家）的CPF税号 示例值：\\\"12345678901\\\" 字段路径：dataSource[].extendInfo.recipient_cpf 8. printInvoiceDate - 发票开具时间 类型：Long（时间戳） 说明：发票的打印/开具时间，Unix时间戳（毫秒） 示例值：1634567890000（对应日期：2021-10-18） 字段路径：dataSource[].printInvoiceDate\"},{\"en_US\":\"Core Field List 1. status - Invoice Status Type: String Description: Indicates the review status of the invoice Example: \\\"REVIEW_SUCCESS\\\" (Review successful) Field Path: dataSource[].status 2. nfeTotalValue - Invoice Total Amount Type: Object Description: Total amount of the NFE invoice, including currency information Example: amount: 128.5, currencyCode: \\\"BRL\\\" (128.5 Brazilian Real) Field Path: dataSource[].nfeTotalValue.amount and dataSource[].nfeTotalValue.currencyCode 3. invoiceNumber - Invoice Number Type: String Description: The invoice number of the NFE Example: \\\"12345\\\" Field Path: dataSource[].invoiceNumber 4. invoiceKey - Invoice Key Type: String Description: The unique identification key of the NFE invoice (44 digits) Example: \\\"35210812345678000123550010000123451234567890\\\" Field Path: dataSource[].invoiceKey 5. sender_cnpj - Sender Tax ID (CNPJ) Type: String Description: The CNPJ tax ID of the sender (seller) Example: \\\"12345678000123\\\" Field Path: dataSource[].extendInfo.sender_cnpj 6. sender_ie - Sender IE Number Type: String Description: The state registration number (Inscrição Estadual) of the sender Example: \\\"123456789012\\\" Field Path: dataSource[].extendInfo.sender_ie 7. recipient_cpf - Recipient Tax ID (CPF) Type: String Description: The CPF tax ID of the recipient (buyer) Example: \\\"12345678901\\\" Field Path: dataSource[].extendInfo.recipient_cpf 8. printInvoiceDate - Invoice Issue Date Type: Long (Timestamp) Description: The print/issue date of the invoice, Unix timestamp in milliseconds Example: 1634567890000 (Corresponds to: 2021-10-18) Field Path: dataSource[].printInvoiceDate\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "success",
+                    "demo": "true",
+                    "required": true,
+                    "paramType": "3",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4174532,
+                    "apiId": "303643",
+                    "docVisible": true,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "success",
+                    "parentId": 4174530,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "boolean",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"请求是否成功的标识。true表示请求成功，false表示请求失败\"},{\"en_US\":\"Indicates whether the request was successful. true means success, false means failure\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "error_code",
+                    "demo": "QUERY_ERROR",
+                    "required": true,
+                    "paramType": "1",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4174533,
+                    "apiId": "303643",
+                    "docVisible": true,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "errorCode",
+                    "parentId": 4174530,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"错误码。当请求失败时返回具体的错误类型标识\"},{\"en_US\":\"Error code. Returns the specific error type identifier when the request fails\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "error",
+                    "demo": "request fail",
+                    "required": true,
+                    "paramType": "1",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4174534,
+                    "apiId": "303643",
+                    "docVisible": true,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "error",
+                    "parentId": 4174530,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"错误信息。当请求失败时返回详细的错误描述信息\"},{\"en_US\":\"Error message. Returns detailed error description when the request fails\"}]"
+                  }
+                ],
+                "maxListSize": "",
+                "id": 4174530,
+                "apiId": "303643",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "com.alibaba.global.finance.taxation.api.mtop.CommonResponse",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"响应结果对象，包含查询返回的完整数据结构，主要包含 data（数据内容）和 pageInfo（分页信息）两个核心部分\"},{\"en_US\":\"Response result object containing the complete data structure, including data (content) and pageInfo (pagination information)\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "3",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "trade_order_id_list",
+                "demo": "[\"1118013810220\"]",
+                "required": true,
+                "paramType": "String[]",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4174525,
+                "apiId": "303643",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "tradeOrderIdList",
+                "parentId": 4174524,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.util.List<java.lang.String>",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"订单号的列表,支持批量查询,但一次查询不能超过20个元素.\"},{\"en_US\":\"List of order IDs, supports batch query, but cannot exceed 20 elements per request.\"}]"
+              },
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "source",
+                "demo": "ISV",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4174529,
+                "apiId": "303643",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "source",
+                "parentId": 4174524,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"请求来源,统一填写\\\"ISV\\\"\"},{\"en_US\":\"Request source, always fill in \\\"ISV\\\"\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo\");\nrequest.addApiParameter(\"trade_order_id_list\", \"[\\\"1118013810220\\\"]\");\nrequest.addApiParameter(\"source\", \"ISV\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo');\n$request->addApiParam('trade_order_id_list','[\\\"1118013810220\\\"]');\n$request->addApiParam('source','ISV');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo\");\nrequest.AddApiParameter(\"trade_order_id_list\", \"[\\\"1118013810220\\\"]\");\nrequest.AddApiParameter(\"source\", \"ISV\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo')\nrequest.add_api_parameter(\"trade_order_id_list\", \"[\\\"1118013810220\\\"]\")\nrequest.add_api_parameter(\"source\", \"ISV\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo')\nrequest.add_api_param('trade_order_id_list', '[\\\"1118013810220\\\"]')\nrequest.add_api_param('source', 'ISV')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.trade.tax.invoice.queryBrazilInvoiceInfo' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051573496' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'trade_order_id_list=%5B%221118013810220%22%5D' \\\n-d 'source=ISV' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 2918,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_trade_tax_invoice_queryBrazilInvoiceInfo_response\": {\n    \"result\": {\n      \"data\": {},\n      \"success\": \"true\",\n      \"error_code\": \"QUERY_ERROR\",\n      \"error\": \"request fail\"\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result\": {\n    \"data\": {},\n    \"success\": \"true\",\n    \"error_code\": \"QUERY_ERROR\",\n    \"error\": \"request fail\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 2918
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 2919
+      },
+      "lastModified": "2025-12-23 11:54:35",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4174525,
+            "data": [],
+            "children": [],
+            "name": "trade_order_id_list",
+            "id": 2919,
+            "type": "String[]",
+            "required": true,
+            "desc": "List of order IDs, supports batch query, but cannot exceed 20 elements per request."
+          },
+          {
+            "treeId": 4174529,
+            "data": [],
+            "children": [],
+            "name": "source",
+            "id": 2919,
+            "type": "String",
+            "required": true,
+            "desc": "Request source, always fill in \"ISV\""
+          }
+        ],
+        "id": 2919
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 1339,
+      "desc": "This API supports batch querying of parsed invoice content by main order ID (maximum 20 orders per request).\n\n● If results are returned: The seller has uploaded the invoice\n● If no results are returned: The seller has not uploaded the invoice\n\n",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4174530,
+            "data": [],
+            "children": [
+              {
+                "treeId": 4174531,
+                "data": [],
+                "children": [],
+                "name": "data",
+                "id": 2921,
+                "type": "Object",
+                "required": true,
+                "desc": "Core Field List 1. status - Invoice Status Type: String Description: Indicates the review status of the invoice Example: \"REVIEW_SUCCESS\" (Review successful) Field Path: dataSource[].status 2. nfeTotalValue - Invoice Total Amount Type: Object Description: Total amount of the NFE invoice, including currency information Example: amount: 128.5, currencyCode: \"BRL\" (128.5 Brazilian Real) Field Path: dataSource[].nfeTotalValue.amount and dataSource[].nfeTotalValue.currencyCode 3. invoiceNumber - Invoice Number Type: String Description: The invoice number of the NFE Example: \"12345\" Field Path: dataSource[].invoiceNumber 4. invoiceKey - Invoice Key Type: String Description: The unique identification key of the NFE invoice (44 digits) Example: \"35210812345678000123550010000123451234567890\" Field Path: dataSource[].invoiceKey 5. sender_cnpj - Sender Tax ID (CNPJ) Type: String Description: The CNPJ tax ID of the sender (seller) Example: \"12345678000123\" Field Path: dataSource[].extendInfo.sender_cnpj 6. sender_ie - Sender IE Number Type: String Description: The state registration number (Inscrição Estadual) of the sender Example: \"123456789012\" Field Path: dataSource[].extendInfo.sender_ie 7. recipient_cpf - Recipient Tax ID (CPF) Type: String Description: The CPF tax ID of the recipient (buyer) Example: \"12345678901\" Field Path: dataSource[].extendInfo.recipient_cpf 8. printInvoiceDate - Invoice Issue Date Type: Long (Timestamp) Description: The print/issue date of the invoice, Unix timestamp in milliseconds Example: 1634567890000 (Corresponds to: 2021-10-18) Field Path: dataSource[].printInvoiceDate"
+              },
+              {
+                "treeId": 4174532,
+                "data": [],
+                "children": [],
+                "name": "success",
+                "id": 2921,
+                "type": "Boolean",
+                "required": true,
+                "desc": "Indicates whether the request was successful. true means success, false means failure"
+              },
+              {
+                "treeId": 4174533,
+                "data": [],
+                "children": [],
+                "name": "error_code",
+                "id": 2921,
+                "type": "String",
+                "required": true,
+                "desc": "Error code. Returns the specific error type identifier when the request fails"
+              },
+              {
+                "treeId": 4174534,
+                "data": [],
+                "children": [],
+                "name": "error",
+                "id": 2921,
+                "type": "String",
+                "required": true,
+                "desc": "Error message. Returns detailed error description when the request fails"
+              }
+            ],
+            "name": "result",
+            "id": 2921,
+            "type": "Object",
+            "required": true,
+            "desc": "Response result object containing the complete data structure, including data (content) and pageInfo (pagination information)"
+          }
+        ],
+        "id": 2921
+      }
+    }
+  ]
+}

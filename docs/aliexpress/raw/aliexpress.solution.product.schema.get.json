@@ -1,0 +1,414 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 759,
+  "lastModified": "2022-04-12 10:40:03",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 4947,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 759,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 745
+      },
+      "title": "get product schema",
+      "path": "aliexpress.solution.product.schema.get",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "2",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result",
+                "demo": "{}",
+                "required": false,
+                "paramType": "4",
+                "mappingValue": "result",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "success",
+                    "demo": "true",
+                    "required": false,
+                    "paramType": "3",
+                    "mappingValue": "result->success",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 1894787,
+                    "apiId": "183411",
+                    "docVisible": null,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "success",
+                    "parentId": 1894786,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "boolean",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"success flag\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "error_code",
+                    "demo": "F00-00-10007-007",
+                    "required": false,
+                    "paramType": "1",
+                    "mappingValue": "result->error_code",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 1894788,
+                    "apiId": "183411",
+                    "docVisible": null,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "errorCode",
+                    "parentId": 1894786,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"error code\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "error_message",
+                    "demo": "duplicate sku_code, please check your input",
+                    "required": false,
+                    "paramType": "1",
+                    "mappingValue": "result->error_message",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 1894789,
+                    "apiId": "183411",
+                    "docVisible": null,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "errorMessage",
+                    "parentId": 1894786,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"error message\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "schema",
+                    "demo": "{}",
+                    "required": false,
+                    "paramType": "1",
+                    "mappingValue": "result->schema",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 1894790,
+                    "apiId": "183411",
+                    "docVisible": null,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "schema",
+                    "parentId": 1894786,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"schema\"}]"
+                  }
+                ],
+                "maxListSize": "",
+                "id": 1894786,
+                "apiId": "183411",
+                "docVisible": null,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "s2",
+                "serviceParamPath": "com.aliexpress.spain.schema.dto.ProductSchemaDTO",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"result\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "aliexpress_category_id",
+                "demo": "200000346",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 1894783,
+                "apiId": "183411",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "aliexpressCategoryId",
+                "parentId": 1894782,
+                "dataSecurityLevel": "",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"aliexpress category id. You can get it from category API\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.solution.product.schema.get\");\nrequest.addApiParameter(\"aliexpress_category_id\", \"200000346\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.solution.product.schema.get');\n$request->addApiParam('aliexpress_category_id','200000346');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.solution.product.schema.get\");\nrequest.AddApiParameter(\"aliexpress_category_id\", \"200000346\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.solution.product.schema.get')\nrequest.add_api_parameter(\"aliexpress_category_id\", \"200000346\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.solution.product.schema.get')\nrequest.add_api_param('aliexpress_category_id', '200000346')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.solution.product.schema.get' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051551873' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'aliexpress_category_id=200000346' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 744,
+            "complexResponseCode": "{\n  \"aliexpress_solution_product_schema_get_response\": {\n    \"result\": {\n      \"error_message\": \"duplicate sku_code, please check your input\",\n      \"schema\": \"{}\",\n      \"success\": \"true\",\n      \"error_code\": \"F00-00-10007-007\"\n    }\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result\": {\n    \"error_message\": \"duplicate sku_code, please check your input\",\n    \"schema\": \"{}\",\n    \"success\": \"true\",\n    \"error_code\": \"F00-00-10007-007\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 744
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 745
+      },
+      "lastModified": "2022-04-12 10:40:03",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 1894783,
+            "data": [],
+            "children": [],
+            "name": "aliexpress_category_id",
+            "id": 745,
+            "type": "Number",
+            "required": true,
+            "desc": "aliexpress category id. You can get it from category API"
+          }
+        ],
+        "id": 745
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 4947,
+      "desc": "provide a new schema way to post product. With a pair of API, one for getting schema, one for posting instance",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 1894786,
+            "data": [],
+            "children": [
+              {
+                "treeId": 1894787,
+                "data": [],
+                "children": [],
+                "name": "success",
+                "id": 747,
+                "type": "Boolean",
+                "required": false,
+                "desc": "success flag"
+              },
+              {
+                "treeId": 1894788,
+                "data": [],
+                "children": [],
+                "name": "error_code",
+                "id": 747,
+                "type": "String",
+                "required": false,
+                "desc": "error code"
+              },
+              {
+                "treeId": 1894789,
+                "data": [],
+                "children": [],
+                "name": "error_message",
+                "id": 747,
+                "type": "String",
+                "required": false,
+                "desc": "error message"
+              },
+              {
+                "treeId": 1894790,
+                "data": [],
+                "children": [],
+                "name": "schema",
+                "id": 747,
+                "type": "String",
+                "required": false,
+                "desc": "schema"
+              }
+            ],
+            "name": "result",
+            "id": 747,
+            "type": "Object",
+            "required": false,
+            "desc": "result"
+          }
+        ],
+        "id": 747
+      }
+    }
+  ]
+}

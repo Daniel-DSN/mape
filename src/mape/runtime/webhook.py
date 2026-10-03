@@ -34,20 +34,41 @@ class WebhookReceiver:
         self,
         port: int = 8765,
         router: Callable[[dict], None] | None = None,
+        verifier=None,
     ) -> None:
+        """Args:
+        verifier: optional ``verify(raw_body, authorization) -> bool``
+            (see ``AliExpressWebhookVerifier``). When given, a request
+            with a missing/wrong Authorization header is answered 401
+            and NEVER reaches the router.
+        """
         self._port = port
         self._router = router
+        self._verifier = verifier
         self._server: HTTPServer | None = None
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
         """Start the HTTP server in a daemon thread."""
         router = self._router
+        verifier = self._verifier
 
         class _Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802
                 length = int(self.headers.get("Content-Length", 0))
                 body = self.rfile.read(length) if length else b"{}"
+
+                # Answer FAST (the platform demands <500ms) and refuse
+                # anything that isn't provably ours BEFORE parsing.
+                if verifier is not None and not verifier(
+                    body, self.headers.get("Authorization", "")
+                ):
+                    self.send_response(401)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(b'{"received": false, "reason": "bad signature"}')
+                    return
+
                 try:
                     payload = json.loads(body)
                 except json.JSONDecodeError:

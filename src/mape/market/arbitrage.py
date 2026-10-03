@@ -172,7 +172,9 @@ def scan_products(
                     "product_id": pid,
                     "ship_to_country": country,
                     "target_currency": currency,
-                    "local": "pt_BR" if country == "BR" else "en_US",
+                    # Doc: product.get takes target_language, not `local`
+                    # (verified live: pt_BR returns a translated subject).
+                    "target_language": "pt_BR" if country == "BR" else "en_US",
                 })
                 skus = raw.get("result", {}).get("ae_item_sku_info_dtos", [])
                 if skus:

@@ -4,7 +4,9 @@ import httpx
 import pytest
 
 from mape.core.money import to_cents
-from mape.gateway.alibaba import AlibabaClient, AlibabaTokenStore
+from mape.gateway.alibaba import (
+    AlibabaClient, AlibabaToken, AlibabaTokenStore, AliExpressWebhookVerifier,
+)
 from mape.supplier.alibaba_supplier import AlibabaSupplier
 from mape.translator.alibaba import AlibabaTranslator, AlibabaProduct
 
@@ -201,6 +203,67 @@ def test_translator_search_by_keyword():
     assert p.stock is None  # dropship: the supplier ships, stock unknown
 
 
+# The REAL payload captured from aliexpress.ds.text.search (2026-10):
+# salePrice is CNY, targetSalePrice is the BRL cost we actually pay.
+LIVE_SEARCH_RESPONSE = {
+    "code": 0,
+    "data": {
+        "pageIndex": 1, "pageSize": 2, "totalCount": 2518,
+        "products": [{
+            "itemId": 1005005209533452,
+            "title": "Water Beak Pouring Kettle Tool",
+            "salePrice": "13.68",
+            "salePriceCurrency": "CNY",
+            "originalPrice": "36.98",
+            "originalPriceCurrency": "CNY",
+            "targetSalePrice": "11.48",
+            "targetOriginalPriceCurrency": "BRL",
+            "salePriceFormat": "R$11,48",
+            "itemMainPic": "https://ae-pic-a1.aliexpress-media.com/kf/x.jpg",
+            "orders": "5,000+",
+            "score": "4.9",
+            "evaluateRate": "97.1",
+            "type": "search",
+            "cateId": "15,125,100001813",
+        }],
+    },
+}
+
+
+def test_image_urls_string_is_not_sliced_into_chars():
+    """Doc types image_urls as String("url;url") — [:6] would cut 6 chars."""
+    from mape.translator.alibaba import image_tuple
+
+    one = "https://ae01.aliexpress.com/very-long-image-name.jpg"
+    assert image_tuple(one) == (one,)
+    many = f"{one};https://b/2.jpg;https://c/3.jpg"
+    assert image_tuple(many) == (one, "https://b/2.jpg", "https://c/3.jpg")
+    assert image_tuple(["https://a/1.jpg", "https://b/2.jpg"]) == (
+        "https://a/1.jpg", "https://b/2.jpg")
+    assert image_tuple("") == ()
+
+
+def test_live_text_search_payload_is_parsed():
+    """Regression against the real API answer (not the doc's example)."""
+    def handler(request):
+        if "auth/token/create" in str(request.url):
+            return httpx.Response(200, json=AUTH_RESPONSE)
+        return httpx.Response(200, json=LIVE_SEARCH_RESPONSE)
+
+    client = _client(handler)
+    client.create_token("code")
+    products = AlibabaTranslator(client).search_by_keyword("caneca")
+
+    assert len(products) == 1
+    p = products[0]
+    assert p.product_id == "1005005209533452"
+    assert p.cost_cents == 1148            # targetSalePrice = R$11,48
+    assert p.currency == "BRL"             # NOT the CNY salePriceCurrency
+    assert p.orders_count == 5000           # "5,000+" → 5000
+    assert p.rating == 4.9
+    assert p.images and p.images[0].startswith("https://")
+
+
 def test_translator_handles_empty_response():
     # A valid token, but an empty product list: no crash, no products.
     token_body = {
@@ -390,7 +453,6 @@ class TestBuildDsOrder:
             mobile_no="31999999999",
             phone_country="55",
             cpf="03105468188",
-            currency="BRL",
             order_memo="SEM INVOICE — brand MAPE",
         )
         # Structure (the API's exact field names — never rename these)
@@ -402,7 +464,40 @@ class TestBuildDsOrder:
         items = dto["product_items"]
         assert items[0]["product_id"] == 1005010588781328
         assert items[0]["order_memo"] == "SEM INVOICE — brand MAPE"
-        assert dto["payment"]["pay_currency"] == "BRL"
+        # Doc: the DTO is ONLY out_order_id / logistics_address /
+        # product_items — `payment` lives in ds_extend_request.
+        assert set(dto) == {"out_order_id", "logistics_address", "product_items"}
+        assert "payment" not in dto
+
+    def test_payment_rides_ds_extend_request(self):
+        """currency is sent as the SEPARATE ds_extend_request param."""
+        captured = {}
+
+        def capture(request):
+            captured.update(
+                {k: v for k, v in request.url.params.items()}
+            )
+            from urllib.parse import parse_qs
+            captured["body"] = {
+                k: v[0] for k, v in parse_qs(request.content.decode()).items()
+            }
+            return httpx.Response(200, json={"code": "0", "result": {"is_success": True}})
+
+        store = AlibabaTokenStore()
+        store.save(AlibabaToken(
+            access_token="tok", refresh_token="ref", expires_in_seconds=3600,
+        ))
+        client = AlibabaClient(
+            app_key=APP_KEY, app_secret=APP_SECRET, store=store,
+            transport=httpx.MockTransport(capture),
+        )
+        client.place_order({"out_order_id": "P-1"}, currency="BRL")
+
+        import json
+        dto = json.loads(captured["body"]["param_place_order_request4_open_api_d_t_o"])
+        extend = json.loads(captured["body"]["ds_extend_request"])
+        assert dto["out_order_id"] == "P-1"
+        assert extend == {"payment": {"pay_currency": "BRL"}}
 
     def test_us_order_no_cpf(self):
         client = _client(lambda r: httpx.Response(200, json=AUTH_RESPONSE))
@@ -420,3 +515,56 @@ class TestBuildDsOrder:
             phone_country="1",
         )
         assert "cpf" not in dto["logistics_address"]
+
+
+class TestWebhookSignature:
+    """Message Push signature: hex_lowercase(HMAC-SHA256(app_key+body))."""
+
+    BODY = b'{"seller_id":"2060","message_type":1,"timestamp":1650435537}'
+
+    @staticmethod
+    def _sign(app_key: str, secret: str, body: bytes) -> str:
+        import hashlib
+        import hmac
+        return hmac.new(secret.encode(), app_key.encode() + body,
+                        hashlib.sha256).hexdigest()
+
+    def test_valid_signature_accepted(self):
+        sig = self._sign("k", "s3cret", self.BODY)
+        assert AliExpressWebhookVerifier("k", "s3cret").verify(self.BODY, sig)
+
+    def test_case_insensitive_hex(self):
+        sig = self._sign("k", "s3cret", self.BODY)
+        assert AliExpressWebhookVerifier("k", "s3cret").verify(self.BODY, sig.upper())
+
+    def test_tampered_body_rejected(self):
+        sig = self._sign("k", "s3cret", self.BODY)
+        verifier = AliExpressWebhookVerifier("k", "s3cret")
+        assert not verifier.verify(self.BODY + b" ", sig)
+        assert not verifier.verify(b'{"message_type":2}', sig)
+
+    def test_wrong_secret_rejected(self):
+        sig = self._sign("k", "s3cret", self.BODY)
+        assert not AliExpressWebhookVerifier("k", "other").verify(self.BODY, sig)
+
+    def test_wrong_app_key_rejected(self):
+        sig = self._sign("k", "s3cret", self.BODY)
+        assert not AliExpressWebhookVerifier("other", "s3cret").verify(self.BODY, sig)
+
+    def test_missing_or_blank_header_rejected(self):
+        verifier = AliExpressWebhookVerifier("k", "s3cret")
+        assert not verifier.verify(self.BODY, "")
+        assert not verifier.verify(self.BODY, "   ")
+        assert not verifier.verify(self.BODY, None)
+
+    def test_header_is_whitespace_tolerant(self):
+        sig = self._sign("k", "s3cret", self.BODY)
+        verifier = AliExpressWebhookVerifier("k", "s3cret")
+        assert verifier.verify(self.BODY, f"  {sig}\n")
+
+    def test_requires_credentials(self):
+        import pytest
+        with pytest.raises(ValueError):
+            AliExpressWebhookVerifier("", "s")
+        with pytest.raises(ValueError):
+            AliExpressWebhookVerifier("k", "")

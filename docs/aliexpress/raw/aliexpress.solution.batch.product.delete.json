@@ -1,0 +1,232 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 770,
+  "lastModified": "2022-04-12 10:40:18",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 2558,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 770,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 717
+      },
+      "title": "aliexpress.solution.batch.product.delete",
+      "path": "aliexpress.solution.batch.product.delete",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "success",
+                "demo": "true",
+                "required": false,
+                "paramType": "1",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4048302,
+                "apiId": "301041",
+                "docVisible": false,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "success",
+                "parentId": 4048301,
+                "dataSecurityLevel": "s1",
+                "serviceParamPath": "java.lang.Boolean",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"Operation is successful or not\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "3",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "product_ids",
+                "demo": "4000403362451,4000403362452",
+                "required": false,
+                "paramType": "Number[]",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "100",
+                "id": 4048297,
+                "apiId": "301041",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "Max List Size:100",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "productIds",
+                "parentId": 4048293,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.util.List<java.lang.Long>",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"maximum 100\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.solution.batch.product.delete\");\nrequest.addApiParameter(\"product_ids\", \"4000403362451,4000403362452\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.solution.batch.product.delete');\n$request->addApiParam('product_ids','4000403362451,4000403362452');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.solution.batch.product.delete\");\nrequest.AddApiParameter(\"product_ids\", \"4000403362451,4000403362452\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.solution.batch.product.delete')\nrequest.add_api_parameter(\"product_ids\", \"4000403362451,4000403362452\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.solution.batch.product.delete')\nrequest.add_api_param('product_ids', '4000403362451,4000403362452')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.solution.batch.product.delete' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051549554' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'product_ids=4000403362451%2C4000403362452' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 716,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_solution_batch_product_delete_response\": {\n    \"success\": \"true\"\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"code\": \"0\",\n  \"success\": \"true\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 716
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 717
+      },
+      "lastModified": "2022-04-12 10:40:18",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4048297,
+            "data": [],
+            "children": [],
+            "name": "product_ids",
+            "id": 717,
+            "type": "Number[]",
+            "required": false,
+            "desc": "maximum 100"
+          }
+        ],
+        "id": 717
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 2558,
+      "desc": "This api is used to delete online products except in the draft box. Please note that there is no reverse way to retrieve the products which have been deleted. Use this API in cautious.",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4048302,
+            "data": [],
+            "children": [],
+            "name": "success",
+            "id": 719,
+            "type": "String",
+            "required": false,
+            "desc": "Operation is successful or not"
+          }
+        ],
+        "id": 719
+      }
+    }
+  ]
+}

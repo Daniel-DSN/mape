@@ -1,0 +1,324 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 797,
+  "lastModified": "2022-04-14 16:50:44",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 2444,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 797,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 789
+      },
+      "title": "Upload product based on json schema instance",
+      "path": "aliexpress.solution.schema.product.instance.post",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "2",
+                "hitLog": null,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result",
+                "demo": "result",
+                "required": false,
+                "paramType": "4",
+                "mappingValue": "result",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": null,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "product_id",
+                    "demo": "32985684727",
+                    "required": false,
+                    "paramType": "2",
+                    "mappingValue": "result->product_id",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4048276,
+                    "apiId": "301039",
+                    "docVisible": false,
+                    "paramOrder": "100",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "productId",
+                    "parentId": 4048269,
+                    "dataSecurityLevel": "s2",
+                    "serviceParamPath": "java.lang.Long",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"product id\"}]"
+                  }
+                ],
+                "maxListSize": "",
+                "id": 4048269,
+                "apiId": "301039",
+                "docVisible": false,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "s2",
+                "serviceParamPath": "com.aliexpress.spain.supply.item.dto.itempost.PostItemResponseDTO",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"result of the product posting\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "product_instance_request",
+                "demo": "{     \"category_id\": 348,     \"title_multi_language_list\":     [         {             \"locale\": \"es_ES\",             \"title\": \"atestproducttesttest001\"         }     ],     \"description_multi_language_list\":     [         {             \"locale\": \"es_ES\",             \"module_list\":             [                 {                     \"type\": \"html\",                     \"html\":                     {                         \"content\": \"unotesttestdescription002\"                     }                 }             ]         }     ],     \"locale\": \"es_ES\",     \"product_units_type\": \"100000015\",     \"image_url_list\":     [         \"https://upload.wikimedia.org/wikipedia/commons/b/ba/E-SENS_architecture.jpg\"     ],     \"category_attributes\":     {         \"Brand Name\":         {             \"value\": \"200010868\"         },         \"ShirtsType\":         {             \"value\": \"200001208\"         },         \"Material\":         {             \"value\":             [                 \"567\"             ]         },         \"SleeveLength(cm)\":         {             \"value\": \"200001500\"         }     },     \"sku_info_list\":     [         {             \"sku_code\": \"WEO19293829123\",             \"inventory\": 3,             \"price\": 9900,             \"discount_price\": 9800,             \"sku_attributes\":             {                 \"Size\":                 {                     \"alias\": \"Uni\",                     \"value\": \"200003528\"                 }             }         }     ],     \"inventory_deduction_strategy\": \"payment_success_deduct\",     \"package_weight\": 1.5,     \"package_length\": 10,     \"package_height\": 20,     \"package_width\": 30,     \"shipping_preparation_time\": 3,     \"shipping_template_id\": \"714844311\",     \"service_template_id\": \"0\" }",
+                "required": true,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4048265,
+                "apiId": "301039",
+                "docVisible": false,
+                "paramOrder": "0",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "schemaPostRequest",
+                "parentId": 4048262,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"Product instance data. The relative parameters description in schema json String are same as \\\"aliexpress.solution.product.post\\\" .Please note: the shipping_template_id should be replaced with your own shipping template id, which could be obtained through  https://developers.aliexpress.com/en/doc.htm?docId=43456&docType=2\"}]"
+              },
+              {
+                "serviceParamHttpType": "3",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "developer_features",
+                "demo": "{\"source\":\"Lengow\"}",
+                "required": false,
+                "paramType": "String",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4048268,
+                "apiId": "301039",
+                "docVisible": false,
+                "paramOrder": "100",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "developerFeatures",
+                "parentId": 4048262,
+                "dataSecurityLevel": "C2",
+                "serviceParamPath": "java.lang.String",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"More information of the request.\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.solution.schema.product.instance.post\");\nrequest.addApiParameter(\"product_instance_request\", \"{     \\\"category_id\\\": 348,     \\\"title_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"title\\\": \\\"atestproducttesttest001\\\"         }     ],     \\\"description_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"module_list\\\":             [                 {                     \\\"type\\\": \\\"html\\\",                     \\\"html\\\":                     {                         \\\"content\\\": \\\"unotesttestdescription002\\\"                     }                 }             ]         }     ],     \\\"locale\\\": \\\"es_ES\\\",     \\\"product_units_type\\\": \\\"100000015\\\",     \\\"image_url_list\\\":     [         \\\"https://upload.wikimedia.org/wikipedia/commons/b/ba/E-SENS_architecture.jpg\\\"     ],     \\\"category_attributes\\\":     {         \\\"Brand Name\\\":         {             \\\"value\\\": \\\"200010868\\\"         },         \\\"ShirtsType\\\":         {             \\\"value\\\": \\\"200001208\\\"         },         \\\"Material\\\":         {             \\\"value\\\":             [                 \\\"567\\\"             ]         },         \\\"SleeveLength(cm)\\\":         {             \\\"value\\\": \\\"200001500\\\"         }     },     \\\"sku_info_list\\\":     [         {             \\\"sku_code\\\": \\\"WEO19293829123\\\",             \\\"inventory\\\": 3,             \\\"price\\\": 9900,             \\\"discount_price\\\": 9800,             \\\"sku_attributes\\\":             {                 \\\"Size\\\":                 {                     \\\"alias\\\": \\\"Uni\\\",                     \\\"value\\\": \\\"200003528\\\"                 }             }         }     ],     \\\"inventory_deduction_strategy\\\": \\\"payment_success_deduct\\\",     \\\"package_weight\\\": 1.5,     \\\"package_length\\\": 10,     \\\"package_height\\\": 20,     \\\"package_width\\\": 30,     \\\"shipping_preparation_time\\\": 3,     \\\"shipping_template_id\\\": \\\"714844311\\\",     \\\"service_template_id\\\": \\\"0\\\" }\");\nrequest.addApiParameter(\"developer_features\", \"{\\\"source\\\":\\\"Lengow\\\"}\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.solution.schema.product.instance.post');\n$request->addApiParam('product_instance_request','{     \\\"category_id\\\": 348,     \\\"title_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"title\\\": \\\"atestproducttesttest001\\\"         }     ],     \\\"description_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"module_list\\\":             [                 {                     \\\"type\\\": \\\"html\\\",                     \\\"html\\\":                     {                         \\\"content\\\": \\\"unotesttestdescription002\\\"                     }                 }             ]         }     ],     \\\"locale\\\": \\\"es_ES\\\",     \\\"product_units_type\\\": \\\"100000015\\\",     \\\"image_url_list\\\":     [         \\\"https://upload.wikimedia.org/wikipedia/commons/b/ba/E-SENS_architecture.jpg\\\"     ],     \\\"category_attributes\\\":     {         \\\"Brand Name\\\":         {             \\\"value\\\": \\\"200010868\\\"         },         \\\"ShirtsType\\\":         {             \\\"value\\\": \\\"200001208\\\"         },         \\\"Material\\\":         {             \\\"value\\\":             [                 \\\"567\\\"             ]         },         \\\"SleeveLength(cm)\\\":         {             \\\"value\\\": \\\"200001500\\\"         }     },     \\\"sku_info_list\\\":     [         {             \\\"sku_code\\\": \\\"WEO19293829123\\\",             \\\"inventory\\\": 3,             \\\"price\\\": 9900,             \\\"discount_price\\\": 9800,             \\\"sku_attributes\\\":             {                 \\\"Size\\\":                 {                     \\\"alias\\\": \\\"Uni\\\",                     \\\"value\\\": \\\"200003528\\\"                 }             }         }     ],     \\\"inventory_deduction_strategy\\\": \\\"payment_success_deduct\\\",     \\\"package_weight\\\": 1.5,     \\\"package_length\\\": 10,     \\\"package_height\\\": 20,     \\\"package_width\\\": 30,     \\\"shipping_preparation_time\\\": 3,     \\\"shipping_template_id\\\": \\\"714844311\\\",     \\\"service_template_id\\\": \\\"0\\\" }');\n$request->addApiParam('developer_features','{\\\"source\\\":\\\"Lengow\\\"}');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.solution.schema.product.instance.post\");\nrequest.AddApiParameter(\"product_instance_request\", \"{     \\\"category_id\\\": 348,     \\\"title_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"title\\\": \\\"atestproducttesttest001\\\"         }     ],     \\\"description_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"module_list\\\":             [                 {                     \\\"type\\\": \\\"html\\\",                     \\\"html\\\":                     {                         \\\"content\\\": \\\"unotesttestdescription002\\\"                     }                 }             ]         }     ],     \\\"locale\\\": \\\"es_ES\\\",     \\\"product_units_type\\\": \\\"100000015\\\",     \\\"image_url_list\\\":     [         \\\"https://upload.wikimedia.org/wikipedia/commons/b/ba/E-SENS_architecture.jpg\\\"     ],     \\\"category_attributes\\\":     {         \\\"Brand Name\\\":         {             \\\"value\\\": \\\"200010868\\\"         },         \\\"ShirtsType\\\":         {             \\\"value\\\": \\\"200001208\\\"         },         \\\"Material\\\":         {             \\\"value\\\":             [                 \\\"567\\\"             ]         },         \\\"SleeveLength(cm)\\\":         {             \\\"value\\\": \\\"200001500\\\"         }     },     \\\"sku_info_list\\\":     [         {             \\\"sku_code\\\": \\\"WEO19293829123\\\",             \\\"inventory\\\": 3,             \\\"price\\\": 9900,             \\\"discount_price\\\": 9800,             \\\"sku_attributes\\\":             {                 \\\"Size\\\":                 {                     \\\"alias\\\": \\\"Uni\\\",                     \\\"value\\\": \\\"200003528\\\"                 }             }         }     ],     \\\"inventory_deduction_strategy\\\": \\\"payment_success_deduct\\\",     \\\"package_weight\\\": 1.5,     \\\"package_length\\\": 10,     \\\"package_height\\\": 20,     \\\"package_width\\\": 30,     \\\"shipping_preparation_time\\\": 3,     \\\"shipping_template_id\\\": \\\"714844311\\\",     \\\"service_template_id\\\": \\\"0\\\" }\");\nrequest.AddApiParameter(\"developer_features\", \"{\\\"source\\\":\\\"Lengow\\\"}\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.solution.schema.product.instance.post')\nrequest.add_api_parameter(\"product_instance_request\", \"{     \\\"category_id\\\": 348,     \\\"title_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"title\\\": \\\"atestproducttesttest001\\\"         }     ],     \\\"description_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"module_list\\\":             [                 {                     \\\"type\\\": \\\"html\\\",                     \\\"html\\\":                     {                         \\\"content\\\": \\\"unotesttestdescription002\\\"                     }                 }             ]         }     ],     \\\"locale\\\": \\\"es_ES\\\",     \\\"product_units_type\\\": \\\"100000015\\\",     \\\"image_url_list\\\":     [         \\\"https://upload.wikimedia.org/wikipedia/commons/b/ba/E-SENS_architecture.jpg\\\"     ],     \\\"category_attributes\\\":     {         \\\"Brand Name\\\":         {             \\\"value\\\": \\\"200010868\\\"         },         \\\"ShirtsType\\\":         {             \\\"value\\\": \\\"200001208\\\"         },         \\\"Material\\\":         {             \\\"value\\\":             [                 \\\"567\\\"             ]         },         \\\"SleeveLength(cm)\\\":         {             \\\"value\\\": \\\"200001500\\\"         }     },     \\\"sku_info_list\\\":     [         {             \\\"sku_code\\\": \\\"WEO19293829123\\\",             \\\"inventory\\\": 3,             \\\"price\\\": 9900,             \\\"discount_price\\\": 9800,             \\\"sku_attributes\\\":             {                 \\\"Size\\\":                 {                     \\\"alias\\\": \\\"Uni\\\",                     \\\"value\\\": \\\"200003528\\\"                 }             }         }     ],     \\\"inventory_deduction_strategy\\\": \\\"payment_success_deduct\\\",     \\\"package_weight\\\": 1.5,     \\\"package_length\\\": 10,     \\\"package_height\\\": 20,     \\\"package_width\\\": 30,     \\\"shipping_preparation_time\\\": 3,     \\\"shipping_template_id\\\": \\\"714844311\\\",     \\\"service_template_id\\\": \\\"0\\\" }\")\nrequest.add_api_parameter(\"developer_features\", \"{\\\"source\\\":\\\"Lengow\\\"}\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.solution.schema.product.instance.post')\nrequest.add_api_param('product_instance_request', '{     \\\"category_id\\\": 348,     \\\"title_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"title\\\": \\\"atestproducttesttest001\\\"         }     ],     \\\"description_multi_language_list\\\":     [         {             \\\"locale\\\": \\\"es_ES\\\",             \\\"module_list\\\":             [                 {                     \\\"type\\\": \\\"html\\\",                     \\\"html\\\":                     {                         \\\"content\\\": \\\"unotesttestdescription002\\\"                     }                 }             ]         }     ],     \\\"locale\\\": \\\"es_ES\\\",     \\\"product_units_type\\\": \\\"100000015\\\",     \\\"image_url_list\\\":     [         \\\"https://upload.wikimedia.org/wikipedia/commons/b/ba/E-SENS_architecture.jpg\\\"     ],     \\\"category_attributes\\\":     {         \\\"Brand Name\\\":         {             \\\"value\\\": \\\"200010868\\\"         },         \\\"ShirtsType\\\":         {             \\\"value\\\": \\\"200001208\\\"         },         \\\"Material\\\":         {             \\\"value\\\":             [                 \\\"567\\\"             ]         },         \\\"SleeveLength(cm)\\\":         {             \\\"value\\\": \\\"200001500\\\"         }     },     \\\"sku_info_list\\\":     [         {             \\\"sku_code\\\": \\\"WEO19293829123\\\",             \\\"inventory\\\": 3,             \\\"price\\\": 9900,             \\\"discount_price\\\": 9800,             \\\"sku_attributes\\\":             {                 \\\"Size\\\":                 {                     \\\"alias\\\": \\\"Uni\\\",                     \\\"value\\\": \\\"200003528\\\"                 }             }         }     ],     \\\"inventory_deduction_strategy\\\": \\\"payment_success_deduct\\\",     \\\"package_weight\\\": 1.5,     \\\"package_length\\\": 10,     \\\"package_height\\\": 20,     \\\"package_width\\\": 30,     \\\"shipping_preparation_time\\\": 3,     \\\"shipping_template_id\\\": \\\"714844311\\\",     \\\"service_template_id\\\": \\\"0\\\" }')\nrequest.add_api_param('developer_features', '{\\\"source\\\":\\\"Lengow\\\"}')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.solution.schema.product.instance.post' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051552244' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'product_instance_request=%7B+++++%22category_id%22%3A+348%2C+++++%22title_multi_language_list%22%3A+++++%5B+++++++++%7B+++++++++++++%22locale%22%3A+%22es_ES%22%2C+++++++++++++%22title%22%3A+%22atestproducttesttest001%22+++++++++%7D+++++%5D%2C+++++%22description_multi_language_list%22%3A+++++%5B+++++++++%7B+++++++++++++%22locale%22%3A+%22es_ES%22%2C+++++++++++++%22module_list%22%3A+++++++++++++%5B+++++++++++++++++%7B+++++++++++++++++++++%22type%22%3A+%22html%22%2C+++++++++++++++++++++%22html%22%3A+++++++++++++++++++++%7B+++++++++++++++++++++++++%22content%22%3A+%22unotesttestdescription002%22+++++++++++++++++++++%7D+++++++++++++++++%7D+++++++++++++%5D+++++++++%7D+++++%5D%2C+++++%22locale%22%3A+%22es_ES%22%2C+++++%22product_units_type%22%3A+%22100000015%22%2C+++++%22image_url_list%22%3A+++++%5B+++++++++%22https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fcommons%2Fb%2Fba%2FE-SENS_architecture.jpg%22+++++%5D%2C+++++%22category_attributes%22%3A+++++%7B+++++++++%22Brand+Name%22%3A+++++++++%7B+++++++++++++%22value%22%3A+%22200010868%22+++++++++%7D%2C+++++++++%22ShirtsType%22%3A+++++++++%7B+++++++++++++%22value%22%3A+%22200001208%22+++++++++%7D%2C+++++++++%22Material%22%3A+++++++++%7B+++++++++++++%22value%22%3A+++++++++++++%5B+++++++++++++++++%22567%22+++++++++++++%5D+++++++++%7D%2C+++++++++%22SleeveLength%28cm%29%22%3A+++++++++%7B+++++++++++++%22value%22%3A+%22200001500%22+++++++++%7D+++++%7D%2C+++++%22sku_info_list%22%3A+++++%5B+++++++++%7B+++++++++++++%22sku_code%22%3A+%22WEO19293829123%22%2C+++++++++++++%22inventory%22%3A+3%2C+++++++++++++%22price%22%3A+9900%2C+++++++++++++%22discount_price%22%3A+9800%2C+++++++++++++%22sku_attributes%22%3A+++++++++++++%7B+++++++++++++++++%22Size%22%3A+++++++++++++++++%7B+++++++++++++++++++++%22alias%22%3A+%22Uni%22%2C+++++++++++++++++++++%22value%22%3A+%22200003528%22+++++++++++++++++%7D+++++++++++++%7D+++++++++%7D+++++%5D%2C+++++%22inventory_deduction_strategy%22%3A+%22payment_success_deduct%22%2C+++++%22package_weight%22%3A+1.5%2C+++++%22package_length%22%3A+10%2C+++++%22package_height%22%3A+20%2C+++++%22package_width%22%3A+30%2C+++++%22shipping_preparation_time%22%3A+3%2C+++++%22shipping_template_id%22%3A+%22714844311%22%2C+++++%22service_template_id%22%3A+%220%22+%7D' \\\n-d 'developer_features=%7B%22source%22%3A%22Lengow%22%7D' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 788,
+            "complexResponseCode": "{\n  \"aliexpress_solution_schema_product_instance_post_response\": {\n    \"result\": {\n      \"product_id\": \"32985684727\"\n    }\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result\": {\n    \"product_id\": \"32985684727\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 788
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 789
+      },
+      "lastModified": "2022-04-14 16:50:44",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4048265,
+            "data": [],
+            "children": [],
+            "name": "product_instance_request",
+            "id": 789,
+            "type": "String",
+            "required": true,
+            "desc": "Product instance data. The relative parameters description in schema json String are same as \"aliexpress.solution.product.post\" .Please note: the shipping_template_id should be replaced with your own shipping template id, which could be obtained through  https://developers.aliexpress.com/en/doc.htm?docId=43456&docType=2"
+          },
+          {
+            "treeId": 4048268,
+            "data": [],
+            "children": [],
+            "name": "developer_features",
+            "id": 789,
+            "type": "String",
+            "required": false,
+            "desc": "More information of the request."
+          }
+        ],
+        "id": 789
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 2444,
+      "desc": "Upload product based on json schema instance.QPS(Invoke per second) for this API is limited to 100 for each appkey and 50 for each seller.",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4048269,
+            "data": [],
+            "children": [
+              {
+                "treeId": 4048276,
+                "data": [],
+                "children": [],
+                "name": "product_id",
+                "id": 791,
+                "type": "Number",
+                "required": false,
+                "desc": "product id"
+              }
+            ],
+            "name": "result",
+            "id": 791,
+            "type": "Object",
+            "required": false,
+            "desc": "result of the product posting"
+          }
+        ],
+        "id": 791
+      }
+    }
+  ]
+}

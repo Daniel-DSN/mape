@@ -1,0 +1,369 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791003610059_0_eyBg.zip",
+  "suggestionList": [],
+  "id": 1607,
+  "lastModified": "2024-04-15 10:24:02",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 2381,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": 1607,
+      "errorCodes": {
+        "data": [],
+        "id": null
+      },
+      "commonParameters": {
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_key",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "timestamp",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "access_token",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "API interface call credentials"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign_method",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "The HMAC hash algorithm you are using to calculate your signature"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "sign",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+          }
+        ],
+        "id": 2223
+      },
+      "title": "is support new size chart template list",
+      "path": "aliexpress.offer.redefining.supportnewsizechartlist",
+      "examples": {
+        "data": [
+          {
+            "output": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "2",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "result",
+                "demo": "1",
+                "required": false,
+                "paramType": "4",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": false,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "isSuccess",
+                    "demo": "true",
+                    "required": false,
+                    "paramType": "3",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4176304,
+                    "apiId": "303676",
+                    "docVisible": false,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "supportNewSize",
+                    "parentId": 4176303,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.lang.Boolean",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"是否支持新版尺码模版列表\"},{\"en_US\":\"is support new size chart template list\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "1",
+                    "hitLog": false,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "size_chart_type",
+                    "demo": "clothes",
+                    "required": false,
+                    "paramType": "1",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4176305,
+                    "apiId": "303676",
+                    "docVisible": false,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "sizeChartType",
+                    "parentId": 4176303,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.lang.String",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"尺码模版大类，clothings(\\\"女装\\\"),shoesnew(\\\"鞋类\\\"),men_clothings_new(\\\"男装\\\"),underwear_women_new(\\\"女内衣\\\"),underwear_men_new(\\\"男内衣\\\"),shoes_children_new(\\\"童鞋\\\")\"},{\"en_US\":\"size chart type\"}]"
+                  },
+                  {
+                    "serviceParamHttpType": "",
+                    "serviceParamType": "3",
+                    "hitLog": false,
+                    "defaultValue": "",
+                    "previewDemo": "",
+                    "maxSize": "",
+                    "paramName": "size_chart_sub_type_list",
+                    "demo": "WOMENS_BOTTOMS",
+                    "required": false,
+                    "paramType": "1",
+                    "mappingValue": "",
+                    "minValue": null,
+                    "dataMaskUrl": "",
+                    "enumValue": "",
+                    "children": [],
+                    "maxListSize": "",
+                    "id": 4176306,
+                    "apiId": "303676",
+                    "docVisible": false,
+                    "paramOrder": "",
+                    "moreLimit": "",
+                    "maxValue": null,
+                    "paramFrom": "2",
+                    "sensitiveDataTag": "",
+                    "maskField": "",
+                    "serviceParamName": "subTypeList",
+                    "parentId": 4176303,
+                    "dataSecurityLevel": "S2",
+                    "serviceParamPath": "java.util.List",
+                    "mappingType": "1",
+                    "regexExpression": "",
+                    "constantValue": "",
+                    "desc": "[{\"zh_CN\":\"尺码模版子模版类型，WOMENS_BOTTOMS(\\\"女式下装\\\"), WOMENS_SWIMWEAR(\\\"女式泳装\\\"), WOMENS_OUTERWEAR(\\\"女士外套\\\"), WOMENS_JUMPSUITS(\\\"女士连体裤\\\"), WOMENS_BODAYSUITS(\\\"女士紧身衣\\\"), WOMENS_SKIRTS(\\\"女士短裙\\\"), WOMENS_TOPS(\\\"女上装\\\"), DRESSES(\\\"连衣裙\\\"), PLUS_SIZE_WOMENS_BOTTOMS(\\\"大码-女式下装\\\"), PLUS_SIZE_WOMENS_SWIMWEAR(\\\"大码-女式泳装\\\"), PLUS_SIZE_WOMENS_OUTERWAER(\\\"大码-女士外套\\\"), PLUS_SIZE_WOMENS_JUMPSUITS(\\\"大码-女士连体裤\\\"), PLUS_SIZE_WOMENS_BODAYSUITS(\\\"大码-女士紧身衣\\\"), PLUS_SIZE_WOMENS_SKIRTS(\\\"大码-女士短裙\\\"), PLUS_SIZE_WOMENS_TOPS(\\\"大码-女上装\\\"), PLUS_SIZE_DRESSES(\\\"大码-连衣裙\\\"),WOMENS_CEREMONIAL_DRESS(\\\"女式礼服\\\"), WOMENS_EROTIC_CLOTHING(\\\"情趣服装\\\"),MENS_SHOES(\\\"男鞋\\\"),WOMENS_SHOES(\\\"女鞋\\\"),MENS_BOOTS(\\\"男靴\\\"),WOMENS_BOOTS(\\\"女靴\\\"),MENS_SPORTS_SHOES(\\\"男运动鞋\\\"),WOMANS_SPORTS_SHOES(\\\"女运动鞋\\\"),MENS_TOPS(\\\"男上装\\\"),MENS_BOTTOMS(\\\"男下装\\\"),MENS_OUTERWEAR(\\\"男士外套\\\"),MENS_SUIT(\\\"男西装\\\"),WOMENS_UNDERWEAR(\\\"女式内裤\\\"),WOMENS_BRA(\\\"文胸\\\"),WOMENS_ROBE(\\\"女式睡袍\\\"),WOMENS_SOCKS(\\\"女式袜子\\\"),WOMENS_UNDERWEAR_BODYSUITS(\\\"女式紧身衣\\\"),WOMENS_UNDERWEAR_JUMPSUITS(\\\"女式连体裤\\\"),WOMENS_UNDERWEAR_TOP(\\\"女内衣上装\\\"),WOMENS_UNDERWEAR_BUTTOM(\\\"女内衣下装\\\"),MENS_UNDERWEAR(\\\"男式内裤\\\"),MENS_ROBE(\\\"男式睡袍\\\"),MENS_SOCKS(\\\"男式袜子\\\"),MENS_UNDERWEAR_BODYSUITS(\\\"男式紧身衣\\\"),MENS_UNDERWEAR_JUMPSUITS(\\\"男式连体裤\\\"),MENS_UNDERWEAR_TOP(\\\"男内衣上装\\\"),MENS_UNDERWEAR_BUTTOM(\\\"男内衣下装\\\"),CHILDRENS_SHOES(\\\"童鞋\\\");\"},{\"en_US\":\"size chart sub type\"}]"
+                  }
+                ],
+                "maxListSize": "",
+                "id": 4176303,
+                "apiId": "303676",
+                "docVisible": false,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "2",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "com.aliexpress.icopenapi.sizechart.domain.AeProductSizeTemplateQueryResponse",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"result\"},{\"en_US\":\"result\"}]"
+              }
+            ],
+            "input": [
+              {
+                "serviceParamHttpType": "",
+                "serviceParamType": "1",
+                "hitLog": false,
+                "defaultValue": "",
+                "previewDemo": "",
+                "maxSize": "",
+                "paramName": "categoryId",
+                "demo": "13",
+                "required": true,
+                "paramType": "Number",
+                "mappingValue": "",
+                "minValue": null,
+                "dataMaskUrl": "",
+                "enumValue": "",
+                "children": [],
+                "maxListSize": "",
+                "id": 4176302,
+                "apiId": "303676",
+                "docVisible": true,
+                "paramOrder": "",
+                "moreLimit": "",
+                "maxValue": null,
+                "paramFrom": "1",
+                "sensitiveDataTag": "",
+                "maskField": "",
+                "serviceParamName": "",
+                "parentId": 0,
+                "dataSecurityLevel": "S2",
+                "serviceParamPath": "java.lang.Long",
+                "mappingType": "1",
+                "regexExpression": "",
+                "constantValue": "",
+                "desc": "[{\"zh_CN\":\"叶子类目id\"},{\"en_US\":\"categoryId\"}]"
+              }
+            ],
+            "data": [],
+            "requestCodes": [
+              {
+                "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.offer.redefining.supportnewsizechartlist\");\nrequest.addApiParameter(\"categoryId\", \"13\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+                "lang": "JAVA"
+              },
+              {
+                "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.offer.redefining.supportnewsizechartlist');\n$request->addApiParam('categoryId','13');\nvar_dump($c->execute($request, $accessToken));\n",
+                "lang": "PHP"
+              },
+              {
+                "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.offer.redefining.supportnewsizechartlist\");\nrequest.AddApiParameter(\"categoryId\", \"13\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+                "lang": ".NET"
+              },
+              {
+                "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.offer.redefining.supportnewsizechartlist')\nrequest.add_api_parameter(\"categoryId\", \"13\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+                "lang": "RUBY"
+              },
+              {
+                "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.offer.redefining.supportnewsizechartlist')\nrequest.add_api_param('categoryId', '13')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+                "lang": "PYTHON"
+              },
+              {
+                "code": "curl -X POST url + 'aliexpress.offer.redefining.supportnewsizechartlist' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791051555135' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'categoryId=13' \\\n",
+                "lang": "CURL"
+              }
+            ],
+            "id": 2222,
+            "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_offer_redefining_supportnewsizechartlist_response\": {\n    \"result\": {\n      \"size_chart_type\": \"clothes\",\n      \"size_chart_sub_type_list\": \"WOMENS_BOTTOMS\",\n      \"isSuccess\": \"true\"\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+            "title": "default demo example",
+            "content": "",
+            "responseCode": "{\n  \"result\": {\n    \"size_chart_type\": \"clothes\",\n    \"size_chart_sub_type_list\": \"WOMENS_BOTTOMS\",\n    \"isSuccess\": \"true\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+          }
+        ],
+        "id": 2222
+      },
+      "endpointParams": {
+        "data": [],
+        "id": 2223
+      },
+      "lastModified": "2024-04-15 10:24:02",
+      "parameters": {
+        "data": [
+          {
+            "treeId": 4176302,
+            "data": [],
+            "children": [],
+            "name": "categoryId",
+            "id": 2223,
+            "type": "Number",
+            "required": true,
+            "desc": "categoryId"
+          }
+        ],
+        "id": 2223
+      },
+      "introduction": {
+        "data": [],
+        "id": null
+      },
+      "views": 2381,
+      "desc": "is support new size chart template list",
+      "outputParameters": {
+        "data": [
+          {
+            "treeId": 4176303,
+            "data": [],
+            "children": [
+              {
+                "treeId": 4176304,
+                "data": [],
+                "children": [],
+                "name": "isSuccess",
+                "id": 2225,
+                "type": "Boolean",
+                "required": false,
+                "desc": "is support new size chart template list"
+              },
+              {
+                "treeId": 4176305,
+                "data": [],
+                "children": [],
+                "name": "size_chart_type",
+                "id": 2225,
+                "type": "String",
+                "required": false,
+                "desc": "size chart type"
+              },
+              {
+                "treeId": 4176306,
+                "data": [],
+                "children": [],
+                "name": "size_chart_sub_type_list",
+                "id": 2225,
+                "type": "String",
+                "required": false,
+                "desc": "size chart sub type"
+              }
+            ],
+            "name": "result",
+            "id": 2225,
+            "type": "Object",
+            "required": false,
+            "desc": "result"
+          }
+        ],
+        "id": 2225
+      }
+    }
+  ]
+}

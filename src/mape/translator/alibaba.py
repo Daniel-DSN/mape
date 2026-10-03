@@ -40,6 +40,20 @@ class AlibabaProduct:
     """The WEAKEST SKU stock (the binding constraint on a sale)."""
 
 
+def image_tuple(raw) -> tuple[str, ...]:
+    """Normalize the doc's `image_urls` — typed String OR String[].
+
+    The doc declares a String ("List of main images"), the SDK answers
+    an array. Slicing a raw string would cut 6 CHARACTERS off it.
+    """
+    if not raw:
+        return ()
+    if isinstance(raw, str):
+        parts = [p.strip() for p in raw.replace(";", ",").split(",")]
+        return tuple(p for p in parts if p)[:6]
+    return tuple(str(u) for u in list(raw)[:6])
+
+
 class AlibabaTranslator:
     """Normalizes AliExpress API responses to core-compatible DTOs.
 
@@ -148,14 +162,18 @@ class AlibabaTranslator:
 
         base = result.get("ae_item_base_info_dto") or {}
         images_raw = result.get("ae_multimedia_info_dto") or {}
-        images = tuple(
-            str(img) for img in (images_raw.get("image_urls") or [])[:6]
-        )
+        images = image_tuple(images_raw.get("image_urls"))
 
+        # product_id lives in ae_item_base_info_dto; the converter result
+        # (main_product_id) wins when AliExpress relisted the item.
+        resolved_id = (
+            (result.get("product_id_converter_result") or {}).get("main_product_id")
+            or skus[0].get("product_id")
+            or base.get("product_id")
+            or ""
+        )
         return AlibabaProduct(
-            product_id=str((result.get("product_id_converter_result") or {})
-                           .get("main_product_id")
-                           or skus[0].get("product_id") or ""),
+            product_id=str(resolved_id),
             title=base.get("subject") or base.get("title") or "",
             cost_cents=to_cents(str(cheapest.get("offer_sale_price") or "0")),
             currency=str(cheapest.get("currency_code") or "BRL"),
@@ -185,12 +203,15 @@ class AlibabaTranslator:
             or p.get("title")
             or ""
         )
-        # The GOP text.search: targetSalePrice (BRL) is the honest cost;
-        # legacy shapes fall back to offer_sale_price/sale_price.
+        # Live payload (2026-10): targetSalePrice is the honest cost in
+        # the ship-to currency; salePrice/originalPrice are the CNY
+        # values. Legacy shapes use snake_case.
         price_raw = (
             p.get("targetSalePrice")
+            or p.get("salePrice")
             or p.get("offer_sale_price")
             or p.get("sale_price")
+            or p.get("originalPrice")
             or p.get("product_price")
             or "0"
         )
@@ -232,7 +253,16 @@ class AlibabaTranslator:
             product_id=product_id,
             title=title,
             cost_cents=cost_cents,
-            currency=p.get("currency") or p.get("target_currency") or "BRL",
+            currency=(
+                # Live payload answers targetOriginalPriceCurrency (BRL)
+                # while salePriceCurrency stays CNY — the TARGET is ours.
+                p.get("targetSalePriceCurrency")
+                or p.get("targetOriginalPriceCurrency")
+                or p.get("currency")
+                or p.get("salePriceCurrency")
+                or p.get("target_currency")
+                or "BRL"
+            ),
             stock=stock,
             images=tuple(str(u) for u in images_raw[:6]),
             keywords=keywords,
@@ -254,8 +284,10 @@ class AlibabaTranslator:
         Errors arrive as {"code": "Something", "message": "..."} — the
         gateway raises before we get here; an unknown shape is None.
         """
-        # GOP shape
-        if raw.get("code") in ("0", 0) and isinstance(raw.get("data"), dict):
+        # GOP shape — success is "0" (text.search) or "200" (other
+        # endpoints); anything else is an error the gateway already
+        # raised, so an unexpected code simply means "no payload".
+        if raw.get("code") in ("0", 0, "200", 200) and isinstance(raw.get("data"), dict):
             return raw["data"]
         # Legacy envelope
         method_name = method.lstrip("/").replace(".", "_")

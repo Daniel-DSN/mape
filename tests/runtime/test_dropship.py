@@ -159,6 +159,65 @@ def test_shipping_address_passed_to_supplier(stack):
     assert captured["product_items"][0]["product_id"] == "MUG-01"
 
 
+def test_ml_address_is_mapped_to_ae_fields():
+    """Doc: country/province/city/address/mobile_no are REQUIRED names."""
+    from mape.runtime.dropship import to_logistics_address
+
+    ae = to_logistics_address({
+        "full_name": "João Silva",
+        "phone": "(11) 99999-8888",
+        "address1": "Rua das Flores, 123",
+        "address2": "apto 42",
+        "city": "São Paulo",
+        "zip": "01234-000",
+        "state": "São Paulo",
+        "country": "br",
+        "cpf": "031.054.681-88",
+    })
+    assert ae["country"] == "BR"
+    assert ae["province"] == "São Paulo"
+    assert ae["city"] == "São Paulo"
+    assert ae["address"] == "Rua das Flores, 123"
+    assert ae["address2"] == "apto 42"
+    assert ae["mobile_no"] == "11999998888"      # bare digits
+    assert ae["full_name"] == "João Silva"
+    assert ae["contact_person"] == "João Silva"
+    assert ae["cpf"] == "031.054.681-88"
+    assert "address1" not in ae and "phone" not in ae and "state" not in ae
+
+
+def test_ae_shaped_address_passes_through():
+    from mape.runtime.dropship import to_logistics_address
+
+    already = {"country": "CL", "province": "Santiago", "city": "Santiago",
+               "address": "Av. Providencia 123", "mobile_no": "912345678",
+               "rut_no": "12-K"}
+    ae = to_logistics_address(already)
+    assert ae["country"] == "CL"
+    assert ae["address"] == "Av. Providencia 123"
+    assert ae["rut_no"] == "12-K"   # already-AE field is kept
+
+
+def test_product_items_carry_only_documented_fields(stack):
+    """product_price is NOT part of the ds.order.create contract."""
+    captured = {}
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    orchestrator = DropshipOrchestrator(
+        order_store=stack["orders"], product_store=stack["products"],
+        tracer=Tracer(),
+        order_placer=lambda p: captured.update(p) or {
+            "order_id": "AE-9", "order_amount": "12.00", "tracking_number": "T"},
+    )
+    result = orchestrator.fulfill("DS-1", ADDRESS)
+
+    item = captured["product_items"][0]
+    assert set(item) == {"product_id", "product_count"}
+    assert captured["out_order_id"] == "DS-1"      # idempotency key
+    assert result.supplier_order_id == "AE-9"
+
+
 def test_bulk_quantity_fulfilled(stack):
     """A bulk order (5 units) passes the correct quantity to the supplier."""
     captured = {}

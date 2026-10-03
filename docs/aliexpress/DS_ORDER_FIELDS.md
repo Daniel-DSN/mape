@@ -15,17 +15,19 @@
                                           // (idempotência 24h)
   "logistics_address": {
     "country": "BR",                     // REQUIRED (ISO 2 letras)
-    "province": "SP",                    // REQUIRED
+    "province": "Minas Gerais",          // REQUIRED — NOME INTEIRO, não sigla
+                                          // (a doc: "Minas Gerais" not "MG";
+                                          //  exemplo oficial: "Mosco")
     "city": "São Paulo",                 // REQUIRED
-    "address": "Rua X, 100",             // REQUIRED
+    "address": "Rua X, 100",             // REQUIRED (ML manda "address1")
     "address2": "",                      // opcional
     "zip": "01234-567",
     "contact_person": "Nome Completo",   // REQUIRED no BR (name check CPF)
     "full_name": "Nome Completo",
-    "cpf": "XXXXXXXXXXX",                // REQUIRED no BR
-    "phone": "11999999999",
+    "cpf": "XXXXXXXXXXX",                // REQUIRED no BR — SÓ dígitos
+    "mobile_no": "31999999999",          // ← NÃO existe "phone" aqui
     "phone_country": "55",
-    "mobile_no": "", "locale": "", "tax_number": "",
+    "locale": "", "tax_number": "",
     "passport_no...": "só quando aplicável",
     "is_foreigner": "", "vat_no": "", "tax_company": ""
   },
@@ -35,7 +37,16 @@
     "sku_attr": "14:1052",               // do ds.product.get (""não único sku)
     "logistics_service_name": "...",     // documento ds.freight.query
     "order_memo": "SEM FATURA AE / MARCA MINHA"  // ← NOSSO BRANDING
-  }],
+  }]
+}
+```
+
+O DTO é SÓ isso (out_order_id + logistics_address + product_items).
+Os extras do dropship viajam num SEGUNDO parâmetro de formulário:
+
+```jsonc
+// parâmetro separado: ds_extend_request
+{
   "payment": {
     "pay_currency": "BRL",
     "try_to_pay": false                  // ⚠ true SÓ se a conta for DS-autorizada
@@ -43,6 +54,10 @@
   "trade_extra_param": {"business_model": "wholesale"}
 }
 ```
+
+> Corrigido na auditoria 2026-10-03: `payment` estava DENTRO do DTO
+> (a doc lista `payment` como filho de `ds_extend_request`, nunca de
+> `param_place_order_request4_open_api_d_t_o`).
 
 ## 3. O que a VALIDAÇÃO BR lê (o bloqueio atual)
 ```

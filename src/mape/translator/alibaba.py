@@ -1,0 +1,268 @@
+"""Alibaba translator — AliExpress API JSON → core DTOs.
+
+Mirrors the ML translator: raw JSON in, normalized data out.
+The AliExpress Dropshipping API returns products in a nested structure
+that we flatten into the core's SupplierEntry format.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..core.money import to_cents
+from ..gateway.alibaba import AlibabaClient
+
+
+@dataclass(frozen=True)
+class AlibabaProduct:
+    """One product from the AliExpress catalog, normalized."""
+
+    product_id: str
+    title: str
+    cost_cents: int
+    """The supplier's price (dropship cost) in integer cents."""
+    currency: str
+    stock: int | None
+    images: tuple[str, ...] = ()
+    keywords: tuple[str, ...] = ()
+    dimensions: str = ""
+    """ML format: HxWxL,weight_grams (empty until we get details)."""
+    moq: int = 1
+    """Minimum order quantity."""
+    shipping_days_min: int = 0
+    shipping_days_max: int = 0
+    orders_count: int | None = None
+    """How many buyers already chose this ("3,000+" → 3000) — the
+    best-seller signal, straight from the market."""
+    rating: float | None = None
+    """The product score (0-5) — quality signal."""
+    min_sku_stock: int | None = None
+    """The WEAKEST SKU stock (the binding constraint on a sale)."""
+
+
+class AlibabaTranslator:
+    """Normalizes AliExpress API responses to core-compatible DTOs.
+
+    Used by the AlibabaSupplier (which implements SupplierCatalogPort)
+    and by the orchestrator's sourcing step.
+    """
+
+    def __init__(self, client: AlibabaClient) -> None:
+        self._client = client
+
+    # ------------------------------------------------------------------
+    # Product search (for the sourcing step)
+    # ------------------------------------------------------------------
+
+    def search_by_keyword(self, keywords: str, page_size: int = 20) -> list[AlibabaProduct]:
+        """Search AliExpress for products matching keywords.
+
+        Returns a list of normalized products with costs in BRL cents.
+        The caller (orchestrator) uses these to price for the Brazilian
+        market.
+        """
+        raw = self._client.search_products(keywords, page_size=page_size)
+        return self._parse_product_list(raw, keywords)
+
+    def get_product_details(self, product_id: str) -> AlibabaProduct | None:
+        """Get full product details (dimensions, stock, images)."""
+        raw = self._client.get_product(product_id)
+        return self._parse_product_detail(raw)
+
+    # ------------------------------------------------------------------
+    # Parsing (raw JSON → AlibabaProduct)
+    # ------------------------------------------------------------------
+
+    def _parse_product_list(self, raw: dict, search_keywords: str) -> list[AlibabaProduct]:
+        """Flatten the AliExpress product list response.
+
+        The GOP text.search answers:
+            {"code": "0", "data": {"products": [{...}], "totalCount": N}}
+        Products carry targetSalePrice in the ship-to currency (BRL)
+        — that is our dropship cost.
+        """
+        result = self._extract_result(raw, "aliexpress.ds.text.search")
+        if result is None:
+            return []
+
+        products_raw = result.get("products") or result.get("product_list") or []
+        # Legacy envelope shape: {"products": {"product": [...]}}
+        if isinstance(products_raw, dict):
+            products_raw = (
+                products_raw.get("product")
+                or products_raw.get("products")
+                or []
+            )
+        keywords = tuple(search_keywords.lower().split(","))
+
+        out: list[AlibabaProduct] = []
+        for p in products_raw:
+            product = self._parse_one(p, keywords)
+            if product is not None:
+                out.append(product)
+        return out
+
+    def _parse_product_detail(self, raw: dict) -> AlibabaProduct | None:
+        """Parse the FULL aliexpress.ds.product.get response.
+
+        Extracts the listing truth: cheapest SKU, the weakest SKU
+        stock, package dimensions (HxWxL,weight_g), delivery days,
+        store rating — everything the ML listing and the freight
+        quote need.
+        """
+        result = self._extract_result(raw, "aliexpress.ds.product.get")
+        if result is None:
+            return None
+        if isinstance(result, dict) and "ae_item_sku_info_dtos" not in result:
+            # Some envelopes nest one level deeper
+            for value in result.values():
+                if isinstance(value, dict) and "ae_item_sku_info_dtos" in value:
+                    result = value
+                    break
+            else:
+                return None
+
+        skus = result.get("ae_item_sku_info_dtos") or []
+        if not skus:
+            return None
+
+        cheapest = min(
+            skus, key=lambda sku: to_cents(str(sku.get("offer_sale_price") or "0"))
+        )
+        stocks = [
+            int(sku.get("sku_available_stock") or 0) for sku in skus
+        ]
+        min_stock = min(stocks) if stocks else None
+
+        package = result.get("package_info_dto") or {}
+        length = package.get("package_length") or 0
+        width = package.get("package_width") or 0
+        height = package.get("package_height") or 0
+        weight_g = int(
+            round(float(package.get("gross_weight") or 0) * 1000)
+        )
+        dimensions = f"{length}x{width}x{height},{weight_g}"
+
+        logistics = result.get("logistics_info_dto") or {}
+        delivery_days = int(logistics.get("delivery_time") or 0)
+
+        base = result.get("ae_item_base_info_dto") or {}
+        images_raw = result.get("ae_multimedia_info_dto") or {}
+        images = tuple(
+            str(img) for img in (images_raw.get("image_urls") or [])[:6]
+        )
+
+        return AlibabaProduct(
+            product_id=str((result.get("product_id_converter_result") or {})
+                           .get("main_product_id")
+                           or skus[0].get("product_id") or ""),
+            title=base.get("subject") or base.get("title") or "",
+            cost_cents=to_cents(str(cheapest.get("offer_sale_price") or "0")),
+            currency=str(cheapest.get("currency_code") or "BRL"),
+            stock=min_stock,
+            images=images,
+            keywords=(),
+            dimensions=dimensions,
+            shipping_days_min=delivery_days,
+            shipping_days_max=delivery_days,
+            min_sku_stock=min_stock,
+        )
+
+    def _parse_one(self, p: dict, keywords: tuple) -> AlibabaProduct | None:
+        """Normalize one raw product dict to an AlibabaProduct."""
+        product_id = str(
+            p.get("product_id")
+            or p.get("productId")
+            or p.get("itemId")
+            or ""
+        )
+        if not product_id:
+            return None
+
+        title = (
+            p.get("subject")
+            or p.get("product_title")
+            or p.get("title")
+            or ""
+        )
+        # The GOP text.search: targetSalePrice (BRL) is the honest cost;
+        # legacy shapes fall back to offer_sale_price/sale_price.
+        price_raw = (
+            p.get("targetSalePrice")
+            or p.get("offer_sale_price")
+            or p.get("sale_price")
+            or p.get("product_price")
+            or "0"
+        )
+        cost_cents = to_cents(price_raw)
+
+        # Dropship search: stock is unknown (the supplier ships direct);
+        # legacy/local catalogs may still report numbers.
+        stock_raw = p.get("stock") or p.get("saled_count")
+        stock = int(stock_raw) if stock_raw is not None else None
+
+        images_raw = (
+            p.get("image_urls")
+            or ([p.get("itemMainPic")] if p.get("itemMainPic") else [])
+            or ([p.get("image_url")] if p.get("image_url") else [])
+            or p.get("product_images")
+            or []
+        )
+        if isinstance(images_raw, str):
+            images_raw = [images_raw]
+
+        moq = int(p.get("min_order_quantity") or p.get("moq") or 1)
+        days_min = int(p.get("delivery_days_min") or p.get("shipping_days_min") or 0)
+        days_max = int(p.get("delivery_days_max") or p.get("shipping_days_max") or 0)
+
+        # Popularity: "3,000+" orders → 3000; "4.9" score → 4.9
+        orders_count = None
+        orders_raw = p.get("orders") or p.get("saledCount") or ""
+        digits = "".join(ch for ch in str(orders_raw) if ch.isdigit())
+        if digits:
+            orders_count = int(digits)
+
+        rating = None
+        try:
+            rating = float(p.get("score") or 0) or None
+        except (TypeError, ValueError):
+            rating = None
+
+        return AlibabaProduct(
+            product_id=product_id,
+            title=title,
+            cost_cents=cost_cents,
+            currency=p.get("currency") or p.get("target_currency") or "BRL",
+            stock=stock,
+            images=tuple(str(u) for u in images_raw[:6]),
+            keywords=keywords,
+            moq=moq,
+            shipping_days_min=days_min,
+            shipping_days_max=days_max,
+            orders_count=orders_count,
+            rating=rating,
+        )
+
+    @staticmethod
+    def _extract_result(raw: dict, method: str) -> dict | None:
+        """Extract the payload from an AliExpress response envelope.
+
+        Two shapes exist:
+        1. GOP (current): {"code": "0", "data": {...}}
+        2. Legacy IOP: {"aliexpress_ds_product_list_query_response":
+                          {"result": {...}}}
+        Errors arrive as {"code": "Something", "message": "..."} — the
+        gateway raises before we get here; an unknown shape is None.
+        """
+        # GOP shape
+        if raw.get("code") in ("0", 0) and isinstance(raw.get("data"), dict):
+            return raw["data"]
+        # Legacy envelope
+        method_name = method.lstrip("/").replace(".", "_")
+        key = f"{method_name}_response"
+        for candidate in [key, "result"]:
+            if candidate in raw:
+                inner = raw[candidate]
+                if isinstance(inner, dict):
+                    return inner.get("result") or inner
+        return None

@@ -1,0 +1,6 @@
+API Overall View — o mapa macro + docIds de referência
+- Categories: docId=1374 (mapeamento categorias seller↔AE)
+- Product Management: docId=1754 (POP lifecycle)
+- Orders: findorderbyid + orderlist.get (cid=20905)
+- Order Fulfillment: docId=1609
+- Flow order status: PLACE_ORDER_SUCCESS(1)→...→FINISH(9) / IN_CANCEL(10)

@@ -1,0 +1,813 @@
+"""Sourcing commands — run, catalog-alibaba, opportunities, benchmark, dropship."""
+
+from decimal import Decimal as D
+
+from ..env import alibaba_client, load_env, project_root
+
+def cmd_run(args) -> int:
+    """END-TO-END: trend → source → price → publish → order → settle."""
+    from ...core.contracts import ConsolidatedTrend, OrderEvent
+    from ...core.money import format_brl
+    from ...debug import Tracer
+    from ...persistence import (
+        SqliteOrderRepository, SqlitePostingRepository, SqliteProductRepository,
+        create_engine_from_config, run_migrations,
+    )
+    from ...runtime.orchestrator import Orchestrator
+    from ...supplier import CsvSupplier
+
+    data = project_root() / "data"
+    supplier_csv = data / "supplier.csv"
+    if not supplier_csv.exists():
+        print(f"ERROR: {supplier_csv} not found.")
+        return 1
+
+    supplier = CsvSupplier(supplier_csv)
+    engine = create_engine_from_config(db_path=data / "mape.db")
+    run_migrations(engine)
+    product_repo = SqliteProductRepository(engine)
+    order_repo = SqliteOrderRepository(engine)
+    posting_repo = SqlitePostingRepository(engine)
+
+    # Simulated ML (sandbox: no real API calls)
+    def fake_publisher(listing_data):
+        return {"id": "MLB-SANDBOX", "status": "active"}
+
+    def fake_shipment_checker(shipment_id):
+        return {"status": "delivered"}
+
+    orchestrator = Orchestrator(
+        supplier=supplier,
+        product_store=product_repo,
+        order_store=order_repo,
+        posting_store=posting_repo,
+        tracer=Tracer(),
+        listing_publisher=fake_publisher,
+        shipment_checker=fake_shipment_checker,
+    )
+
+    trends = [
+        ConsolidatedTrend(keyword="cadeira gamer", sources=("mercadolivre",),
+                          best_position=1, average_position=D("1.0"), trend_score=D("9.80")),
+        ConsolidatedTrend(keyword="caneca", sources=("mercadolivre",),
+                          best_position=15, average_position=D("15.0"), trend_score=D("7.00")),
+        ConsolidatedTrend(keyword="drone", sources=("mercadolivre",),
+                          best_position=25, average_position=D("25.0"), trend_score=D("5.00")),
+    ]
+
+    print("=== SOURCING ===\n")
+    sourced_products = []
+    for trend in trends:
+        result = orchestrator.source_from_trend(trend)
+        if result is None:
+            print(f"  ✗ {trend.keyword:>15}: no supplier match")
+        else:
+            sourced_products.append(result)
+            print(
+                f"  ✓ {trend.keyword:>15} → {result.sku} | "
+                f"cost {format_brl(result.cost_cents):>10} | "
+                f"price {format_brl(result.suggested_price_cents):>10} | "
+                f"margin {format_brl(result.margin_at_suggested):>10}"
+            )
+
+    print("\n=== LISTING ===\n")
+    for sourced in sourced_products:
+        listing = {"title": sourced.product.title, "category_id": sourced.product.category_id}
+        response = orchestrator.publish_product(sourced.product, listing)
+        if response:
+            print(f"  ✓ {sourced.sku:>12} → published ({response.get('status', '?')})")
+        else:
+            print(f"  ✗ {sourced.sku:>12} → publish failed")
+
+    print("\n=== ORDER → CHECKPOINT ===\n")
+    icons = {"proceed": "✓", "recheck": "↻", "quarantine": "✗", "discard": "⊘"}
+    for sourced in sourced_products:
+        product = product_repo.find_by_sku(sourced.sku)
+        if not product or product.suggested_price_cents == 0:
+            continue
+        order = OrderEvent(
+            external_order_id=f"SANDBOX-{sourced.sku}",
+            sku=sourced.sku, channel="marketplace", quantity=1,
+            unit_price_cents=product.suggested_price_cents,
+            commission_cents=int(D(product.suggested_price_cents) * D("0.14")),
+        )
+        checkpoint = orchestrator.process_order(order)
+        print(
+            f"  {icons.get(checkpoint.verdict.value, '?')} {sourced.sku:>12} | "
+            f"→ {checkpoint.verdict.value.upper()} | "
+            f"margin {format_brl(checkpoint.breakdown.real_margin_cents):>10}"
+        )
+
+    print("\n=== SHIPMENT ===\n")
+    for sourced in sourced_products:
+        status = orchestrator.check_shipment(f"SANDBOX-{sourced.sku}", f"SHIP-{sourced.sku}")
+        if status:
+            print(f"  ✓ {sourced.sku:>12} → {status}")
+
+    print("\n=== SETTLEMENT ===\n")
+    for sourced in sourced_products:
+        result = orchestrator.settle_order(f"SANDBOX-{sourced.sku}")
+        if result:
+            print(
+                f"  ✓ {sourced.sku:>12} | "
+                f"margin {format_brl(result['margin_cents']):>10} | "
+                f"stage: {result['stage']}"
+            )
+
+    print("\n=== FINAL STATE ===\n")
+    for product in product_repo.list_all():
+        print(
+            f"  {product.sku:>12} | {product.stage:>10} | "
+            f"price {format_brl(product.suggested_price_cents):>10}"
+        )
+
+    all_postings = posting_repo.list_all()
+    print(f"\n  Ledger: {len(all_postings)} postings")
+
+    print("\nDone. Database: data/mape.db")
+    return 0
+
+
+def cmd_source_alibaba(args) -> int:
+    """Search AliExpress for products matching a keyword.
+
+    The atravessador flow: show trending products, their AliExpress cost,
+    and the minimum viable price for the Brazilian market. Does NOT
+    purchase anything — the order to AliExpress only happens AFTER a
+    customer buys on ML.
+    """
+    from ...core.money import format_brl
+    from ...core.formula import PricingInputs, minimum_viable_price
+    from ...core.laws import MarginFloors
+    from ...gateway.alibaba import AlibabaClient
+    from ...translator.alibaba import AlibabaTranslator
+    from ...supplier.alibaba_supplier import AlibabaSupplier
+
+    env = load_env()
+
+    app_key = args.app_key or env.get("MAPE_AE_APP_KEY", "")
+    app_secret = args.app_secret or env.get("MAPE_AE_APP_SECRET", "")
+    if not app_key or not app_secret:
+        print("ERROR: AliExpress credentials not configured.")
+        print("\nOptions:")
+        print("  1. Add to .env: MAPE_AE_APP_KEY=... and MAPE_AE_APP_SECRET=...")
+        print("  2. Or pass: --app-key KEY --app-secret SECRET")
+        return 1
+
+    client = AlibabaClient(app_key, app_secret)
+    translator = AlibabaTranslator(client)
+    supplier = AlibabaSupplier(translator)
+
+    # First time: exchange auth code
+    auth_code = args.auth_code or env.get("MAPE_AE_AUTH_CODE", "")
+    if auth_code:
+        try:
+            token = client.create_token(auth_code)
+            print(f"   Authenticated! Account: {token.account_id}")
+        except Exception as exc:
+            print(f"ERROR auth: {exc}")
+            return 1
+
+    keyword = args.keyword
+    if not keyword:
+        print("Usage: python -m mape source-alibaba --keyword 'gaming chair'")
+        return 1
+
+    print(f"\n=== Searching AliExpress for: {keyword} ===\n")
+    try:
+        entries = supplier.search_by_keyword(keyword)
+    except Exception as exc:
+        print(f"ERROR: {exc}")
+        return 1
+
+    if not entries:
+        print("  No products found.")
+        return 0
+
+    floors = MarginFloors()
+    print(f"  Found {len(entries)} products:\n")
+    for entry in entries:
+        if args.max_price and entry.cost_cents > args.max_price:
+            continue
+        suggested = minimum_viable_price(PricingInputs(
+            unit_cost_cents=entry.cost_cents,
+            commission_rate=D("0.14"),
+            net_shipping_cents=1990,
+            minimum_margin_cents=floors.minimum_margin_cents,
+            minimum_margin_percent=floors.marketplace_percent,
+        ))
+        margin = suggested - entry.cost_cents - int(D(suggested) * D("0.14")) - 1990
+        stock = f"{entry.stock}" if entry.stock is not None else "?"
+        print(
+            f"  {entry.sku:>12} | {entry.title[:35]:<35} | "
+            f"cost {format_brl(entry.cost_cents):>8} | "
+            f"price {format_brl(suggested):>8} | "
+            f"margin {format_brl(margin):>8} | stock {stock:>6}"
+        )
+
+    print("\nNOTE: No purchase made. The order to AliExpress happens only")
+    print("      AFTER a customer buys on Mercado Livre (atravessador mode).")
+    return 0
+
+
+def cmd_catalog_alibaba(args) -> int:
+    """Build the REAL catalog from AliExpress searches.
+
+    Searches the Dropshipping API by keyword and merges the results
+    into data/alibaba_catalog.csv — the same format the local
+    supplier.csv uses, so the router/opportunities/PDV see it.
+
+    Usage:
+        python -m mape catalog-alibaba --keyword "caneca personalizada"
+    """
+    from ...core.money import format_brl
+    from ...translator.alibaba import AlibabaTranslator
+
+    if not args.keyword:
+        print("Usage: python -m mape catalog-alibaba --keyword \"caneca personalizada\"")
+        return 1
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    import csv
+
+    from ...supplier.catalog_builder import FIELDNAMES, merge_products
+
+    # --best-sellers: the market's own ranking (sortBy=orders,desc);
+    # the DEFAULT is also orders — prospecting what already sells.
+    sort = args.sort or ("orders,desc" if args.best_sellers else "orders,desc")
+
+    # 1) Persistência: products da API ficam salvas para acesso rápido
+    # no nosso DB (aliexpress_products). 2) LRU cache é guardado em
+    # data/hotcache-state.json e 3) em produção, o singleflight
+    # garante mil threads do cliente não repintem o mesmo request.
+    from ...persistence import (create_engine_from_config, run_migrations)
+
+    translator = AlibabaTranslator(client)
+    products = translator.search_by_keyword(
+        args.keyword, page_size=args.limit or 20
+    )
+    if not products:
+        print(f"No AliExpress products for '{args.keyword}'.")
+        return 0
+
+    # --- Capture in our DB (fast access for all sessions) -------------
+    engine = create_engine_from_config(db_path=project_root() / "data" / "mape.db")
+    run_migrations(engine)
+    from ...persistence.ae_product_store import AeProductStore  # noqa: SLF001 — improta todas
+
+    store = AeProductStore(engine)
+    persisted = store.upsert_many([
+        {
+            "product_id": p.product_id, "title": p.title,
+            "cost_cents": p.cost_cents, "currency": p.currency,
+            "stock": p.stock, "images": list(p.images),
+            "dimensions": p.dimensions,
+            "shipping_days_min": p.shipping_days_min,
+            "shipping_days_max": p.shipping_days_max,
+            "moq": p.moq, "orders_count": p.orders_count,
+            "rating": p.rating, "sku": f"AE-{p.product_id}",
+            "categories": [],
+        } for p in products
+    ], keyword=args.keyword)
+    print(f"  → {persisted} produtos persistidos no DB (rápido acesso)")
+
+    catalog_path = project_root() / "data" / "alibaba_catalog.csv"
+    catalog_path.parent.mkdir(parents=True, exist_ok=True)
+
+    existing_rows: list[dict] = []
+    if catalog_path.exists() and not args.replace:
+        with open(catalog_path, newline="", encoding="utf-8") as fh:
+            existing_rows = list(csv.DictReader(fh))
+
+    rows, added, updated = merge_products(existing_rows, products, args.keyword)
+
+    with open(catalog_path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=FIELDNAMES)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"\n=== CATALOGO ALIEXPRESS: {catalog_path.name} ===")
+    print(f"  keyword: {args.keyword!r} | ordenação: {sort} "
+          f"→ {len(products)} produtos ({added} novos, {updated} atualizados)\n")
+    best = sorted(products, key=lambda p: (-(p.orders_count or 0), p.cost_cents))[:8]
+    for product in best:
+        orders = f"{product.orders_count}+" if product.orders_count else "?"
+        stars = f"★{product.rating}" if product.rating else "★?"
+        print(f"  AE-{product.product_id:<14} {orders:>7} {stars:<4} "
+              f"custo {format_brl(product.cost_cents):>9} "
+              f"| {(product.title or '')[:38]}")
+    print(f"\n  Total no catálogo: {len(rows)} SKUs")
+    print("  O router já pode decidir entre este catálogo e o CSV local:")
+    print("    python -m mape opportunities")
+    return 0
+
+
+def cmd_opportunities(args) -> int:
+    """Rank sourcing opportunities: trends × suppliers × formula.
+
+    Combines every signal into one ranked list:
+    - trend score (multi-source, seasonally adjusted)
+    - supplier routing (cheapest catalog wins)
+    - the formula's minimum viable price
+    - margin health vs the floor
+    """
+    from ...core.contracts import ConsolidatedTrend
+    from ...core.money import format_brl
+    from ...supplier.multi_csv import build_router
+    from ...trends.opportunities import OpportunityFinder
+    from datetime import datetime
+
+    data = project_root() / "data"
+    if not (data / "supplier.csv").exists() and \
+       not (data / "alibaba_catalog.csv").exists():
+        print("ERROR: no catalog — run catalog-alibaba or create supplier.csv")
+        return 1
+
+    router = build_router(data)
+    finder = OpportunityFinder(router)
+
+    # Sandbox trends (production: TrendAggregator over live sources).
+    # Mixed languages: the catalog keywords come from AliExpress titles
+    # (en_US locale) — PT-BR trends only match PT-BR searches.
+    trends = [
+        ConsolidatedTrend(keyword="caneca", sources=("mercadolivre",),
+                          best_position=1, average_position=D("1.0"), trend_score=D("9.80")),
+        ConsolidatedTrend(keyword="fone bluetooth", sources=("mercadolivre",),
+                          best_position=2, average_position=D("2.0"), trend_score=D("9.40")),
+        ConsolidatedTrend(keyword="suporte celular", sources=("mercadolivre",),
+                          best_position=4, average_position=D("4.0"), trend_score=D("8.60")),
+        ConsolidatedTrend(keyword="garrafa termica", sources=("mercadolivre",),
+                          best_position=5, average_position=D("5.0"), trend_score=D("8.20")),
+        ConsolidatedTrend(keyword="cadeira gamer", sources=("mercadolivre",),
+                          best_position=9, average_position=D("9.0"), trend_score=D("7.00")),
+    ]
+
+    month = args.month or datetime.now().month
+    ranked = finder.rank(trends, limit=args.limit)
+
+    print(f"=== OPPORTUNITIES (month={month}) ===\n")
+    if not ranked:
+        print("  No sourceable trends right now.")
+        return 0
+
+    print(f"  {'#':<3} {'Trend':<16} {'SKU':<18} {'Vendas':>8} {'Custo':>10} "
+          f"{'Preço':>10} {'Margem':>8} {'Pop':>5} {'Score':>7}")
+    for i, o in enumerate(ranked, 1):
+        orders = f"{o.orders_count}+" if o.orders_count else "?"
+        print(
+            f"  {i:<3} {o.trend_keyword:<16} {o.sku:<18} {orders:>8} "
+            f"{format_brl(o.cost_cents):>10} {format_brl(o.suggested_price_cents):>10} "
+            f"{format_brl(o.expected_margin_cents):>8} {o.popularity_factor:>5} "
+            f"{o.opportunity_score:>7}"
+        )
+
+    print("\n  Vendas = pedidos reais no AliExpress (campeões de vendas).")
+    print("  Pop = fator popularidade: 1.0 desconhecido → 2.0 com 1000+ vendas.")
+    print("  Score = trend × health × pop — caça do topo pra baixo.")
+    return 0
+
+
+def cmd_benchmark(args) -> int:
+    """Opportunity vs competition — the honest war.
+
+    For each keyword the router finds the CHEAPEST supplier SKU,
+    the formula gives the minimum viable price, and the market price
+    you measured decides whether we enter it at all.
+
+    Usage:
+        python -m mape benchmark --keyword "caneca"  (no market: triagem)
+        python -m mape benchmark --keyword "caneca" --market-price 55,00
+        python -m mape benchmark --all --market-price 30,00
+    """
+    from decimal import Decimal as D
+
+    from ...core.money import format_brl
+    from ...market.benchmark import benchmark_product
+    from ...supplier.multi_csv import build_router
+
+    if not args.keyword and not args.all:
+        print('Usage: python -m mape benchmark --keyword "caneca" --market-price 55,00')
+        print('       python -m mape benchmark --all --market-price 30,00')
+        return 1
+
+    data = project_root() / "data"
+    try:
+        router = build_router(data)
+    except FileNotFoundError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+
+    market_cents = None
+    if args.market_price:
+        cleaned = args.market_price.replace("R$", "").replace(" ", "").replace(",", ".")
+        market_cents = int((D(cleaned) * 100).to_integral_value())
+
+    from ...core.laws import MarginFloors
+    floors = MarginFloors()
+    from ...core.formula import PricingInputs, minimum_viable_price
+
+    keywords = [args.keyword] if args.keyword else [
+        e.keywords[0]
+        for catalog in router._catalogs.values()  # noqa: SLF001
+        for e in catalog._entries.values()  # noqa: SLF001
+        if e.keywords
+    ]
+    keywords = sorted(set(keywords))
+
+    results: list = []
+    seen = set()
+    for keyword in keywords:
+        found = set()
+        for catalog in router._catalogs.values():  # noqa: SLF001
+            search = getattr(catalog, "search_by_keyword", None)
+            if search is not None:
+                found.update(e.sku for e in search(keyword))
+        for sku in sorted(found):
+            if sku in seen:
+                continue
+            seen.add(sku)
+            decision = router.route(sku)
+            if decision is None:
+                continue
+            quote = decision.chosen
+            minimum = minimum_viable_price(PricingInputs(
+                unit_cost_cents=quote.unit_cost_cents,
+                commission_rate=D("0.14"),
+                net_shipping_cents=1990,
+                minimum_margin_cents=floors.minimum_margin_cents,
+                minimum_margin_percent=floors.marketplace_percent,
+            ))
+            results.append(benchmark_product(
+                sku=sku, supplier=quote.supplier_name,
+                cost_cents=quote.unit_cost_cents,
+                minimum_viable_price_cents=minimum,
+                market_price_cents=market_cents,
+                floors=floors,
+            ))
+
+    market_label = format_brl(market_cents) if market_cents else "não informado"
+    print(f"\n=== BENCHMARK vs mercado ({market_label}) — {len(results)} SKUs ===\n")
+    icons = {
+        "can_win": "✓", "tight_floor": "⚠", "cannot_compete": "✗",
+        "unknown_market": "?", "no_product": "∅",
+    }
+    for r in results:
+        icon = icons.get(r.verdict.value, "?")
+        winner = r.margin_at_market_cents
+        winner_str = (
+            f"{format_brl(winner):>9}" if winner is not None else " " * 9
+        )
+        costf = f"{format_brl(r.cost_cents):>9}"
+        minf = f"{format_brl(r.minimum_viable_price_cents):>9}"
+        mkt = f"{format_brl(r.market_price_cents):>9}" if r.market_price_cents else " " * 9
+        detail = winner_str if r.verdict.value in ("can_win",) else ""
+        print(
+            f"  {icon} {r.sku:<20} custo {costf} min {minf} mkt {mkt} "
+            f"margem {detail}"
+        )
+
+    # aprendizado honesto
+    wins = sum(1 for r in results if r.verdict.value == "can_win")
+    tight = sum(1 for r in results if r.verdict.value == "tight_floor")
+    lost = sum(1 for r in results if r.verdict.value == "cannot_compete")
+    unkown = sum(1 for r in results if r.verdict.value == "unknown_market")
+    print(f"\n  Vencendo a competição: {wins} | Tenso (piso): {tight} | "
+          f"Não compete: {lost} | Sem dados: {unkown}")
+    if market_cents is None:
+        print("\n  passe --market-price <cents> para medir contra um "
+              "concorrente real.")
+    return 0
+
+
+def cmd_arbitrage(args) -> int:
+    """Geographic arbitrage: same product × two countries.
+
+    Scans the catalog for products with positive spread between
+    two AliExpress markets (e.g., BR cheap → US expensive).
+
+    Usage:
+        python -m mape arbitrage --keyword "caneca" --buy BR --sell US
+    """
+    from decimal import Decimal as D
+
+    from ...core.money import format_brl
+    from ...market.arbitrage import scan_products
+
+    from ..env import alibaba_client
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    # 1. Busca produtos no catálogo (país BARATO primeiro)
+    if args.keyword:
+        from ...translator.alibaba import AlibabaTranslator
+        translator = AlibabaTranslator(client)
+        products = translator.search_by_keyword(args.keyword, page_size=args.limit or 10)
+        candidates = [(p.product_id, p.title) for p in products]
+    else:
+        # Usa o catálogo salvo
+        from ...supplier.csv_supplier import CsvSupplier
+        supplier = CsvSupplier(project_root() / "data" / "alibaba_catalog.csv")
+        candidates = []
+        for sku in supplier.all_skus()[:args.limit or 20]:
+            entry = supplier.get_entry(sku)
+            if entry:
+                pid = sku.replace("AE-", "")
+                candidates.append((pid, entry.title))
+
+    if not candidates:
+        print("No products to scan.")
+        return 0
+
+    # 2. Câmbio
+    fx = D(str(args.fx or "5.50"))
+
+    print(f"\n=== ARBITRAGEM: {args.buy} → {args.sell} ({len(candidates)} produtos) ===")
+    print(f"  câmbio: 1 {args.sell_currency} = R$ {fx}")
+    print(f"  frete internacional: {format_brl(args.shipping or 1500)}")
+    print()
+
+    # 3. Escaneia
+    opportunities = scan_products(
+        client,
+        candidates,
+        buy_country=args.buy,
+        sell_country=args.sell,
+        buy_currency=args.buy_currency,
+        sell_currency=args.sell_currency,
+        fx_rate=fx,
+        shipping_cost_cents=args.shipping or 1500,
+    )
+
+    if not opportunities:
+        print("  Nenhum produto com dados em ambos os países.")
+        return 0
+
+    # 4. Reporta
+    viable = [o for o in opportunities if o.viable]
+    print(f"  {'#':<3} {'Produto':<32} {'BUY':>10} {'SELL':>10} {'Spread%':>8} {'Net R$':>10} {'OK?':>4}")
+    print(f"  {'-'*80}")
+    for i, o in enumerate(opportunities[:15], 1):
+        icon = "✓" if o.viable else "⊘"
+        print(
+            f"  {i:<3} {o.title[:30]:<32} "
+            f"{o.buy_market.price} {o.buy_market.currency:>3} "
+            f"{o.sell_market.price} {o.sell_market.currency:>3} "
+            f"{o.spread_percent:>7.1f}% "
+            f"{format_brl(o.net_margin_cents):>10} {icon:>4}"
+        )
+
+    print(f"\n  Viáveis: {len(viable)}/{len(opportunities)} "
+          f"({len(viable)*100//max(1,len(opportunities))}%)")
+    if viable:
+        best = viable[0]
+        print(f"\n  MELHOR: {best.summary}")
+    return 0
+
+
+def cmd_cheapest(args) -> int:
+    """Find the CHEAPEST supplier for the same product.
+
+    Searches AliExpress, groups same-product results by title
+    similarity, and shows every supplier sorted by price.
+
+    Usage:
+        python -m mape cheapest --keyword "capa iPhone 15"
+    """
+
+
+    from ...core.money import format_brl
+    from ...market.cheapest_source import cluster_products
+
+    from ..env import alibaba_client
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    if not args.keyword:
+        print('Usage: python -m mape cheapest --keyword "capa iPhone 15"')
+        return 1
+
+    raw = client._post("aliexpress.ds.text.search", {
+        "keyWord": args.keyword,
+        "local": "en_US",
+        "countryCode": "BR",
+        "currency": "BRL",
+        "pageSize": "50",
+        "sortBy": "orders,desc",
+    })
+    products = raw.get("data", {}).get("products", [])
+    if not products:
+        print(f"No results for '{args.keyword}'.")
+        return 0
+
+    clusters = cluster_products(products, similarity_threshold=0.40)
+    multi = [c for c in clusters if len(c.offers) >= 2]
+
+    print(f"\n=== CHEAPEST SOURCE: '{args.keyword}' ===")
+    print(f"  {len(products)} products → {len(multi)} groups with multiple suppliers\n")
+
+    for i, c in enumerate(multi[:args.limit or 5], 1):
+        best = c.best_offer
+        cheap = c.cheapest
+        print(f"  GROUP {i}: {cheap.title[:55]}")
+        print(f"  {'ID':<20} {'Price':>10} {'Orders':>8} {'Rating':>6} {'Trust':>6}")
+        for o in c.offers:
+            mark = " ← CHEAPEST" if o == cheap else " ← BEST" if o == best else ""
+            print(f"  {o.product_id:<20} {format_brl(o.price_cents):>10} "
+                  f"{o.orders_count:>7}+ {o.rating:>5.1f}* {o.trust_score:>5.1f}{mark}")
+        print(f"  SAVINGS: {format_brl(c.savings_cents)} ({c.savings_percent:.0f}%)")
+        print()
+    return 0
+
+
+def cmd_dropship(args) -> int:
+    """Dropship: verified ML order → real AliExpress DS order.
+
+    --real: uses the PROVEN ds.order.create DTO (build_ds_order).
+    default: simulation (safe for tests).
+    """
+    from ...debug import Tracer
+    from ...persistence import (
+        SqliteOrderRepository, SqliteProductRepository,
+        create_engine_from_config, run_migrations,
+    )
+    from ..runtime.dropship import DropshipOrchestrator
+
+    if not args.order_id:
+        print("Usage: python -m mape dropship --order-id ORDER-123 [--real]")
+        return 1
+
+    data_dir = project_root() / "data"
+    engine = create_engine_from_config(db_path=data_dir / "mape.db")
+    run_migrations(engine)
+    order_repo = SqliteOrderRepository(engine)
+    product_repo = SqliteProductRepository(engine)
+
+    if getattr(args, "real", False):
+        from ...gateway.alibaba import AlibabaClient, FileAlibabaTokenStore
+        from ..env import load_env
+
+        env = load_env()
+        app_key = env.get("MAPE_AE_APP_KEY", "")
+        app_secret = env.get("MAPE_AE_APP_SECRET", "")
+        if not app_key or not app_secret:
+            print("ERROR: MAPE_AE_APP_KEY/SECRET missing in .env")
+            return 1
+
+        store = FileAlibabaTokenStore(data_dir / "alibaba_tokens.json")
+        client = AlibabaClient(app_key, app_secret, store=store)
+
+        def real_supplier_order(params):
+            dto = client.build_ds_order(
+                out_order_id=params.get("out_order_id", f"DS-{args.order_id}"),
+                product_id=int(params.get("product_id", 0)),
+                sku_attr=params.get("sku_attr", ""),
+                quantity=int(params.get("quantity", 1)),
+                customer_name=params.get("customer_name", ""),
+                country=params.get("country", "BR"),
+                province=params.get("province", ""),
+                city=params.get("city", ""),
+                address=params.get("address", ""),
+                zip_code=params.get("zip", ""),
+                mobile_no=params.get("mobile_no", ""),
+                phone_country=params.get("phone_country", "55"),
+                cpf=params.get("cpf", ""),
+                currency=params.get("currency", "BRL"),
+                order_memo=params.get("order_memo", "DS order — no AE invoice"),
+            )
+            response = client.place_order(dto)
+            result = response.get("result", {})
+            if result.get("is_success"):
+                return {
+                    "order_id": str(result.get("order_id", "")),
+                    "order_amount": str(result.get("total_amount", "")),
+                    "tracking_number": str(result.get("tracking_number", "")),
+                }
+            raise RuntimeError(
+                f"AE DS error: {result.get('error_code', '?')} — "
+                f"{result.get('error_msg', 'unknown')}"
+            )
+
+        order_placer = real_supplier_order
+        print("  → REAL MODE: ds.order.create (GOP)")
+    else:
+        def simulate_supplier_order(params):
+            return {
+                "order_id": f"AE-{args.order_id}",
+                "order_amount": "45.90",
+                "tracking_number": "LP00123456789",
+            }
+        order_placer = simulate_supplier_order
+
+    orchestrator = DropshipOrchestrator(
+        order_store=order_repo,
+        product_store=product_repo,
+        tracer=Tracer(),
+        order_placer=order_placer,
+    )
+
+    address = {
+        "full_name": args.customer_name or "Cliente",
+        "phone": args.customer_phone or "",
+        "address1": args.address or "",
+        "city": args.city or "",
+        "zip": args.zip or "",
+    }
+
+    result = orchestrator.fulfill(args.order_id, address)
+    if result:
+        print(f"\n  ✓ Order {args.order_id} → AliExpress {result.get('order_id', '?')}")
+        print(f"    Supplier cost: R$ {result.get('order_amount', '?')}")
+        print(f"    Tracking: {result.get('tracking_number', 'pending')}")
+        return 0
+    print(f"\n  ✗ Order {args.order_id} not fulfillable (check verdict/quarantine)")
+    return 1
+
+
+def cmd_listing_factory(args) -> int:
+    """Automated listing factory: products → global POP listings.
+
+    Pipeline: product data → photobank → pricing per country →
+    LLM translation → POP payload.
+
+    Usage:
+        mape listing-factory --sku AE-1005005169097710
+        mape listing-factory --keyword "garrafa" --limit 5
+    """
+    import json as json_mod
+
+    from ...designer.listing_factory import ListingFactory
+    from ...designer.llm_translator import NVIDIA_NIM
+
+    from ..env import alibaba_client, load_env, project_root
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    # LLM config from env (NVIDIA NIM free)
+    env = load_env()
+    llm_config = None
+    nvidia_key = env.get("NVIDIA_API_KEY", "")
+    if nvidia_key:
+        llm_config = NVIDIA_NIM
+        llm_config = type(llm_config)(
+            base_url=llm_config.base_url,
+            api_key=nvidia_key,
+            model=llm_config.model,
+            rpm_limit=llm_config.rpm_limit,
+        )
+        print("  → LLM: NVIDIA NIM (free)")
+    else:
+        print("  → LLM: not configured (using rule-based translation)")
+
+    factory = ListingFactory(client, llm_config)
+
+    # Determine product IDs
+    product_ids = []
+    if args.sku:
+        product_ids = [args.sku.replace("AE-", "")]
+    elif args.keyword:
+        from ...translator.alibaba import AlibabaTranslator
+        translator = AlibabaTranslator(client)
+        products = translator.search_by_keyword(args.keyword, page_size=args.limit or 5)
+        product_ids = [p.product_id for p in products]
+    else:
+        # Use catalog
+        from ...supplier.csv_supplier import CsvSupplier
+        supplier = CsvSupplier(project_root() / "data" / "alibaba_catalog.csv")
+        for sku in supplier.all_skus()[:args.limit or 5]:
+            product_ids.append(sku.replace("AE-", ""))
+
+    if not product_ids:
+        print("No products to process.")
+        return 1
+
+    print(f"\n=== LISTING FACTORY: {len(product_ids)} produtos ===\n")
+
+    # Process each product
+    results = factory.process_batch(product_ids)
+
+    # Report
+    saved_dir = project_root() / "data" / "listings"
+    saved_dir.mkdir(parents=True, exist_ok=True)
+
+    for result in results:
+        if result.status == "success":
+            path = saved_dir / f"listing_{result.product_id}.json"
+            path.write_text(
+                json_mod.dumps(result.listing_payload, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            print(f"  ✓ {result.product_id} | {result.title[:40]}")
+            print(f"    Languages: {len(result.languages_generated)}")
+            print(f"    Saved: {path}")
+        else:
+            print(f"  ✗ {result.product_id} | ERROR: {result.error_message[:60]}")
+
+    success = sum(1 for r in results if r.status == "success")
+    print(f"\n  {success}/{len(results)} listings generated")
+    return 0 if success else 1

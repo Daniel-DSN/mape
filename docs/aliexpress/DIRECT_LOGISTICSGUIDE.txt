@@ -1,0 +1,6 @@
+Direct Logistics Guide — shipment declaration
+- Route query first SEMPRE: aliexpress.asf.local.supply.shipping.service.get (deliveryMode: DBS=seller os envía | ONLINE=RTS platform)
+- DBS: batch.declareship com shipmentProviderCode + trackingNumber (máx 2 modificações/10 dias)
+- ONLINE: seller.address.get → split.quantity.rts.pack (com addressId) → document.query (WAY_BILL) → rts (packageId)
+- Repack só antes de atribuir etiqueta. fulfill.query ≤90 días, ≤50 pacotes
+- Unreachable destinations: DESTROY ou UNREACHABLE_RETURN (com threshold+moneda)

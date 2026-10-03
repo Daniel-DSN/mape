@@ -1,0 +1,69 @@
+# DS Order Create — os dados necessários (doc oficial capturada)
+
+> Gatekeeper fiscal do BR que travou nosso sandbox: valida CPF × data de
+> nascimento contra o REGISTRO da conta AliExpress que está comprando.
+> Nosso empréstimo é conta USA (aetest28) → overflow: mismatch eterno.
+
+## 1. A API — param obrigatório (LITERAL, com underscore dentro):
+    param_place_order_request4_open_api_d_t_o  (já corrigido no gateway)
+
+## 2. Estrutura do DTO:
+
+```json
+{
+  "out_order_id": "MAPE-0001",           // ⚠ recomendado REQUIRED
+                                          // (idempotência 24h)
+  "logistics_address": {
+    "country": "BR",                     // REQUIRED (ISO 2 letras)
+    "province": "SP",                    // REQUIRED
+    "city": "São Paulo",                 // REQUIRED
+    "address": "Rua X, 100",             // REQUIRED
+    "address2": "",                      // opcional
+    "zip": "01234-567",
+    "contact_person": "Nome Completo",   // REQUIRED no BR (name check CPF)
+    "full_name": "Nome Completo",
+    "cpf": "XXXXXXXXXXX",                // REQUIRED no BR
+    "phone": "11999999999",
+    "phone_country": "55",
+    "mobile_no": "", "locale": "", "tax_number": "",
+    "passport_no...": "só quando aplicável",
+    "is_foreigner": "", "vat_no": "", "tax_company": ""
+  },
+  "product_items": [{
+    "product_id": 1005010588781328,      // REQUIRED (do search)
+    "product_count": 1,                  // REQUIRED
+    "sku_attr": "14:1052",               // do ds.product.get (""não único sku)
+    "logistics_service_name": "...",     // documento ds.freight.query
+    "order_memo": "SEM FATURA AE / MARCA MINHA"  // ← NOSSO BRANDING
+  }],
+  "payment": {
+    "pay_currency": "BRL",
+    "try_to_pay": false                  // ⚠ true SÓ se a conta for DS-autorizada
+  },
+  "trade_extra_param": {"business_model": "wholesale"}
+}
+```
+
+## 3. O que a VALIDAÇÃO BR lê (o bloqueio atual)
+```
+A API mistura as DUAS camadas:
+  - Contact/cpf/logistics = entrega do cliente final ✓ recebida OK
+  - O "dono da conta" (= aetest28, EUA) vs CPF brasileiro → NO MATCH
+
+ERRO: B_DROPSHIPPER_DELIVERY_ADDRESS_CPF_BIRTHDAY_NO_MATCH
+= a validação executiva adere no cadastro da COMPRADORA (account)
+```
+
+## 4. O caminho que DESbloqueia (ordem correta):
+1. Criar conta AliExpress do Daniel (compradora real), cadastro BR
+2. Registrar CPF + data de nascimento NO PERFIL da conta
+3. Autorizar ESSA conta no app Mape (mesmo OAuth, conta sua)
+4. Seller Center → Dropshipping → "I'm a Dropshipper" (libera try_to_pay)
+5. Pedido com CPF/DOB reais ✓ bate o cadastro ✓ pedido passa
+
+## 5. Verificação final hard (a prova de que está tudo pronto):
+```bash
+mape auth-alibaba           → tokens da CONTA DO DANIEL (BR)
+mape catalog-alibaba --keyword X
+mape dropship --order-id ML-XXX --real
+```

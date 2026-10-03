@@ -1,0 +1,88 @@
+# Mape
+
+> Uma fórmula, margens honestas, ciclo de vida do produto com checkpoint.
+
+O Mape calcula a margem real de cada venda (marketplace ou balcão) e decide,
+por veredito, se o passo do ciclo de vida avança: `PROCEED` / `RECHECK` /
+`QUARANTINE` / `DISCARD`.
+
+## Arquitetura
+
+```
+src/mape/
+├── core/          núcleo PURO — fórmula, leis, checkpoint, pipeline, contratos
+│                  (sem I/O, sem banco, sem rede; só verdade)
+├── gateway/       HTTP, OAuth, adaptadores dos marketplaces
+├── supplier/      fornecedores (CSV, AliExpress), roteador, estoque local
+├── translator/    implementa as Ports do core para cada canal
+├── persistence/   engine SQLite, repositórios, unit of work
+├── runtime/       orquestrador, PDV, dropship, webhook, scheduler, CLI
+├── api/           FastAPI (painel): routers, rate limit, attack shield
+├── designer/      montagem de anúncios, SEO, tradução LLM
+├── market/        arbitragem, benchmark, cash flow, roteamento de pedidos
+├── trends/        agregação de tendências e oportunidades
+├── security/      auth, RBAC, vault, auditoria, redação, licenciamento
+├── reporting/     relatórios diários/mensais (JSON, append-only)
+├── cache/ debug/
+```
+
+Regra de ouro: **`core/` não faz I/O**. Conectores alimentam variáveis; o core
+nunca pergunta. As Ports estão em `core/contracts.py` e são implementadas por
+`gateway/`, `translator/`, `supplier/`, `persistence/` e `trends/`.
+
+Documentos de design e jornada:
+- [`DESIGN.md`](DESIGN.md) — fórmula, leis, vereditos, o ciclo do produto
+- [`docs/PRODUCT_PATH.md`](docs/PRODUCT_PATH.md) — a jornada ponta a ponta
+- [`docs/aliexpress/`](docs/aliexpress/) — referência das APIs do fornecedor
+
+## Requisitos
+
+- Python 3.10+
+- Node 18+ (apenas para o painel web)
+
+## Backend
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env        # preencha as credenciais
+```
+
+Comandos principais (`python -m mape <comando>`):
+
+| Comando | O que faz |
+|---|---|
+| `auth` | autoriza o Mercado Livre |
+| `status` | estado das conexões |
+| `run` | ponta a ponta: tendência → source → preço → pedido |
+| `source-alibaba` | busca produtos na AliExpress |
+| `pdv` | venda de balcão (interativa ou one-shot) |
+| `dropship` | fulfillment: pedido ML → pedido AliExpress |
+| `schedule` | recheck periódico dos produtos ativos |
+| `report` | imprime os livros: DRE e balancete |
+| `control` | painel do negócio de uma olhada |
+| `panel` | sobe a API do painel (FastAPI + uvicorn, porta 8000) |
+
+### Testes
+
+```bash
+pytest            # 786 testes
+```
+
+## Frontend
+
+Painel React + TypeScript + Vite (`frontend/`), proxy `/v1` → `localhost:8000`.
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # typecheck + build de produção
+npm run lint       # oxlint
+```
+
+## Dados
+
+Tudo que é runtime fica em `data/` (ignorado pelo git): `mape.db` (SQLite),
+`data/reports/YYYY/MM/` (relatórios JSON), `data/vault/` (credenciais),
+`data/listings/`. Nenhum teste escreve fora de `tmp_path`.

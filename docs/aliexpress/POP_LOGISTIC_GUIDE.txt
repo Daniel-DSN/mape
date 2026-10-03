@@ -1,0 +1,8 @@
+POP Logistic Guide — AE Local shipment declaration (DBS vs ONLINE)
+- Step 1 OBRIGATÓRIO: shipping.service.get (deliveryMode decide o caminho)
+- DBS: batch.declareship / sub.declareship (splitting) / declareship.modify (≤2x/10d)
+- ONLINE: seller.address.get → split.quantity.rts.pack → document.query (WAY_BILL PDF)
+        → logistics.rts (declaração) | repack só ANTES de waybill
+- carrierCode exigido em Seller Shipping / linhas virtuais
+- fulfill.package.query: ≤90 dias, ≤50 pacotes
+- NÃO hardcode line codes — sempre do route probe

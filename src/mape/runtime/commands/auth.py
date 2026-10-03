@@ -1,0 +1,80 @@
+"""Auth commands — OAuth ML + AliExpress flow."""
+
+from ...runtime.env import alibaba_client, load_env, wire_vault
+
+def cmd_auth(args) -> int:
+    vault = wire_vault()
+    env = load_env()
+    if not env.get("MAPE_ML_CLIENT_ID"):
+        print("ERROR: .env missing MAPE_ML_CLIENT_ID")
+        return 1
+
+    from ...gateway import OAuthCredentials, OAuthFlow
+
+    credentials = OAuthCredentials(
+        client_id=env["MAPE_ML_CLIENT_ID"],
+        client_secret=env.get("MAPE_ML_CLIENT_SECRET", ""),
+        redirect_uri=env.get("MAPE_ML_REDIRECT_URI", ""),
+    )
+    flow = OAuthFlow(credentials, vault)
+    print("1. Open this URL:\n")
+    print(f"   {flow.authorization_url()}\n")
+    print("2. Authorize, then paste the code from the redirect URL:\n")
+    code = input("   Code: ").strip()
+    if not code:
+        return 1
+    try:
+        tokens = flow.exchange_code(code)
+        print(f"\n   Connected! User ID: {tokens.user_id}")
+        return 0
+    except PermissionError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+
+
+def cmd_auth_alibaba(args) -> int:
+    """Authorize with AliExpress (OAuth code → tokens in the vault).
+
+    1. Open the printed URL, log in with the BUYER account that
+       will place the dropship orders
+    2. Grant permission — AliExpress redirects with ?code=...
+    3. Paste the code here; it becomes access + refresh tokens
+    """
+    client = alibaba_client(require_tokens=False)
+    if client is None:
+        return 1
+
+    env = load_env()
+    redirect = env.get("MAPE_AE_REDIRECT_URI", "http://localhost:8888/callback")
+    from urllib.parse import urlencode
+
+    url = ("https://api-sg.aliexpress.com/oauth/authorize?"
+           "response_type=code&force_auth=true&" + urlencode({
+        "client_id": env.get("MAPE_AE_APP_KEY", ""),
+        "redirect_uri": redirect,
+    }))
+    print("1. Open this URL (log in with the BUYER account):\n")
+    print(f"   {url}\n")
+    print("2. Authorize, then paste the code from the redirect URL:\n")
+    code = input("   Code: ").strip()
+    if not code:
+        return 1
+
+    try:
+        token = client.create_token(code)
+    except PermissionError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+    print(f"\n   Connected! Account: {token.account_id} | "
+          f"seller: {token.seller_id or '—'}")
+    if token.expires_in_seconds <= 60:
+        print("\n   ⚠  AMBIENTE DE TESTE (sandbox) detectado:")
+        print(f"      access token de {token.expires_in_seconds}s, "
+              f"refresh de {token.refresh_expires_in_seconds}s")
+        print("      Produção (após aprovação do app) dá 24h + CNPJ.")
+        print("      No teste: autorize e faça a busca EM SEGUIDA"
+              " — use catalog-alibaba logo após este comando.")
+    else:
+        print(f"   Access expires in {token.expires_in_seconds}s "
+              f"(auto-refreshed on every call)")
+    return 0

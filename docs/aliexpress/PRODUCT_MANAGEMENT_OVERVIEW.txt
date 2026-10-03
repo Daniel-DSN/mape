@@ -1,0 +1,4 @@
+Product Management Overview — a mesa de caminhos
+- categories / size chart / photobank / freight template (SEMPRE primeiro)
+- post → info.get/list.get → edit → batch price/inventory → online/offline → delete
+- Guides por docId: 1755 post/edit, 1756 online/offline, 1757 batch actions

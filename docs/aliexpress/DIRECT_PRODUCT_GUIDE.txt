@@ -1,0 +1,7 @@
+DIRECT (Overseas Managed) Product Guide — AliExpress Local service
+- APIs: global.seller.relation.query (LOCAL_SERVICE gate) → aliexpress.local.service.product.* (post/edit/query/status/stocks/prices)
+- Estados de produto: Draft → Under Review → On Sale / Review Failed / Pending Listing / De-listed
+- status.update é ASYNC (poll products.list para confirmação)
+- APENAS depósitos tipo "dropshipping" aceitam stock edit
+- channel_seller_id + channel OBRIGATÓRIOS em toda chamada
+- Token compartilhável entre AE/CSP/Miravia/AE Direct stores

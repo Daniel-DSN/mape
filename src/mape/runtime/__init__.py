@@ -1,0 +1,205 @@
+"""Runtime — the CLI dispatcher. The commands live in commands/.
+
+Every command is a call matching ("name" → handler). The parser lives
+here; the handlers themselves live in domain modules (auth, sourcing,
+sales, admin).
+"""
+
+from __future__ import annotations
+
+import argparse
+from .commands import admin as _admin
+from .commands import auth as _auth
+from .commands import sales as _sales
+from .commands import sourcing as _sourcing
+
+
+def main(argv: list[str] | None = None) -> int:
+    """The parser + dispatcher. Everything else lives in commands/."""
+    parser = argparse.ArgumentParser(
+        prog="mape",
+        description="Mape — one formula, honest margins, checkpointed lifecycle",
+    )
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("auth", help="Authorize with Mercado Livre")
+    sub.add_parser("orders", help="Fetch orders, run checkpoints")
+    sub.add_parser("status", help="Connection status")
+    sub.add_parser("run", help="End-to-end: trend → source → price → order")
+
+    pdv_parser = sub.add_parser(
+        "pdv", help="Counter sale (PDV) — interactive or one-shot"
+    )
+    pdv_parser.add_argument("--sku", default=None,
+                            help="SKU being sold (omit for interactive mode)")
+    pdv_parser.add_argument("--price-cents", type=int, default=None,
+                            help="Unit price in cents (default: suggested)")
+    pdv_parser.add_argument("--qty", type=int, default=1, help="Quantity")
+    pdv_parser.add_argument("--discount-percent", type=float, default=None,
+                            help="Cart-level discount percentage (0-100)")
+    pdv_parser.add_argument("--pay", default=None,
+                            help="Payment method: dinheiro|pix|debito|credito|credito-parcelado")
+    pdv_parser.add_argument("--installments", type=int, default=None,
+                            help="Installments for credito-parcelado")
+    pdv_parser.add_argument("--received-cents", type=int, default=None,
+                            help="Cash received (cents) — computes the troco")
+    source_parser = sub.add_parser("source-alibaba", help="Search AliExpress for trending products")
+    source_parser.add_argument("--keyword", default=None, help="Product keyword to search")
+    source_parser.add_argument("--max-price", type=int, default=None, help="Max AliExpress cost (cents)")
+    source_parser.add_argument("--app-key", default=None, help="AliExpress app key")
+    source_parser.add_argument("--app-secret", default=None, help="AliExpress app secret")
+    source_parser.add_argument("--auth-code", default=None, help="AliExpress auth code (first time)")
+
+    dropship_parser = sub.add_parser("dropship", help="Fulfill: ML order → AliExpress dropship")
+    dropship_parser.add_argument("--order-id", default=None, help="The ML order ID to fulfill")
+    dropship_parser.add_argument("--customer-name", default=None)
+    dropship_parser.add_argument("--customer-phone", default=None)
+    dropship_parser.add_argument("--address", default=None)
+    dropship_parser.add_argument("--city", default=None)
+    dropship_parser.add_argument("--zip", default=None)
+    dropship_parser.add_argument("--real", action="store_true",
+                                  help="Place a REAL AliExpress DS order")
+
+    schedule_parser = sub.add_parser(
+        "schedule", help="Periodic recheck: verify every active product"
+    )
+    schedule_parser.add_argument(
+        "--interval", type=int, default=600,
+        help="Seconds between recheck cycles (default: 600)"
+    )
+    schedule_parser.add_argument(
+        "--cycles", type=int, default=None,
+        help="Stop after N cycles (default: run forever)"
+    )
+
+    sub.add_parser("report", help="Print the books: DRE and trial balance")
+
+    benchmark_parser = sub.add_parser(
+        "benchmark", help="Opportunity vs competition — price the market"
+    )
+    benchmark_parser.add_argument("--keyword", default=None, help="Niche to benchmark")
+    benchmark_parser.add_argument("--all", action="store_true",
+                                  help="Benchmark every catalog keyword")
+    benchmark_parser.add_argument("--market-price", default=None,
+                                  help="What the competitor charges: 55,00 ou 5500")
+
+    opportunities_parser = sub.add_parser(
+        "opportunities", help="Rank sourcing opportunities: trends × suppliers"
+    )
+    opportunities_parser.add_argument("--limit", type=int, default=10,
+                                      help="Max opportunities to show")
+    opportunities_parser.add_argument("--month", type=int, default=None,
+                                      help="Seasonal month (default: current)")
+
+    return_parser = sub.add_parser(
+        "return", help="Process a return: record the damage (CDC)"
+    )
+    return_parser.add_argument("--order-id", default=None, help="The order being returned")
+    return_parser.add_argument("--return-shipping-cents", type=int, default=0,
+                                help="Cost of the return label in cents")
+    return_parser.add_argument("--damaged", action="store_true",
+                               help="Goods are NOT resellable (write-off)")
+    return_parser.add_argument("--no-commission-refund", action="store_true",
+                               help="The channel keeps the commission")
+
+    sub.add_parser(
+        "control", help="Control panel: the whole business at a glance"
+    )
+
+    panel_parser = sub.add_parser(
+        "panel", help="Run the web panel API (FastAPI + uvicorn)"
+    )
+    panel_parser.add_argument("--host", default="127.0.0.1",
+                              help="Bind address (default: localhost only)")
+    panel_parser.add_argument("--port", type=int, default=8000)
+    panel_parser.add_argument("--ssl-keyfile", default=None,
+                              help="TLS private key — encryption in transit")
+    panel_parser.add_argument("--ssl-certfile", default=None,
+                              help="TLS certificate")
+    panel_parser.add_argument("--cookie-secure", action="store_true",
+                              help="Set the Secure flag on cookies (behind TLS)")
+
+    sub.add_parser(
+        "auth-alibaba", help="Authorize with AliExpress (dropship supplier)"
+    )
+    catalog_ae_parser =     arbitrage_parser = sub.add_parser(
+        "arbitrage", help="Geographic arbitrage: same product × two countries"
+    )
+    arbitrage_parser.add_argument("--keyword", default=None,
+                                  help="Search keyword (leave empty to use catalog)")
+    arbitrage_parser.add_argument("--buy", default="BR", help="Cheap country (BUY)")
+    arbitrage_parser.add_argument("--sell", default="US", help="Expensive country (SELL)")
+    arbitrage_parser.add_argument("--buy-currency", default="BRL")
+    arbitrage_parser.add_argument("--sell-currency", default="USD")
+    arbitrage_parser.add_argument("--fx", type=float, default=5.50,
+                                  help="FX rate: sell→buy (USD→BRL)")
+    arbitrage_parser.add_argument("--shipping", type=int, default=1500,
+                                  help="Intl shipping in cents")
+    arbitrage_parser.add_argument("--limit", type=int, default=10)
+
+    report_pdv_parser = sub.add_parser(
+        "report-pdv", help="Daily PDV report with comparison"
+    )
+    report_pdv_parser.add_argument("--date", default=None, help="YYYY-MM-DD")
+    report_pdv_parser.add_argument("--archive", action="store_true",
+                                    help="Save to JSON archive")
+    report_pdv_parser.add_argument("--export", action="store_true",
+                                    help="Export as JSON")
+    report_pdv_parser.add_argument("--compare", action="store_true",
+                                    help="Compare with yesterday")
+
+    listing_factory_parser = sub.add_parser(
+        "listing-factory", help="Automated listing factory: products → global POP listings"
+    )
+    listing_factory_parser.add_argument("--sku", default=None, help="One product SKU")
+    listing_factory_parser.add_argument("--keyword", default=None, help="Search keyword")
+    listing_factory_parser.add_argument("--limit", type=int, default=5, help="Max products")
+
+    report_arch_parser = sub.add_parser(
+        "report-archive", help="List and view saved PDV reports"
+    )
+    report_arch_parser.add_argument("--show", default=None,
+                                     help="Show a specific report (search by name)")
+
+    catalog_ae_parser = sub.add_parser(
+        "catalog-alibaba",
+        help="Build the catalog from AliExpress searches (champions-first)",
+    )
+    catalog_ae_parser.add_argument("--keyword", default=None,
+                                   help="What to search on AliExpress")
+    catalog_ae_parser.add_argument("--limit", type=int, default=20,
+                                   help="Products per search (max 50)")
+    catalog_ae_parser.add_argument("--replace", action="store_true",
+                                    help="Replace the whole catalog instead of merging")
+    catalog_ae_parser.add_argument("--sort", default="orders,desc",
+                                   help="sortBy: orders,desc | min_price,asc | comments,desc")
+    catalog_ae_parser.add_argument("--best-sellers", action="store_true",
+                                    help="Alias for --sort orders,desc (campeões de vendas)")
+
+    # handlers: the polite dicuntionary that makes human intent executable
+    handlers = {
+        "auth": _auth.cmd_auth,
+        "orders": _sales.cmd_orders,
+        "status": _admin.cmd_status,
+        "run": _sourcing.cmd_run,
+        "pdv": _sales.cmd_pdv,
+        "source-alibaba": _sourcing.cmd_source_alibaba,
+        "dropship": _sourcing.cmd_dropship,
+        "schedule": _admin.cmd_schedule,
+        "report": _admin.cmd_report,
+        "opportunities": _sourcing.cmd_opportunities,
+        "benchmark": _sourcing.cmd_benchmark,
+        "arbitrage": _sourcing.cmd_arbitrage,
+        "return": _sales.cmd_return,
+        "control": _admin.cmd_control,
+        "report-pdv": _admin.cmd_report_pdv,
+        "report-archive": _admin.cmd_report_archive,
+        "listing-factory": _sourcing.cmd_listing_factory,
+        "panel": _admin.cmd_panel,
+        "auth-alibaba": _auth.cmd_auth_alibaba,
+        "catalog-alibaba": _sourcing.cmd_catalog_alibaba,
+    }
+    args = parser.parse_args(argv)
+    if args.command in handlers:
+        return handlers[args.command](args)
+    parser.print_help()
+    return 0

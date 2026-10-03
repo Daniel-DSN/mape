@@ -1,0 +1,8 @@
+POP Product Guide (AliExpress marketplace seller management)
+- Leaf category rule (is_leaf_category); attributes split em attribute_list vs sku_attributes_list (sku flag)
+- Photobank upload OBRIGATÓRIO antes de publicar (imagens externas bloqueiam)
+- tax_type required p/ POP Choice; product limit por nível do merchant (isv.7150008)
+- sku_code único por produto; inventário: batch.update (NUNCA concorrente p/ mesmo produto)
+- Online/offline por "id1;id2;id3"; delete é permanente + irreversível
+- Freight template precisa existir antes de postar
+- Erros conhecidos: isv.707010019 required attribute, isv.7010025 invalid value, 200018 sku conflict, 30250021 sub-group required

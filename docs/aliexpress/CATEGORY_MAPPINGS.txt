@@ -1,0 +1,5 @@
+Category Mappings — seller categories árvore
+- aliexpress.solution.seller.category.tree.query (recursive até is_leaf_category)
+- filter_no_permission=true silo assim autorizadas
+- APENAS folhas publicam produtos
+- Resposta inclui multi_language_names por idioma (pt disponível!)

@@ -1388,3 +1388,31 @@ class TestPopListingReadApis:
             assert "category_id" in str(exc)
         else:
             raise AssertionError("category_id=0 accepted")
+
+    def test_item_qualifications_use_the_product_endpoint(self):
+        capture = {}
+        client = self._client({
+            "code": "0", "success": True, "support": True,
+            "qualification_module_list": [
+                {"key": "GPSR", "required": True, "type": "text"},
+            ],
+        }, capture)
+        answer = client.list_item_qualifications(
+            201007448, product_id="1000005237852"
+        )
+
+        assert "aliexpress.category.itemQualification.list" in capture["url"]
+        assert capture["body"]["category_id"] == "201007448"
+        assert capture["body"]["product_id"] == "1000005237852"
+        assert answer["success"] is True
+        assert answer["support"] is True
+        assert answer["qualification_module_list"][0]["key"] == "GPSR"
+
+    def test_item_qualifications_need_category_id(self):
+        client = self._client({})
+        try:
+            client.list_item_qualifications(0)
+        except ValueError as exc:
+            assert "category_id" in str(exc)
+        else:
+            raise AssertionError("category_id=0 accepted")

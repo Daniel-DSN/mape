@@ -67,7 +67,7 @@ Comandos principais (`python -m mape <comando>`):
 | `listing-delete` | PASSO 10: apaga o anúncio (irreversível, `--yes`) |
 | `listing-status` | lê a verdade do anúncio (info.get / list.get) |
 | `listing-groups` | lista grupos do produto / vincula (`--set`) |
-| `listing-qualifications` | exigências da categoria (docId 1017) |
+| `listing-qualifications` | exigências da categoria (docId 1017; `--item` → 1747) |
 | `schedule` | recheck periódico dos produtos ativos |
 | `report` | imprime os livros: DRE e balancete |
 | `control` | painel do negócio de uma olhada |
@@ -76,7 +76,7 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 932 testes
+pytest            # 934 testes
 ```
 
 ## Frontend

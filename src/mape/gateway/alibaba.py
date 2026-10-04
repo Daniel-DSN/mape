@@ -661,6 +661,45 @@ class AlibabaClient:
         Answer: support (does the category require any at all) +
         qualification_module_list (label/type/key/tips/required).
         """
+        return self._query_qualifications(
+            "aliexpress.category.qualifications.list",
+            category_id,
+            product_id=product_id,
+            custom_property=custom_property,
+            local=local,
+        )
+
+    def list_item_qualifications(
+        self,
+        category_id: int,
+        product_id: str = "",
+        custom_property: dict | None = None,
+        local: str = "",
+    ) -> dict:
+        """Product qualification information (docId 1747).
+
+        Same contract as 1017, but the PRODUCT-facing variant: the
+        answer's keys are the ones info.get echoes back inside
+        result.item_qualifications. Root-level support +
+        qualification_module_list (success/timeStamp ride along).
+        """
+        return self._query_qualifications(
+            "aliexpress.category.itemQualification.list",
+            category_id,
+            product_id=product_id,
+            custom_property=custom_property,
+            local=local,
+        )
+
+    def _query_qualifications(
+        self,
+        api_method: str,
+        category_id: int,
+        product_id: str = "",
+        custom_property: dict | None = None,
+        local: str = "",
+    ) -> dict:
+        """Shared mechanics of the two qualification queries (1017/1747)."""
         if not category_id:
             raise ValueError("category_id is required")
         api_params: dict = {"category_id": str(category_id)}
@@ -672,14 +711,12 @@ class AlibabaClient:
             api_params["custom_property"] = json.dumps(
                 custom_property, ensure_ascii=False
             )
-        raw = self._post(
-            "aliexpress.category.qualifications.list", api_params
-        )
+        raw = self._post(api_method, api_params)
         answer: dict = {}
         result = raw.get("result")
         if isinstance(result, dict):
             answer.update(result)
-        for key in ("support", "qualification_module_list"):
+        for key in ("support", "qualification_module_list", "success"):
             if key in raw:
                 answer[key] = raw[key]
         return answer

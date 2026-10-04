@@ -1335,7 +1335,8 @@ def cmd_listing_qualifications(args) -> int:
     """Qualifications the category demands (docId 1017).
 
     Key/type of each required document — the same data the doc sends
-    back inside product info as item_qualifications.
+    back inside product info as item_qualifications (switch the
+    endpoint with --item → docId 1747).
     """
     category_id = int(getattr(args, "category_id", 0) or 0)
     if not category_id:
@@ -1344,14 +1345,17 @@ def cmd_listing_qualifications(args) -> int:
         return 1
     product_id = (getattr(args, "product_id", "") or "").strip()
     local = (getattr(args, "local", "") or "").strip()
+    item = bool(getattr(args, "item", False))
 
     client = alibaba_client(require_tokens=True)
     if client is None:
         return 1
+    call = (
+        client.list_item_qualifications if item
+        else client.list_category_qualifications
+    )
     try:
-        answer = client.list_category_qualifications(
-            category_id, product_id=product_id, local=local
-        )
+        answer = call(category_id, product_id=product_id, local=local)
     except ValueError as exc:
         print(f"  ✗ {exc}")
         return 1
@@ -1359,7 +1363,8 @@ def cmd_listing_qualifications(args) -> int:
         print(f"  ✗ qualifications list failed: {str(exc)[:120]}")
         return 1
     support = answer.get("support")
-    print(f"  category {category_id}: support={support}")
+    endpoint = "itemQualification" if item else "qualifications"
+    print(f"  category {category_id} [{endpoint}]: support={support}")
     modules = answer.get("qualification_module_list") or []
     if isinstance(modules, dict):
         modules = [modules]

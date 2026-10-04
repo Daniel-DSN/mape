@@ -292,6 +292,10 @@ def main(argv: list[str] | None = None) -> int:
     listing_quals_parser.add_argument(
         "--local", default="", help="Locale tag, e.g. en_US"
     )
+    listing_quals_parser.add_argument(
+        "--item", action="store_true",
+        help="Use itemQualification.list (docId 1747) instead of 1017",
+    )
 
     report_arch_parser = sub.add_parser(
         "report-archive", help="List and view saved PDV reports"

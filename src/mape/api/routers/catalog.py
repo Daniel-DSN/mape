@@ -2,6 +2,7 @@
 
 GET   /v1/products                list products (tenant-scoped)
 GET   /v1/products/{sku}           one product
+POST  /v1/catalog/search           cheapest suppliers for a keyword
 POST  /v1/products/source         source a trend (sourcing step)
 POST  /v1/quarantine/{sku}/release   release a quarantined product (ADMIN)
 """
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ...core.checkpoint import Verdict, evaluate_checkpoint
 from ...core.contracts import StoredProduct
@@ -38,6 +39,50 @@ class ProductOut(BaseModel):
 
 class SourceRequest(BaseModel):
     keyword: str
+
+
+class CheapestSearchRequest(BaseModel):
+    keyword: str = Field(min_length=1, max_length=128)
+
+
+def _health_out(health) -> dict | None:
+    """SupplierHealth → the panel's SupplierHealth shape."""
+    if health is None:
+        return None
+    return {
+        "status": health.status.value,
+        "health_score": float(health.health_score),
+        "shipping_speed": float(health.shipping_speed),
+        "communication": float(health.communication),
+        "as_described": float(health.as_described),
+        "orders_count": int(health.orders_count),
+        "store_name": health.store_name,
+        "store_country": health.store_country,
+    }
+
+
+def _offer_out(offer) -> dict:
+    return {
+        "product_id": offer.product_id,
+        "title": offer.title,
+        "price_cents": int(offer.price_cents),
+        "rating": float(offer.rating),
+        "orders_count": int(offer.orders_count),
+        "health": _health_out(offer.health),
+        "store_name": offer.store_name,
+        "shipping_days": int(offer.shipping_days),
+    }
+
+
+def _cluster_out(cluster) -> dict:
+    """ProductCluster → the panel's ProductCluster shape."""
+    return {
+        "offers": [_offer_out(o) for o in cluster.offers],
+        "cheapest": _offer_out(cluster.cheapest),
+        "best_offer": _offer_out(cluster.best_offer),
+        "savings_cents": int(cluster.savings_cents),
+        "savings_percent": float(round(cluster.savings_percent, 1)),
+    }
 
 
 def _to_out(product: StoredProduct) -> ProductOut:
@@ -149,6 +194,37 @@ def get_product(
     if product is None:
         raise HTTPException(status_code=404, detail=f"unknown sku '{sku}'")
     return _to_out(product)
+
+
+@router.post("/catalog/search")
+def search_cheapest_suppliers(
+    body: CheapestSearchRequest,
+    user: User = Depends(action_user(Action.SOURCE_PRODUCTS)),
+    state: AppState = Depends(get_state),
+):
+    """Same product, every supplier, best price — the cheapest hunt.
+
+    AliExpress text.search → same-product clusters (Jaccard ≥ 0.40);
+    only groups with 2+ offers survive, because one offer is not a
+    comparison. 503 when the AliExpress app/token is missing.
+    """
+    from ...market.cheapest_source import cluster_products
+    from ..deps import aliexpress_client
+
+    client = aliexpress_client()
+    raw = client.search_products(body.keyword, page_size=50)
+    products = (raw.get("data") or {}).get("products") or []
+    clusters = cluster_products(products, similarity_threshold=0.40)
+    state.audit.record(
+        "cheapest_search",
+        {
+            "keyword": body.keyword,
+            "results": len(products),
+            "groups": len(clusters),
+        },
+        user=user.email, tenant=user.tenant_id,
+    )
+    return [_cluster_out(c) for c in clusters[:10]]
 
 
 @router.post("/products/source", response_model=ProductOut, status_code=201)

@@ -1,0 +1,330 @@
+"""API market tests — the four market endpoints the panel calls.
+
+Every AliExpress seam is faked: the panel is proven over HTTP
+without spending a single real request. The shapes asserted here are
+the ones frontend/src/api/types.ts promises.
+"""
+
+FAKE_CHEAPEST_OFFER = {
+    "itemId": "1001",
+    "subject": "Garrafa Termica 750ml Inox",
+    "targetSalePrice": "59.90",
+    "orders": "1200",
+    "score": "4.7",
+    "evaluateRate": "97%",
+}
+
+FAKE_CHEAPEST_CHEAPER = {
+    "itemId": "1002",
+    "subject": "Garrafa Termica 750ml de Inox",
+    "targetSalePrice": "49.90",
+    "orders": "3000",
+    "score": "4.6",
+    "evaluateRate": "98%",
+}
+
+FAKE_SEARCH = {
+    "code": "0",
+    "data": {"products": [FAKE_CHEAPEST_OFFER, FAKE_CHEAPEST_CHEAPER]},
+}
+
+
+class FakeAliExpress:
+    """AlibabaClient stand-in at both seams the panel uses."""
+
+    def __init__(self, products=None, product_get=None):
+        self.products = products if products is not None else []
+        self.product_get = product_get or {}
+        self.calls = []
+
+    def search_products(self, keywords, page_size=20, **_ignored):
+        self.calls.append(("search", keywords, page_size))
+        return {"code": "0", "data": {"products": self.products}}
+
+    def _post(self, method, params):
+        self.calls.append(("post", method, params))
+        if method == "aliexpress.ds.product.get":
+            raw = self.product_get.get(params.get("ship_to_country", ""))
+            if raw is None:
+                raise RuntimeError(f"no price for {params.get('ship_to_country')}")
+            return raw
+        if method == "aliexpress.ds.text.search":
+            return {"code": "0", "data": {"products": self.products}}
+        return {"code": "0"}
+
+
+def _fake_cheapest() -> FakeAliExpress:
+    return FakeAliExpress(
+        products=[FAKE_CHEAPEST_OFFER, FAKE_CHEAPEST_CHEAPER]
+    )
+
+
+def _two_market_prices() -> dict:
+    """Cheap in BR, expensive in US — a real arbitrage."""
+    return {
+        "BR": {
+            "code": "0",
+            "result": {
+                "ae_item_sku_info_dtos": [{"offer_sale_price": "50.00"}],
+                "logistics_info_dto": {"delivery_time": 5},
+            },
+        },
+        "US": {
+            "code": "0",
+            "result": {
+                "ae_item_sku_info_dtos": [{"offer_sale_price": "20.00"}],
+                "logistics_info_dto": {"delivery_time": 12},
+            },
+        },
+    }
+
+
+TS_CLUSTER_KEYS = {
+    "offers", "cheapest", "best_offer", "savings_cents", "savings_percent",
+}
+TS_OFFER_KEYS = {
+    "product_id", "title", "price_cents", "rating", "orders_count",
+    "health", "store_name", "shipping_days",
+}
+TS_OPPORTUNITY_KEYS = {
+    "product_id", "title", "buy_market", "sell_market",
+    "spread_percent", "net_margin_cents", "viable",
+}
+TS_BENCHMARK_KEYS = {
+    "sku", "supplier", "cost_cents", "minimum_viable_price_cents",
+    "market_price_cents", "verdict", "margin_at_market_cents", "headroom_cents",
+}
+TS_CASH_FLOW_KEYS = {
+    "sale_price_cents", "channel", "marketplace_commission_cents",
+    "payment_processing_cents", "supplier_cost_cents",
+    "supplier_payment_fee_cents", "gross_margin_cents", "net_margin_cents",
+    "net_margin_percent", "pay_supplier_day", "receive_payment_day_min",
+    "receive_payment_day_max", "capital_gap_days", "working_capital_cents",
+    "return_provision_cents", "withdrawal_fee_cents", "final_pocket_cents",
+}
+
+
+class TestCheapestSearch:
+    def test_groups_the_same_product(self, admin_client, monkeypatch):
+        monkeypatch.setattr(
+            "mape.api.deps.aliexpress_client", _fake_cheapest
+        )
+        response = admin_client.post(
+            "/v1/catalog/search", json={"keyword": "garrafa termica"}
+        )
+
+        assert response.status_code == 200, response.text
+        groups = response.json()
+        assert len(groups) == 1
+        group = groups[0]
+        assert set(group) == TS_CLUSTER_KEYS
+        assert len(group["offers"]) == 2
+        assert set(group["offers"][0]) == TS_OFFER_KEYS
+        assert group["cheapest"]["price_cents"] == 4990
+        assert group["savings_cents"] == 1000
+        assert group["savings_percent"] > 0
+        assert group["offers"][0]["health"]["status"] in (
+            "alive", "warning", "dead",
+        )
+
+    def test_503_without_app_configured(self, admin_client, monkeypatch):
+        monkeypatch.setattr("mape.runtime.env.load_env", lambda: {})
+        response = admin_client.post(
+            "/v1/catalog/search", json={"keyword": "garrafa termica"}
+        )
+
+        assert response.status_code == 503
+        assert "MAPE_AE_APP_KEY" in response.json()["detail"]
+
+    def test_operator_is_forbidden(self, operator_client):
+        response = operator_client.post(
+            "/v1/catalog/search", json={"keyword": "garrafa termica"}
+        )
+        assert response.status_code == 403
+
+    def test_session_is_required(self, client):
+        response = client.post(
+            "/v1/catalog/search", json={"keyword": "garrafa termica"}
+        )
+        assert response.status_code == 401
+
+    def test_search_is_audited(self, admin_client, monkeypatch):
+        monkeypatch.setattr(
+            "mape.api.deps.aliexpress_client", _fake_cheapest
+        )
+        admin_client.post("/v1/catalog/search", json={"keyword": "garrafa"})
+
+        events = admin_client.get("/v1/audit").json()["events"]
+        search = [e for e in events if e["operation"] == "cheapest_search"]
+        assert search, "the search left no audit trail"
+        assert search[-1]["user"] == "owner@loja.com"
+        assert search[-1]["detail"]["keyword"] == "garrafa"
+
+
+class TestArbitrageSearch:
+    @staticmethod
+    def _fake() -> FakeAliExpress:
+        return FakeAliExpress(
+            products=[{
+                "itemId": "2001",
+                "subject": "Fone Bluetooth Pro",
+                "targetSalePrice": "9.90",
+                "orders": "5000",
+                "score": "4.8",
+            }],
+            product_get=_two_market_prices(),
+        )
+
+    def test_finds_the_spread(self, admin_client, monkeypatch):
+        monkeypatch.setattr(
+            "mape.api.deps.aliexpress_client", self._fake
+        )
+        response = admin_client.post(
+            "/v1/arbitrage/search",
+            json={"keyword": "fone bluetooth", "buy": "BR", "sell": "US"},
+        )
+
+        assert response.status_code == 200, response.text
+        rows = response.json()
+        assert len(rows) == 1
+        assert set(rows[0]) == TS_OPPORTUNITY_KEYS
+        assert rows[0]["buy_market"]["country"] == "BR"
+        assert rows[0]["sell_market"]["country"] == "US"
+        assert rows[0]["buy_market"]["price"] == "50.00"
+        assert rows[0]["viable"] is True
+        assert rows[0]["net_margin_cents"] > 0
+
+    def test_same_market_is_rejected(self, admin_client):
+        response = admin_client.post(
+            "/v1/arbitrage/search", json={"keyword": "fone", "buy": "US", "sell": "US"}
+        )
+        assert response.status_code == 422
+        assert "differ" in response.json()["detail"]
+
+    def test_unknown_market_is_rejected(self, admin_client):
+        response = admin_client.post(
+            "/v1/arbitrage/search", json={"keyword": "fone", "buy": "BR", "sell": "XX"}
+        )
+        assert response.status_code == 422
+        assert "XX" in response.json()["detail"]
+
+    def test_operator_is_forbidden(self, operator_client):
+        response = operator_client.post(
+            "/v1/arbitrage/search", json={"keyword": "fone bluetooth"}
+        )
+        assert response.status_code == 403
+
+
+class TestBenchmark:
+    def test_unknown_market_without_a_price(self, admin_client):
+        response = admin_client.post(
+            "/v1/benchmark", json={"keyword": "caneca"}
+        )
+
+        assert response.status_code == 200, response.text
+        rows = response.json()
+        assert rows, "the catalog keyword matched nothing"
+        assert set(rows[0]) == TS_BENCHMARK_KEYS
+        assert rows[0]["sku"] == "MUG-01"
+        assert rows[0]["verdict"] == "unknown_market"
+        assert rows[0]["market_price_cents"] is None
+        assert rows[0]["minimum_viable_price_cents"] > 0
+
+    def test_wins_against_a_generous_market(self, admin_client):
+        response = admin_client.post(
+            "/v1/benchmark", json={"keyword": "caneca", "market_price": "999,00"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()[0]["verdict"] == "can_win"
+
+    def test_cannot_compete_below_the_floor(self, admin_client):
+        response = admin_client.post(
+            "/v1/benchmark", json={"keyword": "caneca", "market_price": "5,00"}
+        )
+
+        assert response.status_code == 200
+        row = response.json()[0]
+        assert row["verdict"] == "cannot_compete"
+        assert row["headroom_cents"] < 0
+
+    def test_invalid_price_is_422(self, admin_client):
+        response = admin_client.post(
+            "/v1/benchmark", json={"keyword": "caneca", "market_price": "free"}
+        )
+        assert response.status_code == 422
+
+    def test_empty_keyword_is_422(self, admin_client):
+        response = admin_client.post("/v1/benchmark", json={"keyword": ""})
+        assert response.status_code == 422
+
+    def test_operator_is_forbidden(self, operator_client):
+        response = operator_client.post("/v1/benchmark", json={"keyword": "caneca"})
+        assert response.status_code == 403
+
+
+class TestCashFlow:
+    def test_matches_the_calculation_module(self, admin_client):
+        from mape.market.cash_flow import Channel, calculate_cash_flow
+
+        expected = calculate_cash_flow(10000, 3000, Channel.MERCADO_LIVRE)
+        response = admin_client.post(
+            "/v1/market/cash-flow",
+            json={"sale_price_cents": 10000, "supplier_cost_cents": 3000},
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert set(body) == TS_CASH_FLOW_KEYS
+        assert body["final_pocket_cents"] == expected.final_pocket_cents
+        assert body["net_margin_cents"] == expected.net_margin_cents
+        assert body["net_margin_percent"] == str(expected.net_margin_percent)
+        assert body["channel"] == "Mercado Livre"
+
+    def test_own_store_has_no_marketplace_commission(self, admin_client):
+        response = admin_client.post(
+            "/v1/market/cash-flow",
+            json={
+                "sale_price_cents": 10000,
+                "supplier_cost_cents": 3000,
+                "channel": "own_store",
+            },
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["marketplace_commission_cents"] == 0
+        assert body["payment_processing_cents"] > 0
+
+    def test_unknown_channel_is_422(self, admin_client):
+        response = admin_client.post(
+            "/v1/market/cash-flow",
+            json={
+                "sale_price_cents": 10000,
+                "supplier_cost_cents": 3000,
+                "channel": "shopee",
+            },
+        )
+        assert response.status_code == 422
+        assert "shopee" in response.json()["detail"]
+
+    def test_free_sale_is_422(self, admin_client):
+        response = admin_client.post(
+            "/v1/market/cash-flow",
+            json={"sale_price_cents": 0, "supplier_cost_cents": 3000},
+        )
+        assert response.status_code == 422
+
+    def test_contador_may_run_it(self, contador_client):
+        response = contador_client.post(
+            "/v1/market/cash-flow",
+            json={"sale_price_cents": 10000, "supplier_cost_cents": 3000},
+        )
+        assert response.status_code == 200
+
+    def test_operator_is_forbidden(self, operator_client):
+        response = operator_client.post(
+            "/v1/market/cash-flow",
+            json={"sale_price_cents": 10000, "supplier_cost_cents": 3000},
+        )
+        assert response.status_code == 403

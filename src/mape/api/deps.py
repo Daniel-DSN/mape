@@ -66,3 +66,31 @@ def get_repos(
 ) -> TenantRepos:
     """The tenant wall: repositories bound to the user's tenant."""
     return state.repos_for(user.tenant_id)
+
+
+def aliexpress_client():
+    """The AliExpress GOP client, or an honest 503 — never a print.
+
+    Panel and CLI share the same .env + token vault. Missing pieces
+    are an HTTP problem here (the CLI prints to a terminal nobody
+    watches), so the frontend gets a message it can render.
+    """
+    from ..gateway.alibaba import AlibabaClient, FileAlibabaTokenStore
+    from ..runtime.env import data_dir, load_env
+
+    env = load_env()
+    app_key = env.get("MAPE_AE_APP_KEY", "")
+    app_secret = env.get("MAPE_AE_APP_SECRET", "")
+    if not app_key or not app_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="AliExpress app not configured — set MAPE_AE_APP_KEY "
+                   "and MAPE_AE_APP_SECRET in .env",
+        )
+    store = FileAlibabaTokenStore(data_dir() / "alibaba_tokens.json")
+    if store.load() is None:
+        raise HTTPException(
+            status_code=503,
+            detail="AliExpress not connected — run: python -m mape auth-alibaba",
+        )
+    return AlibabaClient(app_key, app_secret, store=store)

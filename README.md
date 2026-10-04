@@ -76,8 +76,23 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 934 testes
+pytest            # 958 testes
 ```
+
+### API do painel (o que o front consome)
+
+Sobe com `python -m mape panel` (porta 8000, `/docs` tem a lista completa).
+Endpoints de mercado adicionados para a camada de dados do painel:
+
+| Rota | O que faz | Papel |
+|---|---|---|
+| `POST /v1/catalog/search` | mesmo produto, todos os fornecedores (clusters) | admin |
+| `POST /v1/arbitrage/search` | mesmo produto em dois países | admin |
+| `POST /v1/benchmark` | nosso piso vs preço medido do mercado | admin |
+| `POST /v1/market/cash-flow` | cada centavo de uma venda | admin, contador |
+
+As três primeiras exigem o app/token da AliExpress (`deps.aliexpress_client`
+responde 503 com instrução quando falta); o cash-flow é matemática pura.
 
 ## Frontend
 
@@ -90,6 +105,15 @@ npm run dev        # http://localhost:5173
 npm run build      # typecheck + build de produção
 npm run lint       # oxlint
 ```
+
+Rotas do SPA (shell com menu lateral, `react-router`):
+
+| Rota | Página |
+|---|---|
+| `/` | catálogo: oportunidades + filtro local |
+| `/orders` | pedidos + processamento de devolução |
+| `/stock` | níveis de estoque + alertas de ruptura |
+| `/reports` | DRE, balancete e painel de controle |
 
 ## Dados
 

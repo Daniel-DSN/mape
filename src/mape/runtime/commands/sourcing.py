@@ -535,11 +535,13 @@ def cmd_arbitrage(args) -> int:
     opportunities = scan_products(
         client,
         candidates,
-        buy_country=args.buy,
-        sell_country=args.sell,
-        buy_currency=args.buy_currency,
-        sell_currency=args.sell_currency,
-        fx_rate=fx,
+        countries=[(args.buy, args.buy_currency), (args.sell, args.sell_currency)],
+        fx_rates={
+            # everything converts to the BUY currency for comparison:
+            # 1 buy-currency unit = 1 unit; 1 sell unit = fx units
+            args.buy_currency: D("1"),
+            args.sell_currency: D(str(fx)),
+        },
         shipping_cost_cents=args.shipping or 1500,
     )
 

@@ -111,7 +111,7 @@ Rotas do SPA (shell com menu lateral, `react-router`):
 | Rota | Página |
 |---|---|
 | `/` | catálogo: busca na AliExpress (o mesmo produto em cada loja) + suas oportunidades |
-| `/products/:sku` | detalhe: fornecedores, simulador de cash flow, como anunciar |
+| `/products/:sku` | detalhe: fornecedores, benchmark, arbitragem, cash flow e como anunciar |
 | `/trends` | radar de tendências + fontear para o catálogo |
 | `/orders` | pedidos + processamento de devolução |
 | `/pdv` | caixa: carrinho, pagamento, cupom e gaveta (sangria/reforço) |

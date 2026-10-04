@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useOpportunities, useProduct } from '../hooks/useMape'
 import { CheapestPanel } from '../components/CheapestPanel'
 import { CashFlowSimulator } from '../components/CashFlowSimulator'
+import { ArbitragePanel, BenchmarkPanel } from '../components/MarketPanels'
 import { ErrorPanel, LoadingGrid } from '../components/PageStates'
 import { brl, marginPercent } from '../lib/format'
 
@@ -117,6 +118,27 @@ export function ProductDetailPage() {
           defaultCostCents={product.unit_cost_cents}
         />
       </section>
+
+      {/* Can I compete? + arbitrage — both need a keyword to search by */}
+      {keyword.length >= 2 && (
+        <>
+          <section className="mb-8">
+            <SectionHeader
+              title="Can I compete?"
+              hint="your fee-aware floor vs the price in the market"
+            />
+            <BenchmarkPanel keyword={keyword} />
+          </section>
+
+          <section className="mb-8">
+            <SectionHeader
+              title="Sell it somewhere else"
+              hint="same product, another country"
+            />
+            <ArbitragePanel keyword={keyword} />
+          </section>
+        </>
+      )}
 
       {/* How to list */}
       <section ref={howtoRef} className="scroll-mt-20">

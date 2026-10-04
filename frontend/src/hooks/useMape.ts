@@ -169,10 +169,11 @@ export function useCheapestSuppliers(keyword: string) {
 // ═══════════════════════════════════════════════════════════════
 
 export function useArbitrage(keyword: string, buy?: string, sell?: string) {
+  const term = keyword.slice(0, 128)
   return useQuery<ArbitrageOpportunity[]>({
-    queryKey: ['arbitrage', keyword, buy, sell],
-    queryFn: () => api.arbitrage(keyword, buy, sell),
-    enabled: !!keyword && keyword.length >= 2,
+    queryKey: ['arbitrage', term, buy, sell],
+    queryFn: () => api.arbitrage(term, buy, sell),
+    enabled: term.length >= 2,
     staleTime: 5 * 60_000,
   })
 }
@@ -182,10 +183,11 @@ export function useArbitrage(keyword: string, buy?: string, sell?: string) {
 // ═══════════════════════════════════════════════════════════════
 
 export function useBenchmark(keyword: string, marketPrice?: string) {
+  const term = keyword.slice(0, 128)
   return useQuery<BenchmarkResult[]>({
-    queryKey: ['benchmark', keyword, marketPrice],
-    queryFn: () => api.benchmark(keyword, marketPrice),
-    enabled: !!keyword && keyword.length >= 2,
+    queryKey: ['benchmark', term, marketPrice],
+    queryFn: () => api.benchmark(term, marketPrice),
+    enabled: term.length >= 1,
     staleTime: 5 * 60_000,
   })
 }

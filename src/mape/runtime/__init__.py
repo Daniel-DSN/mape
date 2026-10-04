@@ -179,6 +179,30 @@ def main(argv: list[str] | None = None) -> int:
         "--publish", action="store_true",
         help="POST each payload via aliexpress.solution.product.post",
     )
+    listing_factory_parser.add_argument(
+        "--online", action="store_true",
+        help="POP Step 6: take the published products online",
+    )
+
+    listing_cat_parser = sub.add_parser(
+        "listing-categories",
+        help="POP Step 1: categories this seller can post under",
+    )
+    listing_cat_parser.add_argument(
+        "--parent", type=int, default=0,
+        help="Parent category id (0 = level-1)",
+    )
+
+    listing_attr_parser = sub.add_parser(
+        "listing-attributes",
+        help="POP Step 2: attributes of a leaf category",
+    )
+    listing_attr_parser.add_argument(
+        "--category", type=int, required=True, help="Leaf category id"
+    )
+    listing_attr_parser.add_argument(
+        "--path", default="", help="Sub-attribute path (comma-separated ids)"
+    )
 
     report_arch_parser = sub.add_parser(
         "report-archive", help="List and view saved PDV reports"
@@ -221,6 +245,8 @@ def main(argv: list[str] | None = None) -> int:
         "report-pdv": _admin.cmd_report_pdv,
         "report-archive": _admin.cmd_report_archive,
         "listing-factory": _sourcing.cmd_listing_factory,
+        "listing-categories": _sourcing.cmd_listing_categories,
+        "listing-attributes": _sourcing.cmd_listing_attributes,
         "panel": _admin.cmd_panel,
         "auth-alibaba": _auth.cmd_auth_alibaba,
         "catalog-alibaba": _sourcing.cmd_catalog_alibaba,

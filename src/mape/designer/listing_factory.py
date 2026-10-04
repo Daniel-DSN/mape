@@ -23,6 +23,9 @@ Doc mechanics honored here (solution.product.post parameter table):
   aliexpress.freight.redefining.listfreighttemplate when not configured
 - multi_language_* lists must contain the ORIGINAL locale
 - sku_price_by_country_list keys on sku_code (not sku_id)
+- attribute_list (POP guide Step 2) comes from
+  data/listing_attributes.json — values must be the ones the
+  attribute query API returned (isv.7010025 rejects invented values)
 
 The factory is a PIPELINE: each step feeds the next. If any step
 fails, the product is SKIPPED (never blocks the batch).
@@ -30,6 +33,7 @@ fails, the product is SKIPPED (never blocks the batch).
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -386,5 +390,24 @@ class ListingFactory:
             package_height=package["package_height"],
             inventory_deduction_strategy=self._strategy,
             product_unit=package["product_unit"],
-        )
-        return payload.to_post_dict()
+        ).to_post_dict()
+        attributes = self._load_attributes()
+        if attributes:
+            payload["attribute_list"] = attributes
+        return payload
+
+    def _load_attributes(self) -> list[dict]:
+        """attribute_list from data/listing_attributes.json (doc Step 2).
+
+        Values must come from the category attribute query
+        (getchildattributesresultbypostcateidandpath) — the factory
+        never invents them (isv.7010025 rejects made-up values).
+        """
+        path = self._data_dir / "listing_attributes.json"
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        if not isinstance(raw, list):
+            return []
+        return [a for a in raw if isinstance(a, dict)]

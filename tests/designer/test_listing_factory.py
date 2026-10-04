@@ -242,3 +242,30 @@ class TestListingFactory:
         result = self._factory(BrokenClient()).process("123")
         assert result.status == "error"
         assert result.error_message
+
+    def test_attribute_list_from_json(self, tmp_path):
+        """POP Step 2: operator-provided values ride attribute_list."""
+        (tmp_path / "listing_attributes.json").write_text(
+            '[{"aliexpress_attribute_name_id": 14,'
+            ' "aliexpress_attribute_value_id": 593}]',
+            encoding="utf-8",
+        )
+        result = self._factory(data_dir=tmp_path).process("1005005169097710")
+        assert result.status == "success"
+        assert result.listing_payload["attribute_list"] == [
+            {"aliexpress_attribute_name_id": 14,
+             "aliexpress_attribute_value_id": 593}
+        ]
+
+    def test_no_attribute_list_without_file(self, tmp_path):
+        result = self._factory(data_dir=tmp_path).process("1005005169097710")
+        assert result.status == "success"
+        assert "attribute_list" not in result.listing_payload
+
+    def test_broken_attribute_file_is_ignored(self, tmp_path):
+        (tmp_path / "listing_attributes.json").write_text(
+            "not json", encoding="utf-8"
+        )
+        result = self._factory(data_dir=tmp_path).process("1005005169097710")
+        assert result.status == "success"
+        assert "attribute_list" not in result.listing_payload

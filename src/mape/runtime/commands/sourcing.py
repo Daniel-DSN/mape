@@ -861,6 +861,7 @@ def cmd_listing_factory(args) -> int:
     factory = ListingFactory(
         client,
         llm_config,
+        data_dir=project_root() / "data",
         freight_template_id=_int_env("MAPE_AE_FREIGHT_TEMPLATE_ID") or None,
         category_id=_int_env("MAPE_AE_CATEGORY_ID") or None,
     )
@@ -908,8 +909,13 @@ def cmd_listing_factory(args) -> int:
                 try:
                     answer = client.post_product(result.listing_payload)
                     answer_result = answer.get("result") or {}
-                    print(f"    Published: product_id "
-                          f"{answer_result.get('product_id', '?')}")
+                    published_id = answer_result.get("product_id", "?")
+                    print(f"    Published: product_id {published_id}")
+                    if getattr(args, "online", False) and str(published_id) not in ("", "?"):
+                        online = client.online_products([published_id])
+                        online_result = online.get("result") or {}
+                        print(f"    Online: success="
+                              f"{online_result.get('success', '?')}")
                 except Exception as exc:
                     print(f"    ✗ solution.product.post failed: {str(exc)[:100]}")
         else:
@@ -918,6 +924,84 @@ def cmd_listing_factory(args) -> int:
     success = sum(1 for r in results if r.status == "success")
     print(f"\n  {success}/{len(results)} listings generated")
     return 0 if success else 1
+
+
+def cmd_listing_categories(args) -> int:
+    """POP guide Step 1: the categories this seller may post under.
+
+    Products only post under LEAF categories (is_leaf_category=true) —
+    drill down with --parent until you find the right one, then put its
+    id in MAPE_AE_CATEGORY_ID.
+    """
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    parent = getattr(args, "parent", 0) or 0
+    try:
+        children = client.query_seller_categories(parent)
+    except Exception as exc:
+        print(f"  ✗ seller.category.tree.query failed: {str(exc)[:120]}")
+        return 1
+
+    if not children:
+        print(f"  No categories under {parent}")
+        return 0
+
+    for child in children:
+        leaf = "leaf" if child.get("is_leaf_category") else "  "
+        print(f"  [{leaf}] {child.get('children_category_id')} "
+              f"{child.get('multi_language_names', '')}")
+    print(f"\n  {len(children)} categories under {parent}")
+    return 0
+
+
+def cmd_listing_attributes(args) -> int:
+    """POP guide Step 2: attributes of a leaf category (docId 678).
+
+    required=true attributes MUST be filled before solution.product.post
+    (error isv.707010019); the VALUES must come from this response
+    (isv.7010025). Put the chosen entries in
+    data/listing_attributes.json:
+      [{"aliexpress_attribute_name_id": 14,
+        "aliexpress_attribute_value_id": 593}]
+    """
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    category_id = getattr(args, "category", 0) or 0
+    try:
+        attributes = client.get_category_attributes(
+            category_id, path=getattr(args, "path", "") or ""
+        )
+    except Exception as exc:
+        print(f"  ✗ category attributes query failed: {str(exc)[:120]}")
+        return 1
+
+    if not attributes:
+        print(f"  No attributes for category {category_id}")
+        return 0
+
+    for attribute in attributes:
+        flags = []
+        if attribute.get("required"):
+            flags.append("required")
+        if attribute.get("sku"):
+            flags.append("sku")
+        if attribute.get("key_attribute"):
+            flags.append("key")
+        marker = ",".join(flags) or "-"
+        print(f"  {attribute.get('id')} {attribute.get('names', '')} [{marker}]")
+        for value in (attribute.get("values") or [])[:8]:
+            print(f"      = {value.get('id')} {value.get('names', '')}")
+        total = len(attribute.get("values") or [])
+        if total > 8:
+            print(f"      ... +{total - 8} values")
+
+    print(f"\n  {len(attributes)} attributes — required ones are mandatory")
+    print("  → copy the chosen ids into data/listing_attributes.json")
+    return 0
 
 
 def cmd_dropship_status(args) -> int:

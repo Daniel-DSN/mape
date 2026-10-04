@@ -1011,3 +1011,50 @@ class TestPopListingApis:
     def test_list_freight_templates_empty(self):
         client = self._client({"code": "0"})
         assert client.list_freight_templates() == []
+
+    def test_query_seller_categories_sends_parent_and_filter(self):
+        capture = {}
+        client = self._client({"code": "0", "is_success": "true",
+                               "children_category_list": [
+            {"children_category_id": 100, "is_leaf_category": "false"},
+            {"children_category_id": 200, "is_leaf_category": "true"},
+        ]}, capture)
+        children = client.query_seller_categories(0)
+
+        assert "aliexpress.solution.seller.category.tree.query" in capture["url"]
+        assert capture["body"]["category_id"] == "0"
+        assert capture["body"]["filter_no_permission"] == "true"
+        assert [c["children_category_id"] for c in children] == [100, 200]
+
+    def test_get_category_attributes_returns_attribute_list(self):
+        capture = {}
+        client = self._client({"code": "0", "result": {"attributes": [
+            {"id": 14, "names": "Color", "required": "true", "sku": "true",
+             "values": [{"id": 593, "names": "Red"}]},
+        ]}}, capture)
+        attributes = client.get_category_attributes(200105144)
+
+        assert "getchildattributesresultbypostcateidandpath" in capture["url"]
+        assert capture["body"]["param1"] == "200105144"
+        assert attributes[0]["required"] == "true"
+        assert attributes[0]["values"][0]["id"] == 593
+
+    def test_online_products_joins_ids_with_semicolon(self):
+        capture = {}
+        client = self._client({"code": "0", "result": {
+            "success": "true", "modify_count": 2,
+        }}, capture)
+        raw = client.online_products(["109827", "109828"])
+
+        assert "aliexpress.postproduct.redefining.onlineaeproduct" in capture["url"]
+        assert capture["body"]["product_ids"] == "109827;109828"
+        assert raw["result"]["modify_count"] == 2
+
+    def test_offline_products_sends_edit_reason(self):
+        capture = {}
+        client = self._client({"code": "0", "result": {}}, capture)
+        client.offline_products("109827", edit_reason="product_diagnosis")
+
+        assert "aliexpress.postproduct.redefining.offlineaeproduct" in capture["url"]
+        assert capture["body"]["product_ids"] == "109827"
+        assert capture["body"]["edit_reason"] == "product_diagnosis"

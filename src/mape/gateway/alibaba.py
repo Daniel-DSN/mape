@@ -61,6 +61,13 @@ def _int(value, default: int = 0) -> int:
         return default
 
 
+def _join_ids(product_ids) -> str:
+    """docId 506/507: the id list rides as a ';'-separated string."""
+    if isinstance(product_ids, str):
+        return product_ids
+    return ";".join(str(pid) for pid in product_ids)
+
+
 def _category(code: str, kind: str) -> str:
     """Doc 1366 taxonomy: SYSTEM (platform) | ISV (us) | ISP (them)."""
     kind = (kind or "").upper()
@@ -346,8 +353,54 @@ class AlibabaClient:
         )
 
     # ------------------------------------------------------------------
-    # POP listing: photobank → freight template → product post
+    # POP listing: category → attributes → photobank → freight → post
     # ------------------------------------------------------------------
+
+    def query_seller_categories(
+        self, category_id: int = 0, filter_no_permission: bool = True
+    ) -> list[dict]:
+        """Children of a category this seller may post under (docId 760).
+
+        POP guide Step 1: category_id=0 returns the level-1
+        categories; recurse until is_leaf_category=true (products only
+        post under leaves). filter_no_permission=true keeps only the
+        categories the seller is authorized to use.
+        """
+        raw = self._post(
+            "aliexpress.solution.seller.category.tree.query",
+            {
+                "category_id": str(category_id),
+                "filter_no_permission": "true" if filter_no_permission else "false",
+            },
+        )
+        children = raw.get("children_category_list") or []
+        if isinstance(children, dict):
+            children = [children]
+        return [c for c in children if isinstance(c, dict)]
+
+    def get_category_attributes(
+        self, category_id: int, path: str = "", locale: str = "en_US"
+    ) -> list[dict]:
+        """Attributes of a leaf category (docId 678).
+
+        POP guide Step 2: sku=true attributes go into
+        sku_attributes_list, sku=false into attribute_list;
+        required=true ones MUST be filled (error isv.707010019),
+        with values taken from the same response (isv.7010025).
+        param1 = leaf category id, param2 = sub-attribute path.
+        """
+        api_params: dict = {"param1": str(category_id), "locale": locale}
+        if path:
+            api_params["param2"] = path
+        raw = self._post(
+            "aliexpress.category.redefining.getchildattributesresultbypostcateidandpath",
+            api_params,
+        )
+        result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
+        attributes = result.get("attributes") or []
+        if isinstance(attributes, dict):
+            attributes = [attributes]
+        return [a for a in attributes if isinstance(a, dict)]
 
     def upload_photobank(
         self, image_bytes: bytes, file_name: str, group_id: str = ""
@@ -412,6 +465,26 @@ class AlibabaClient:
         return self._post(
             "aliexpress.solution.product.post",
             {"post_product_request": json.dumps(payload, ensure_ascii=False)},
+        )
+
+    def online_products(self, product_ids) -> dict:
+        """Bring products online (docId 506) — POP guide Step 6.
+
+        input: one id or a list; the API joins them with ';' (max 50
+        per call).
+        """
+        return self._post(
+            "aliexpress.postproduct.redefining.onlineaeproduct",
+            {"product_ids": _join_ids(product_ids)},
+        )
+
+    def offline_products(self, product_ids, edit_reason: str = "") -> dict:
+        """Take products offline (docId 507) — POP guide Step 9."""
+        api_params = {"product_ids": _join_ids(product_ids)}
+        if edit_reason:
+            api_params["edit_reason"] = edit_reason
+        return self._post(
+            "aliexpress.postproduct.redefining.offlineaeproduct", api_params
         )
 
     # ------------------------------------------------------------------

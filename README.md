@@ -59,7 +59,9 @@ Comandos principais (`python -m mape <comando>`):
 | `pdv` | venda de balcão (interativa ou one-shot) |
 | `dropship` | fulfillment: pedido ML → pedido AliExpress |
 | `dropship-status` | status/tracking de um pedido na AliExpress |
-| `listing-factory` | anúncio global POP (`--publish` posta no AE) |
+| `listing-factory` | anúncio global POP (`--publish`/`--online` no AE) |
+| `listing-categories` | PASSO 1 do guia POP: categorias em que você pode anunciar |
+| `listing-attributes` | PASSO 2: atributos obrigatórios da categoria |
 | `schedule` | recheck periódico dos produtos ativos |
 | `report` | imprime os livros: DRE e balancete |
 | `control` | painel do negócio de uma olhada |
@@ -68,7 +70,7 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 883 testes
+pytest            # 890 testes
 ```
 
 ## Frontend
@@ -87,4 +89,4 @@ npm run lint       # oxlint
 
 Tudo que é runtime fica em `data/` (ignorado pelo git): `mape.db` (SQLite),
 `data/reports/YYYY/MM/` (relatórios JSON), `data/vault/` (credenciais),
-`data/listings/`. Nenhum teste escreve fora de `tmp_path`.
+`data/listings/` (o `attribute_list` do anúncio vem de `data/listing_attributes.json`). Nenhum teste escreve fora de `tmp_path`.

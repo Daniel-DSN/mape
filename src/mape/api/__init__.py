@@ -46,12 +46,41 @@ def resolve_google_client_id(google_client_id: str = "") -> str:
     return load_env().get("MAPE_GOOGLE_CLIENT_ID", "")
 
 
+def resolve_alibaba_webhook_verifier(
+    alibaba_app_key: str = "", alibaba_app_secret: str = ""
+):
+    """The AE Message Push verifier — same 3 layers as the Google id.
+
+    1. the explicit argument (tests pass their own pair)
+    2. the process environment (MAPE_AE_APP_KEY / MAPE_AE_APP_SECRET)
+    3. the project ``.env``
+
+    Returns None when the pair is incomplete → the endpoint answers
+    503 instead of silently accepting unsigned pushes.
+    """
+    key = alibaba_app_key or os.environ.get("MAPE_AE_APP_KEY", "")
+    secret = alibaba_app_secret or os.environ.get("MAPE_AE_APP_SECRET", "")
+    if not key or not secret:
+        from ..runtime.env import load_env
+
+        env = load_env()
+        key = key or env.get("MAPE_AE_APP_KEY", "")
+        secret = secret or env.get("MAPE_AE_APP_SECRET", "")
+    if not key or not secret:
+        return None
+    from ..gateway.alibaba import AliExpressWebhookVerifier
+
+    return AliExpressWebhookVerifier(key, secret)
+
+
 def create_app(
     data_dir: Path | str = "data",
     google_client_id: str = "",
     cookie_secure: bool = False,
     rate_limit_general: int | None = None,
     rate_limit_auth: int | None = None,
+    alibaba_app_key: str = "",
+    alibaba_app_secret: str = "",
 ) -> FastAPI:
     """Build the complete API. One call, everything wired.
 
@@ -67,6 +96,9 @@ def create_app(
         data_dir=Path(data_dir),
         verifier=verifier,
         cookie_secure=cookie_secure,
+        ae_webhook=resolve_alibaba_webhook_verifier(
+            alibaba_app_key, alibaba_app_secret
+        ),
     )
 
     app = FastAPI(

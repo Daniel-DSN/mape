@@ -34,7 +34,9 @@ ADDRESS = {
     "address1": "Rua das Flores, 123",
     "city": "São Paulo",
     "zip": "01234-000",
+    "province": "São Paulo",   # doc: REQUIRED by ds.order.create
     "country": "BR",
+    "cpf": "031.054.681-88",   # doc: BR needs it, bare digits
 }
 
 
@@ -182,7 +184,7 @@ def test_ml_address_is_mapped_to_ae_fields():
     assert ae["mobile_no"] == "11999998888"      # bare digits
     assert ae["full_name"] == "João Silva"
     assert ae["contact_person"] == "João Silva"
-    assert ae["cpf"] == "031.054.681-88"
+    assert ae["cpf"] == "03105468188"            # doc: BARE digits
     assert "address1" not in ae and "phone" not in ae and "state" not in ae
 
 
@@ -245,3 +247,274 @@ def test_bulk_quantity_fulfilled(stack):
 
     assert result.status == "placed"
     assert captured["product_items"][0]["product_count"] == 5
+
+
+# ---------------------------------------------------------------------------
+# Doc mechanics: address gate, freight/sku at order time, response parsing
+# ---------------------------------------------------------------------------
+
+
+def _orchestrator(stack, placer, product_info=None, freight=None):
+    return DropshipOrchestrator(
+        order_store=stack["orders"],
+        product_store=stack["products"],
+        tracer=Tracer(),
+        order_placer=placer,
+        product_info=product_info,
+        freight_quoter=freight,
+    )
+
+
+def test_missing_province_fails_before_ordering(stack):
+    """Doc FAQ 1775: a missing province = VALIDATE_FAIL AFTER ordering.
+    We refuse BEFORE the money moves — and never quarantine the product."""
+    placed = []
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    address = {k: v for k, v in ADDRESS.items() if k != "province"}
+    result = _orchestrator(stack, lambda p: placed.append(p)).fulfill("DS-1", address)
+
+    assert result.status == "failed"
+    assert placed == []                       # NO supplier call
+    product = stack["products"].find_by_sku("MUG-01")
+    assert product.stage == "verified"        # NOT quarantined
+
+
+def test_br_order_without_cpf_fails(stack):
+    """DS_ORDER_FIELDS: BR needs the CPF (bare digits) — fail fast."""
+    placed = []
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    address = {k: v for k, v in ADDRESS.items() if k != "cpf"}
+    result = _orchestrator(stack, lambda p: placed.append(p)).fulfill("DS-1", address)
+
+    assert result.status == "failed"
+    assert placed == []
+    assert stack["products"].find_by_sku("MUG-01").stage == "verified"
+
+
+def test_us_address_needs_no_cpf(stack):
+    """cpf/BR rules apply only to BR destinations."""
+    captured = {}
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    us = {
+        "full_name": "John Doe", "phone": "4155551234",
+        "address1": "123 Market St", "city": "San Francisco",
+        "zip": "94105", "province": "California", "country": "US",
+    }
+    result = _orchestrator(
+        stack, lambda p: captured.update(p) or {"order_id": "AE-US"}
+    ).fulfill("DS-1", us)
+    assert result.status == "placed"
+    assert "cpf" not in captured["logistics_address"]
+
+
+def test_sku_attr_and_freight_code_ride_product_items(stack):
+    """Doc flow: product.get → sku_attr, freight.query → the delivery
+    `code` sent as logistics_service_name."""
+    captured = {}
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    def product_info(product_id):
+        assert product_id == "MUG-01"
+        return {"sku_attr": "14:1052", "sku_id": "12000023999200390",
+                "available_stock": 57}
+
+    def freight(product_id, quantity, province, sku_id):
+        assert province == "São Paulo"
+        assert sku_id == "12000023999200390"
+        return {"code": "CAINIAO_FULFILLMENT_STD", "free_shipping": False}
+
+    result = _orchestrator(
+        stack,
+        lambda p: captured.update(p) or {"order_id": "AE-77"},
+        product_info=product_info, freight=freight,
+    ).fulfill("DS-1", ADDRESS)
+
+    item = captured["product_items"][0]
+    assert item["sku_attr"] == "14:1052"
+    assert item["logistics_service_name"] == "CAINIAO_FULFILLMENT_STD"
+    assert set(item) == {"product_id", "product_count", "sku_attr",
+                         "logistics_service_name"}   # doc fields only
+    assert result.status == "placed"
+
+
+def test_out_of_stock_quarantines_before_ordering(stack):
+    """ds.product.get says stock=0 → no order, product quarantined."""
+    placed = []
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    result = _orchestrator(
+        stack,
+        lambda p: placed.append(p),
+        product_info=lambda pid: {"sku_attr": "1:1", "available_stock": 0},
+    ).fulfill("DS-1", ADDRESS)
+
+    assert result.status == "failed"
+    assert placed == []
+    assert stack["products"].find_by_sku("MUG-01").stage == "quarantined"
+
+
+def test_address_not_deliverable_fails_without_quarantine(stack):
+    """freight.query: DELIVERY_NOT_AVAILABLE → address problem, not the
+    product's fault."""
+    placed = []
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    def undeliverable(pid, qty, province, sku_id):
+        raise RuntimeError(
+            "DELIVERY_NOT_AVAILABLE_TO_YOUR_ADDRESS — not deliverable")
+
+    result = _orchestrator(
+        stack, lambda p: placed.append(p), freight=undeliverable,
+    ).fulfill("DS-1", ADDRESS)
+
+    assert result.status == "failed"
+    assert placed == []
+    assert stack["products"].find_by_sku("MUG-01").stage == "verified"
+
+
+def test_freight_failure_does_not_block_the_order(stack):
+    """A transient freight error ≠ cannot ship: the create API re-checks
+    the delivery method anyway (logistics_service_name is optional)."""
+    captured = {}
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    def broken_freight(pid, qty, province, sku_id):
+        raise RuntimeError("connection reset")
+
+    result = _orchestrator(
+        stack,
+        lambda p: captured.update(p) or {"order_id": "AE-8"},
+        freight=broken_freight,
+    ).fulfill("DS-1", ADDRESS)
+
+    assert result.status == "placed"
+    assert "logistics_service_name" not in captured["product_items"][0]
+
+
+class TestCreateResponseParsing:
+    """ds.order.create answers (doc + live shapes)."""
+
+    def test_order_list_object_number_shape(self):
+        from mape.runtime.dropship import parse_create_response
+
+        parsed = parse_create_response({
+            "code": "0",
+            "result": {"is_success": True,
+                       "order_list": {"number": ["500123456789"]}},
+        })
+        assert parsed["order_id"] == "500123456789"   # dict → the VALUE
+
+    def test_order_list_scalar_and_list(self):
+        from mape.runtime.dropship import parse_create_response
+
+        assert parse_create_response({
+            "result": {"is_success": True, "order_list": [1000000000]},
+        })["order_id"] == "1000000000"
+        assert parse_create_response({
+            "result": {"is_success": "true", "order_list": 42},
+        })["order_id"] == "42"
+
+    def test_string_true_is_success(self):
+        from mape.runtime.dropship import parse_create_response
+
+        parsed = parse_create_response({
+            "result": {"is_success": "true", "order_list": [7]},
+        })
+        assert parsed["order_id"] == "7"
+        assert parsed["warning"] == ""
+
+    def test_success_with_junk_error_msg_is_a_warning(self):
+        """Doc response example: is_success=true AND error_msg set."""
+        from mape.runtime.dropship import parse_create_response
+
+        parsed = parse_create_response({
+            "result": {"is_success": True, "error_msg": "PARM_ILLEGL",
+                       "order_list": [9]},
+        })
+        assert parsed["order_id"] == "9"
+        assert parsed["warning"] == "PARM_ILLEGL"
+
+    def test_repeated_order_error_is_the_same_order(self):
+        """out_order_id idempotency: the retry must NOT double-order."""
+        from mape.runtime.dropship import parse_create_response
+
+        parsed = parse_create_response({
+            "result": {"is_success": False,
+                       "error_code": "REPEATED_ORDER_ERROR",
+                       "error_msg": "Duplicate order",
+                       "order_list": [500999]},
+        })
+        assert parsed["order_id"] == "500999"
+
+    def test_repeated_without_id_raises(self):
+        from mape.runtime.dropship import parse_create_response
+        import pytest as _pytest
+
+        with _pytest.raises(RuntimeError, match="REPEATED_ORDER_ERROR"):
+            parse_create_response({
+                "result": {"is_success": False,
+                           "error_code": "REPEATED_ORDER_ERROR",
+                           "order_list": []},
+            })
+
+    def test_inventory_error_raises_with_code_and_msg(self):
+        from mape.runtime.dropship import parse_create_response
+        import pytest as _pytest
+
+        with _pytest.raises(RuntimeError, match="INVENTORY_HOLD_ERROR"):
+            parse_create_response({
+                "result": {"is_success": False,
+                           "error_code": "INVENTORY_HOLD_ERROR",
+                           "error_msg": "Inventory is insufficient"},
+            })
+
+    def test_mock_shape_still_works(self):
+        from mape.runtime.dropship import parse_create_response
+
+        parsed = parse_create_response({
+            "order_id": "AE-1", "order_amount": "12.00",
+            "tracking_number": "T-1",
+        })
+        assert parsed["order_id"] == "AE-1"
+        assert parsed["order_amount"] == "12.00"
+
+
+def test_doc_error_response_quarantines_and_keeps_margin(stack):
+    """Real envelope answer → failed + quarantine + honest margin."""
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    def doc_failure(params):
+        return {"code": "0", "result": {
+            "is_success": False, "error_code": "INVENTORY_HOLD_ERROR",
+            "error_msg": "Inventory is insufficient"}}
+
+    result = _orchestrator(stack, doc_failure).fulfill("DS-1", ADDRESS)
+    assert result.status == "failed"
+    assert result.supplier_order_id == ""
+    assert stack["products"].find_by_sku("MUG-01").stage == "quarantined"
+
+
+def test_doc_success_response_extracts_order_id(stack):
+    stack["products"].save(_product("MUG-01"))
+    stack["orders"].save(_verified_order())
+
+    def doc_success(params):
+        return {"code": "0", "request_id": "req-1", "result": {
+            "is_success": True, "order_list": [500123456789]}}
+
+    result = _orchestrator(stack, doc_success).fulfill("DS-1", ADDRESS)
+    assert result.status == "placed"
+    assert result.supplier_order_id == "500123456789"
+    # ds.order.create returns NO amount → catalog cost is the honest one
+    assert result.supplier_cost_cents == 1200

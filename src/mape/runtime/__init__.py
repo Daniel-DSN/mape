@@ -62,8 +62,24 @@ def main(argv: list[str] | None = None) -> int:
                                  help="Destination country code (AE requires it)")
     dropship_parser.add_argument("--cpf", default=None,
                                  help="Buyer CPF (required for BR deliveries)")
+    dropship_parser.add_argument("--birthday", default=None,
+                                 help="Recipient birthday ddMMyyyy (doc: "
+                                      "MANDATORY for BR destinations)")
+    dropship_parser.add_argument("--try-to-pay", action="store_true",
+                                 help="ds_extend_request.try_to_pay=true "
+                                      "(requires a DS-authorized account)")
     dropship_parser.add_argument("--real", action="store_true",
-                                  help="Place a REAL AliExpress DS order")
+                                 help="Place a REAL AliExpress DS order")
+
+    status_parser = sub.add_parser(
+        "dropship-status",
+        help="Poll the AE DS order (status + tracking) after ordering",
+    )
+    status_parser.add_argument("--ae-order-id", default=None,
+                               help="The AE order id (from ds.order.create)")
+    status_parser.add_argument("--wait", type=int, default=0,
+                               help="Seconds to wait for AE to index the "
+                                    "new order (polls every 5s; doc ~10s)")
 
     schedule_parser = sub.add_parser(
         "schedule", help="Periodic recheck: verify every active product"
@@ -190,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         "pdv": _sales.cmd_pdv,
         "source-alibaba": _sourcing.cmd_source_alibaba,
         "dropship": _sourcing.cmd_dropship,
+        "dropship-status": _sourcing.cmd_dropship_status,
         "schedule": _admin.cmd_schedule,
         "report": _admin.cmd_report,
         "opportunities": _sourcing.cmd_opportunities,

@@ -497,7 +497,40 @@ class TestBuildDsOrder:
         dto = json.loads(captured["body"]["param_place_order_request4_open_api_d_t_o"])
         extend = json.loads(captured["body"]["ds_extend_request"])
         assert dto["out_order_id"] == "P-1"
-        assert extend == {"payment": {"pay_currency": "BRL"}}
+        # Doc (ds.order.create): payment carries pay_currency AND the
+        # STRING try_to_pay — payment never rides the DTO.
+        assert extend == {"payment": {"pay_currency": "BRL", "try_to_pay": "false"}}
+        assert "payment" not in dto
+
+    def test_try_to_pay_and_birthday_ride_ds_extend_request(self):
+        """try_to_pay=true (DS account) + BR birthday: doc mechanics."""
+        captured = {}
+
+        def capture(request):
+            from urllib.parse import parse_qs
+            captured.update({
+                k: v[0] for k, v in parse_qs(request.content.decode()).items()
+            })
+            return httpx.Response(200, json={"code": "0"})
+
+        store = AlibabaTokenStore()
+        store.save(AlibabaToken(
+            access_token="tok", refresh_token="ref", expires_in_seconds=3600,
+        ))
+        client = AlibabaClient(
+            app_key=APP_KEY, app_secret=APP_SECRET, store=store,
+            transport=httpx.MockTransport(capture),
+        )
+        client.place_order(
+            {"out_order_id": "P-2"}, currency="USD",
+            try_to_pay=True, birthday="01022026",
+        )
+
+        import json
+        extend = json.loads(captured["ds_extend_request"])
+        assert extend["payment"] == {"pay_currency": "USD", "try_to_pay": "true"}
+        # Doc: birthday (ddMMyyyy) is MANDATORY for BR destinations
+        assert extend["trade_extra_param"]["birthday"] == "01022026"
 
     def test_us_order_no_cpf(self):
         client = _client(lambda r: httpx.Response(200, json=AUTH_RESPONSE))
@@ -568,3 +601,290 @@ class TestWebhookSignature:
             AliExpressWebhookVerifier("", "s")
         with pytest.raises(ValueError):
             AliExpressWebhookVerifier("k", "")
+
+
+# ---------------------------------------------------------------------------
+# Gateway: doc mechanics — errors, throttle, refresh, new endpoints
+# ---------------------------------------------------------------------------
+
+
+def _authed(handler) -> AlibabaClient:
+    """A client whose auth always works; `handler` answers the API calls."""
+    def route(request: httpx.Request) -> httpx.Response:
+        if "auth/token/create" in str(request.url):
+            return httpx.Response(200, json=AUTH_RESPONSE)
+        return handler(request)
+
+    client = _client(route)
+    client.create_token("code")
+    return client
+
+
+class TestErrorTaxonomy:
+    """Doc 1366: the envelope carries SYSTEM | ISV | ISP + request_id."""
+
+    @staticmethod
+    def _client_envelope(envelope: dict) -> AlibabaClient:
+        return _authed(lambda r: httpx.Response(200, json=envelope))
+
+    def test_isv_error_is_classified_and_not_retryable(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        client = self._client_envelope({
+            "code": "isv.invalid-parameter", "type": "ISV",
+            "message": "product_id is missing",
+            "request_id": "req-42",
+        })
+        with pytest.raises(AliExpressApiError) as exc:
+            client.search_products("chair")
+        assert exc.value.category == "ISV"
+        assert exc.value.code == "isv.invalid-parameter"
+        assert exc.value.request_id == "req-42"   # support asks for it
+        assert exc.value.retryable is False
+
+    def test_isp_error_with_legacy_error_response(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        client = self._client_envelope({
+            "error_response": {"code": "isp.service-unavailable",
+                               "msg": "Service timed out"},
+        })
+        with pytest.raises(AliExpressApiError) as exc:
+            client.search_products("chair")
+        assert exc.value.category == "ISP"
+        assert exc.value.retryable is True   # transient → sleep & retry
+
+    def test_isv_prefix_without_type_field(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        client = self._client_envelope({
+            "code": "isv.insufficient-permission", "message": "no access",
+        })
+        with pytest.raises(AliExpressApiError) as exc:
+            client.get_order("123")
+        assert exc.value.category == "ISV"
+
+    def test_biz_error_inside_result_is_not_raised_by_post(self):
+        """ds.order.create reports business errors inside `result` —
+        the CALLER decides (REPEATED_ORDER_ERROR is a success there)."""
+        client = _authed(lambda r: httpx.Response(200, json={
+            "code": "0",
+            "result": {"is_success": False, "error_code": "INVENTORY_HOLD_ERROR",
+                       "error_msg": "Inventory is insufficient"},
+        }))
+        raw = client.place_order({"out_order_id": "X"})
+        assert raw["result"]["error_code"] == "INVENTORY_HOLD_ERROR"
+
+
+class TestThrottleRetry:
+    """QPS doc 1687: throttle → sleep 1-2s → request again."""
+
+    def test_throttled_call_retries_after_sleep(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        attempts = []
+        sleeps = []
+
+        def handler(request):
+            attempts.append(1)
+            if len(attempts) < 3:
+                return httpx.Response(200, json={
+                    "code": "isp.system-throttling", "type": "ISP",
+                    "message": "Api access frequency exceeds the limit",
+                })
+            return httpx.Response(200, json=PRODUCT_LIST_RESPONSE)
+
+        client = _authed(handler)
+        client._sleep = sleeps.append
+        raw = client.search_products("chair")
+
+        assert raw["code"] == "0"
+        assert len(attempts) == 3                 # 1 try + 2 retries
+        assert sleeps == [1.0, 1.5]               # doc: sleep 1-2 seconds
+
+    def test_isv_error_is_never_retried(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        attempts = []
+        sleeps = []
+
+        def handler(request):
+            attempts.append(1)
+            return httpx.Response(200, json={
+                "code": "isv.invalid-parameter", "message": "bad param",
+            })
+
+        client = _authed(handler)
+        client._sleep = sleeps.append
+        with pytest.raises(AliExpressApiError):
+            client.search_products("chair")
+        assert len(attempts) == 1
+        assert sleeps == []
+
+    def test_http_429_retries_then_gives_up(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        attempts = []
+        client = _authed(lambda r: (
+            attempts.append(1), httpx.Response(429, text="slow down"),
+        )[1])
+        client._sleep = lambda s: None
+        with pytest.raises(AliExpressApiError) as exc:
+            client.search_products("chair")
+        assert len(attempts) == 3            # 1 try + 2 retries, then raise
+        assert exc.value.retryable is True
+
+
+class TestRefreshPolicy:
+    """Doc 1590/1593: refresh 30min early; refresh_expires_in=0 = dead."""
+
+    def test_refresh_only_while_refresh_token_is_valid(self):
+        calls = []
+
+        def handler(request):
+            calls.append(str(request.url))
+            if "token/refresh" in str(request.url):
+                return httpx.Response(200, json={
+                    "access_token": "refreshed", "refresh_token": "r2",
+                    "expires_in": "3600", "refresh_expires_in": "0",
+                })
+            return httpx.Response(200, json={
+                "access_token": "at", "refresh_token": "rt",
+                "expires_in": "3600", "refresh_expires_in": "0",
+            })
+
+        client = _client(handler)
+        client.create_token("code")
+        # Force expiry: the refresh token itself is dead (== 0)
+        client._clock = lambda: client._store.load().obtained_at + 4000
+        with pytest.raises(PermissionError) as exc:
+            client.search_products("chair")
+        assert "auth-alibaba" in str(exc.value)
+        assert not any("token/refresh" in url for url in calls)  # never called
+
+    def test_long_lived_token_refreshes_30_minutes_early(self):
+        """24h token: refresh at T+23h30, not at T+23h59:59."""
+        refreshes = []
+
+        def handler(request):
+            url = str(request.url)
+            if "token/refresh" in url:
+                refreshes.append(1)
+            if "auth/token/create" in url:
+                return httpx.Response(200, json={
+                    "access_token": "at", "refresh_token": "rt",
+                    "expires_in": "86400", "refresh_expires_in": "5183988",
+                })
+            if "token/refresh" in url:
+                return httpx.Response(200, json={
+                    "access_token": "at2", "refresh_token": "rt",
+                    "expires_in": "86400", "refresh_expires_in": "5183988",
+                })
+            return httpx.Response(200, json=PRODUCT_LIST_RESPONSE)
+
+        client = _client(handler)
+        client.create_token("code")
+        real_clock = client._clock
+
+        # T+23h: still valid (margin is 30min → 23h30 cutoff)
+        client._clock = lambda: real_clock() + 82800
+        client.search_products("chair")
+        assert refreshes == []
+
+        # T+23h40: inside the 30min window → refresh first
+        client._clock = lambda: real_clock() + 85200
+        client.search_products("chair")
+        assert refreshes == [1]
+
+    def test_missing_refresh_fields_keep_current_values(self):
+        """A refresh answer without refresh_expires_in must not zero it
+        (that would lock us out of the NEXT refresh — doc note)."""
+        def handler(request):
+            url = str(request.url)
+            if "auth/token/create" in url:
+                return httpx.Response(200, json={
+                    "access_token": "at", "refresh_token": "rt",
+                    "expires_in": "10", "refresh_expires_in": "60",
+                })
+            if "token/refresh" in url:
+                return httpx.Response(200, json={"access_token": "at2"})
+            return httpx.Response(200, json=PRODUCT_LIST_RESPONSE)
+
+        client = _client(handler)
+        client.create_token("code")
+        client._clock = lambda: client._store.load().obtained_at + 9
+        client.search_products("chair")
+
+        token = client._store.load()
+        assert token.access_token == "at2"
+        assert token.refresh_expires_in_seconds == 60   # preserved
+        assert token.expires_in_seconds == 10           # preserved
+
+
+class TestDocEndpoints:
+    """The doc order flow: freight → order → status → tracking."""
+
+    @staticmethod
+    def _capturing_client(response: dict):
+        captured = {}
+
+        def handler(request):
+            from urllib.parse import parse_qs
+            captured["url"] = str(request.url)
+            captured["body"] = {
+                k: v[0] for k, v in parse_qs(request.content.decode()).items()
+            }
+            return httpx.Response(200, json=response)
+
+        store = AlibabaTokenStore()
+        store.save(AlibabaToken(
+            access_token="tok", refresh_token="ref", expires_in_seconds=3600,
+        ))
+        client = AlibabaClient(
+            app_key=APP_KEY, app_secret=APP_SECRET, store=store,
+            transport=httpx.MockTransport(handler),
+        )
+        return client, captured
+
+    def test_freight_query_sends_query_delivery_req(self):
+        import json
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.freight_query(
+            "1005003784285827", quantity=2,
+            sku_id="12000023999200390", province="Minas Gerais",
+        )
+        assert "aliexpress.ds.freight.query" in captured["url"]
+        req = json.loads(captured["body"]["queryDeliveryReq"])
+        assert req["productId"] == "1005003784285827"
+        assert req["quantity"] == "2"
+        assert req["shipToCountry"] == "BR"
+        assert req["selectedSkuId"] == "12000023999200390"
+        assert req["province"] == "Minas Gerais"
+        assert req["currency"] == "BRL"
+
+    def test_order_get_sends_single_order_query(self):
+        import json
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_order("500123456789")
+        assert "aliexpress.trade.ds.order.get" in captured["url"]
+        assert json.loads(captured["body"]["single_order_query"]) == {
+            "order_id": "500123456789"}
+
+    def test_tracking_get_sends_ae_order_id(self):
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_order_tracking("500123456789")
+        assert "aliexpress.ds.order.tracking.get" in captured["url"]
+        assert captured["body"]["ae_order_id"] == "500123456789"
+        assert captured["body"]["language"] == "pt_BR"
+
+    def test_address_get_sends_country_code(self):
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_address_tree("BR")
+        assert "aliexpress.ds.address.get" in captured["url"]
+        assert captured["body"]["countryCode"] == "BR"
+
+    def test_search_carries_page_index(self):
+        client, captured = self._capturing_client(PRODUCT_LIST_RESPONSE)
+        client.search_products("caneca", page_index=3)
+        assert "aliexpress.ds.text.search" in captured["url"]
+        assert captured["body"]["pageIndex"] == "3"

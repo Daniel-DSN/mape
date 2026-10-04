@@ -3,7 +3,7 @@
 > **Fonte:** doc oficial openservice.aliexpress.com (capturada 2026-10) — o fluxo de onboarding que JÁ completamos:
 > ri
 ## 1. Become a developer
-- Create AEOP Account em openservice.aliexpress.com → email + código de verificação (cuidado com spam) → senha + Developer Agreement ✓ FEITO (conta daniel.dsn1987@gmail.com)
+- Create AEOP Account em openservice.aliexpress.com → email + código de verificação (cuidado com spam) → senha + Developer Agreement ✓ FEITO (conta AEOP do desenvolvedor — e-mail nunca versionado)
 - Complete Your Profile (User ID → Profile): tipo de dev + documentos → **revisão da equipe AliExpress** (obrigatória para produção online) ✓ Nosso submit está "Under Review" (2-5 dias úteis)
 
 ## 2. Register an application — categorias

@@ -51,9 +51,15 @@ class AppState:
         data_dir: Path,
         verifier: GoogleTokenVerifier | None = None,
         cookie_secure: bool = False,
+        ae_webhook=None,
     ) -> None:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        # The AE Message Push verifier (AliExpressWebhookVerifier or
+        # None when MAPE_AE_APP_KEY/SECRET is not configured → the
+        # endpoint answers 503 rather than trusting unsigned pushes)
+        self.ae_webhook = ae_webhook
 
         # Database + identity
         self.engine: Engine = create_engine_from_config(

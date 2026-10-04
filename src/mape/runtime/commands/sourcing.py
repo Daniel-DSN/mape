@@ -1,5 +1,6 @@
 """Sourcing commands — run, catalog-alibaba, opportunities, benchmark, dropship."""
 
+import re
 from decimal import Decimal as D
 
 from ..env import alibaba_client, load_env, project_root
@@ -663,8 +664,22 @@ def cmd_dropship(args) -> int:
         store = FileAlibabaTokenStore(data_dir / "alibaba_tokens.json")
         client = AlibabaClient(app_key, app_secret, store=store)
 
+        country = (getattr(args, "country", "") or "BR").upper()
+        birthday = getattr(args, "birthday", "") or ""
+        # Doc (ds.order.create): birthday (ddMMyyyy) is MANDATORY when
+        # the destination is BR — AE rejects the order without it.
+        if country == "BR" and not re.fullmatch(r"\d{8}", birthday):
+            print("ERROR: BR deliveries require --birthday ddMMyyyy "
+                  "(doc: ds_extend_request.trade_extra_param.birthday)")
+            return 1
+
         def real_supplier_order(params):
-            """The orchestrator hands over the AE-shaped DTO pieces."""
+            """The orchestrator hands over the AE-shaped DTO pieces.
+
+            Returns the RAW ds.order.create answer — the orchestrator
+            parses it (order_list shapes, REPEATED_ORDER_ERROR) so every
+            caller shares one reading of the doc.
+            """
             items = (params.get("product_items") or [{}])[0]
             address = params.get("logistics_address") or {}
             product_id = items.get("product_id", 0)
@@ -683,28 +698,72 @@ def cmd_dropship(args) -> int:
                     "product_count": int(items.get("product_count", 1)),
                     **({"sku_attr": items["sku_attr"]}
                        if items.get("sku_attr") else {}),
+                    **({"logistics_service_name": items["logistics_service_name"]}
+                       if items.get("logistics_service_name") else {}),
                 }],
             }
-            response = client.place_order(dto, currency="BRL")
-            result = response.get("result") or (
-                (response.get("data") or {}).get("result") or {}
+            # Doc (FAQ 1640): "please leave pay_currency as USD";
+            # try_to_pay only with a DS-authorized account.
+            return client.place_order(
+                dto,
+                currency="USD",
+                try_to_pay=bool(getattr(args, "try_to_pay", False)),
+                birthday=birthday,
             )
-            if not result.get("is_success"):
-                raise RuntimeError(
-                    f"AE DS error: {result.get('error_code', '?')} — "
-                    f"{result.get('error_msg', 'unknown')}"
-                )
-            # Doc: ds.order.create answers {is_success, order_list[]}.
-            # NO amount and NO tracking here — both arrive later.
-            order_list = result.get("order_list") or []
+
+        def real_product_info(product_id: str) -> dict:
+            """ds.product.get AT ORDER TIME → sku_attr + live stock."""
+            raw = client.get_product(str(product_id))
+            result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
+            skus = result.get("ae_item_sku_info_dtos") or []
+            chosen: dict = {}
+            for sku in skus:
+                if int(sku.get("sku_available_stock") or 0) > 0:
+                    chosen = sku
+                    break
+            if not chosen and skus:
+                chosen = skus[0]  # let AE answer INVENTORY_HOLD_ERROR
             return {
-                "order_id": str(order_list[0]) if order_list else "",
-                "order_amount": "",
-                "tracking_number": "",
+                "sku_attr": str(chosen.get("sku_attr") or ""),
+                "sku_id": str(chosen.get("sku_id") or ""),
+                "available_stock": (
+                    int(chosen.get("sku_available_stock") or 0)
+                    if chosen else None
+                ),
             }
 
+        def real_freight_quoter(product_id, quantity, province, sku_id=""):
+            """ds.freight.query BEFORE the order → the delivery `code`.
+
+            Doc flow: the chosen code travels as logistics_service_name
+            (without it AE answers DELIVERY_METHOD_NOT_EXIST).
+            """
+            raw = client.freight_query(
+                product_id, quantity,
+                ship_to_country=country, sku_id=sku_id, province=province,
+            )
+            result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
+            options = result.get("delivery_options") or []
+            if not options:
+                raise RuntimeError(
+                    f"{result.get('msg') or 'DELIVERY_INFO_EMPTY'} "
+                    f"(code {result.get('code', '?')})"
+                )
+
+            def fee(option):
+                try:
+                    return float(option.get("shipping_fee_cent") or 0)
+                except (TypeError, ValueError):
+                    return 0.0
+
+            # Prefer a TRACKED option, then the cheapest shipping fee
+            tracked = [o for o in options
+                       if str(o.get("tracking")).lower() == "true"]
+            pool = tracked or options
+            return min(pool, key=fee)
+
         order_placer = real_supplier_order
-        print("  → REAL MODE: ds.order.create (GOP)")
+        print("  → REAL MODE: freight → product.get → ds.order.create (GOP)")
     else:
         def simulate_supplier_order(params):
             return {
@@ -713,12 +772,16 @@ def cmd_dropship(args) -> int:
                 "tracking_number": "LP00123456789",
             }
         order_placer = simulate_supplier_order
+        real_product_info = None
+        real_freight_quoter = None
 
     orchestrator = DropshipOrchestrator(
         order_store=order_repo,
         product_store=product_repo,
         tracer=Tracer(),
         order_placer=order_placer,
+        product_info=real_product_info,
+        freight_quoter=real_freight_quoter,
     )
 
     # country/province/city/address are REQUIRED by ds.order.create
@@ -743,6 +806,10 @@ def cmd_dropship(args) -> int:
         print(f"    Supplier cost: {from_cents(result.supplier_cost_cents)}")
         print(f"    Expected margin: {from_cents(result.expected_margin_cents)}")
         print(f"    Tracking: {result.tracking_number or 'pending'}")
+        if result.supplier_order_id:
+            # Doc flow: AE indexes the order in ~10s → poll it
+            print(f"    Status: python -m mape dropship-status "
+                  f"--ae-order-id {result.supplier_order_id} --wait 30")
         return 0
     print(f"\n  ✗ Order {args.order_id} not fulfillable (check verdict/quarantine)")
     return 1
@@ -831,3 +898,88 @@ def cmd_listing_factory(args) -> int:
     success = sum(1 for r in results if r.status == "success")
     print(f"\n  {success}/{len(results)} listings generated")
     return 0 if success else 1
+
+
+def cmd_dropship_status(args) -> int:
+    """Poll the DS order truth (doc flow: ~10s after ds.order.create).
+
+    Two calls, per the dropshipper order docs:
+      aliexpress.trade.ds.order.get    → order_status / logistics_status /
+                                         amounts / logistics_info_list
+      aliexpress.ds.order.tracking.get → the tracking nodes (events)
+
+    --wait N: AE needs a few seconds to index a brand-new order —
+    poll every 5s until N seconds pass (the doc says ~10s).
+    """
+    import time as _time
+
+    ae_order_id = getattr(args, "ae_order_id", "") or ""
+    if not ae_order_id:
+        print("Usage: python -m mape dropship-status --ae-order-id 500123456789")
+        return 1
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    wait = int(getattr(args, "wait", 0) or 0)
+    deadline = _time.monotonic() + max(wait, 0)
+    raw: dict = {}
+    while True:
+        try:
+            raw = client.get_order(ae_order_id)
+        except Exception as exc:
+            print(f"  ! trade.ds.order.get failed: {exc}")
+            return 1
+        result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
+        if result.get("order_status") or _time.monotonic() >= deadline:
+            break
+        _time.sleep(5)
+
+    if not result:
+        print(f"  ? order {ae_order_id}: no result (not indexed yet?)")
+        return 1
+
+    amount = result.get("order_amount") or {}
+    if isinstance(amount, dict):
+        amount = f"{amount.get('amount', '?')} {amount.get('currency_code', '')}"
+    store = result.get("store_info") or {}
+
+    print(f"\n=== AE ORDER {ae_order_id} ===")
+    print(f"  created:    {result.get('gmt_create', '?')}")
+    print(f"  status:     {result.get('order_status', '?')}")
+    print(f"  logistics:  {result.get('logistics_status', '?')}")
+    print(f"  amount:     {amount or '?'}")
+    if store:
+        print(f"  store:      {store.get('store_name', '?')}")
+    for leg in result.get("logistics_info_list") or []:
+        print(f"  tracking:   {leg.get('logistics_no', '?')} "
+              f"({leg.get('logistics_service', '?')})")
+
+    # The tracking events (doc: ds.order.tracking.get)
+    try:
+        tracking = client.get_order_tracking(ae_order_id)
+    except Exception as exc:
+        print(f"  ! tracking unavailable yet: {exc}")
+        return 0
+
+    tresult = tracking.get("result") if isinstance(tracking.get("result"), dict) else {}
+    lines = ((tresult.get("data") or {}).get("tracking_detail_line_list")) or []
+    if not lines:
+        print("  events:     (none yet)")
+        return 0
+    print("  events:")
+    for line in lines:
+        print(f"    {line.get('carrier_name') or line.get('cp_name', '?')} "
+              f"· mail {line.get('mail_no', '?')}")
+        for node in (line.get("detail_node_list") or [])[:5]:
+            stamp = node.get("time_stamp", "")
+            try:
+                stamp = _time.strftime(
+                    "%Y-%m-%d %H:%M", _time.localtime(int(stamp) / 1000)
+                )
+            except (TypeError, ValueError, OSError):
+                pass
+            print(f"      {stamp}  {node.get('tracking_name', '')} "
+                  f"— {node.get('tracking_detail_desc', '')}")
+    return 0

@@ -18,7 +18,7 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 export function LoginComponent() {
   const login = useLogin()
-  const [devEmail, setDevEmail] = useState('daniel.dsn1987@gmail.com')
+  const [devEmail, setDevEmail] = useState('elena@mape.local')
   const [error, setError] = useState('')
   const googleBtnRef = useRef<HTMLDivElement>(null)
   const [googleReady, setGoogleReady] = useState(false)
@@ -76,7 +76,7 @@ export function LoginComponent() {
 
   const handleDevLogin = () => {
     setError('')
-    login.mutate(`dev:${devEmail}:Daniel:admin`, {
+    login.mutate(`dev:${devEmail}:Elena:admin`, {
       onError: (e) => setError(e.message),
     })
   }

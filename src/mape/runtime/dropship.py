@@ -48,15 +48,21 @@ class DropshipResult:
 class DropshipOrchestrator:
     """Automates the atravessador: verified ML order → AliExpress order.
 
-    The flow:
-    1. Check the order passed the core's checkpoint (VERIFIED)
-    2. Find the supplier entry (from the Alibaba supplier or CSV)
-    3. Call the supplier's order endpoint with the customer's address
-    4. Record the supplier order ID and tracking
-    5. If anything fails → quarantine the product (human investigates)
+    The DOC flow (dropshipper quick-start), in order:
+    1. Validate the address (country/province/city/address required —
+       fails HERE instead of after the money moved)
+    2. ds.product.get → the sku_attr + live stock of the SKU we ship
+    3. ds.freight.query → delivery options; the chosen `code` becomes
+       `logistics_service_name` (without it AE answers
+       DELIVERY_METHOD_NOT_EXIST)
+    4. ds.order.create with the customer's address (direct shipment)
+    5. Parse the answer (order_list may be a list or {number: [...]};
+       REPEATED_ORDER_ERROR with out_order_id = the SAME order)
 
-    This module NEVER places an order for a product that hasn't been
-    verified by the core's checkpoint. The checkpoint is the gatekeeper.
+    The core's checkpoint stays the gatekeeper: this module NEVER
+    places an order for a product that wasn't VERIFIED. Failures
+    quarantine the product (supplier problem) — except address/CPF
+    problems, which are OUR data and must not hide the product.
     """
 
     def __init__(
@@ -65,16 +71,24 @@ class DropshipOrchestrator:
         product_store=None,
         tracer: Tracer | None = None,
         order_placer=None,
+        product_info=None,
+        freight_quoter=None,
     ) -> None:
         """Args:
-        order_placer: a callable that places the supplier order.
-            In production: AlibabaClient.place_order()
-            In tests: a lambda that returns a mock response.
+        order_placer: places the supplier order. Production:
+            AlibabaClient.place_order(); tests: a lambda/mock.
+        product_info: optional (product_id) → {"sku_attr", "sku_id",
+            "available_stock"} — the ds.product.get truth AT ORDER TIME.
+        freight_quoter: optional (product_id, quantity, province,
+            sku_id) → the chosen delivery option (ds.freight.query)
+            with its `code` = logistics_service_name.
         """
         self._orders = order_store
         self._products = product_store
         self._tracer = tracer or Tracer()
         self._place_order = order_placer
+        self._product_info = product_info
+        self._freight = freight_quoter
 
     def fulfill(self, external_order_id: str, shipping_address: dict) -> DropshipResult | None:
         """Fulfill a VERIFIED order by placing the AliExpress dropship order.
@@ -84,8 +98,7 @@ class DropshipOrchestrator:
             shipping_address: the customer's address (goes to AliExpress directly)
                 ML shape {"full_name", "phone", "address1", "city", "zip",
                 "province/state", "country"} or the AE shape directly —
-                to_logistics_address() normalizes both (missing required
-                country/province/city/address are surfaced by the API).
+                to_logistics_address() normalizes both.
 
         Returns:
             DropshipResult with the supplier order ID, or None if:
@@ -114,57 +127,104 @@ class DropshipOrchestrator:
             self._tracer.step("dropship", "no_product", sku=order.sku)
             return None
 
+        # 1. Address FIRST (doc FAQ 1775: AE answers
+        #    B_DROPSHIPPER_DELIVERY_ADDRESS_VALIDATE_FAIL for a missing
+        #    province/city/address — we say it BEFORE ordering).
+        address = to_logistics_address(shipping_address)
+        missing = missing_address_fields(address)
+        if missing:
+            return self._fail(
+                order, product,
+                reason="incomplete address: " + ", ".join(missing),
+                quarantine=False,
+                step="invalid_address",
+                missing=",".join(missing),
+            )
+
+        # 2. Product truth at order time: sku_attr + stock (doc flow)
+        sku_attr = ""
+        stock: int | None = None
+        sku_id = ""
+        if self._product_info is not None:
+            try:
+                info = self._product_info(order.sku) or {}
+            except Exception as exc:  # catalog unreachable ≠ cannot ship
+                self._tracer.step("dropship", "product_info_failed", error=str(exc))
+                info = {}
+            sku_attr = str(info.get("sku_attr") or "")
+            sku_id = str(info.get("sku_id") or "")
+            stock = info.get("available_stock")
+            if stock is not None and int(stock) <= 0:
+                return self._fail(
+                    order, product, reason="supplier out of stock",
+                    quarantine=True, step="out_of_stock",
+                )
+
+        # 3. Freight BEFORE the order: the delivery code the create API
+        #    expects as logistics_service_name (doc flow).
+        service_code = ""
+        if self._freight is not None:
+            try:
+                option = self._freight(
+                    order.sku, order.quantity, address.get("province", ""), sku_id
+                ) or {}
+                service_code = str(option.get("code") or "")
+            except Exception as exc:
+                # Not deliverable to THIS address: our data problem, not
+                # the product's — fail fast without quarantine.
+                if any(marker in str(exc) for marker in (
+                    "DELIVERY_NOT_AVAILABLE", "DELIVERY_INFO_EMPTY",
+                )):
+                    return self._fail(
+                        order, product, reason=f"freight: {exc}",
+                        quarantine=False, step="not_deliverable",
+                    )
+                # Otherwise proceed: logistics_service_name is optional
+                # and ds.order.create re-checks it anyway.
+                self._tracer.step("dropship", "freight_unavailable", error=str(exc))
+
         # Build the AliExpress order (dropshipping: ship directly to customer).
         # out_order_id is the API's idempotency key: a retry of the SAME
         # order must reuse it or AliExpress creates a second order.
         supplier_order_params = {
             "out_order_id": external_order_id,
-            "logistics_address": to_logistics_address(shipping_address),
-            "product_items": json_product_items(order),
+            "logistics_address": address,
+            "product_items": json_product_items(
+                order, sku_attr=sku_attr, logistics_service_name=service_code,
+            ),
         }
 
-        # Place the order
+        # 4. Place the order
         try:
             response = self._place_order(supplier_order_params)
+            parsed = parse_create_response(response)
         except Exception as exc:
-            self._tracer.step("dropship", "failed", order=external_order_id, error=str(exc))
-            # Quarantine the product on fulfillment failure
-            self._quarantine_product(product, f"dropship failed: {exc}")
-            return DropshipResult(
-                order_id=external_order_id,
-                supplier_order_id="",
-                supplier_cost_cents=0,
-                expected_margin_cents=0,
-                status="failed",
+            return self._fail(
+                order, product, reason=str(exc),
+                quarantine=True, step="failed",
+            )
+
+        if parsed.get("warning"):
+            self._tracer.step(
+                "dropship", "supplier_warning",
+                order=external_order_id, warning=str(parsed["warning"]),
             )
 
         # Extract the supplier order info. The MOCK answers
         # {order_id, order_amount, tracking_number}; the real API
         # (doc) answers {result: {is_success, order_list[]}} with NO
         # amount and NO tracking — those arrive later by message push.
-        data = response.get("data") if isinstance(response.get("data"), dict) else {}
-        api_result = response.get("result") if isinstance(response.get("result"), dict) else {}
-        order_list = api_result.get("order_list") or []
-        supplier_order_id = str(
-            response.get("order_id")
-            or (order_list[0] if order_list else "")
-            or data.get("order_id")
-            or ""
-        )
+        supplier_order_id = parsed.get("order_id", "")
         from ..core.money import to_cents
 
-        raw_amount = (
-            response.get("order_amount")
-            or data.get("pay_amount")
-            or ""
-        )
+        raw_amount = parsed.get("order_amount", "")
         if raw_amount:
             cost = to_cents(str(raw_amount))
         else:
             # ds.order.create returns no amount: the honest cost is
             # what the catalog says the supplier charges.
             cost = product.unit_cost_cents * order.quantity
-        tracking = response.get("tracking_number") or data.get("tracking_number")
+        tracking = parsed.get("tracking_number")
 
         result = DropshipResult(
             order_id=external_order_id,
@@ -181,6 +241,33 @@ class DropshipOrchestrator:
             cost=cost,
         )
         return result
+
+    def _fail(
+        self,
+        order,
+        product: StoredProduct,
+        *,
+        reason: str,
+        quarantine: bool,
+        step: str,
+        **trace,
+    ) -> DropshipResult:
+        """Record a fulfillment failure; quarantine only SUPPLIER faults.
+
+        Address/CPF/birthday problems are OUR input data — hiding the
+        product in quarantine would bury the real fix (the address).
+        """
+        self._tracer.step("dropship", step, order=order.external_order_id,
+                          error=reason, **trace)
+        if quarantine:
+            self._quarantine_product(product, f"dropship failed: {reason}")
+        return DropshipResult(
+            order_id=order.external_order_id,
+            supplier_order_id="",
+            supplier_cost_cents=0,
+            expected_margin_cents=order.real_margin_cents,
+            status="failed",
+        )
 
     def _quarantine_product(self, product: StoredProduct, reason: str) -> None:
         """Quarantine a product after a fulfillment failure."""
@@ -206,6 +293,36 @@ AE_LOGISTICS_FIELDS = (
     "passport_no_date", "passport_organization", "phone_country",
     "province", "rut_no", "tax_company", "tax_number", "vat_no", "zip",
 )
+
+#: Doc-required logistics_address fields (ds.order.create parameter
+#: table: country/province/city/address = "yes").
+AE_REQUIRED_ADDRESS_FIELDS = ("country", "province", "city", "address")
+
+
+def missing_address_fields(address: dict) -> list[str]:
+    """Required address fields absent from the payload (checked BEFORE ordering).
+
+    Doc FAQ 1775: AE answers B_DROPSHIPPER_DELIVERY_ADDRESS_VALIDATE_FAIL
+    ("Please select a State/Province/County", "Please enter a City") only
+    AFTER the order attempt — we fail fast instead.
+
+    BR extras (captured doc DS_ORDER_FIELDS + address rules): the name
+    must have 2-32 chars around a space (the CPF check reads it) and the
+    CPF travels in BARE DIGITS (11).
+    """
+    missing = [
+        field for field in AE_REQUIRED_ADDRESS_FIELDS
+        if not str(address.get(field) or "").strip()
+    ]
+    if str(address.get("country") or "").upper() == "BR":
+        name = str(address.get("full_name") or address.get("contact_person") or "")
+        parts = name.split()
+        if not parts or len(parts) < 2 or not (2 <= len(name.strip()) <= 200):
+            missing.append("full_name")
+        digits = re.sub(r"[^0-9]", "", str(address.get("cpf") or ""))
+        if len(digits) != 11:
+            missing.append("cpf")
+    return missing
 
 
 def to_logistics_address(shipping_address: dict) -> dict:
@@ -257,19 +374,111 @@ def to_logistics_address(shipping_address: dict) -> dict:
         if digits:
             out["mobile_no"] = digits
     put("cpf", "document", "tax_id")
+    if out.get("cpf"):
+        # Doc: cpf in BARE digits ("03105468188", never "031.054.681-88")
+        out["cpf"] = re.sub(r"[^0-9]", "", out["cpf"])
 
     return out
 
 
-def json_product_items(order) -> list[dict]:
+def json_product_items(
+    order, sku_attr: str = "", logistics_service_name: str = ""
+) -> list[dict]:
     """Build the AliExpress order items from our stored order.
 
     ONLY the documented fields travel: product_id, product_count,
-    sku_attr, logistics_service_name, order_memo. `product_price` is
-    NOT part of the contract (the price we pay is decided by AE, not
-    by us) — an undocumented field makes the API reject the order.
+    sku_attr, logistics_service_name, order_memo (ds.order.create
+    parameter table). `product_price` is NOT part of the contract (the
+    price we pay is decided by AE, not by us) — an undocumented field
+    makes the API reject the order.
     """
-    return [{
+    item = {
         "product_id": order.sku,
         "product_count": order.quantity,
-    }]
+    }
+    if sku_attr:
+        item["sku_attr"] = sku_attr
+    if logistics_service_name:
+        item["logistics_service_name"] = logistics_service_name
+    return [item]
+
+
+def _truthy(value) -> bool:
+    """The API answers booleans as bools OR strings ('true'/'1')."""
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes")
+    return bool(value)
+
+
+def _order_ids(order_list) -> list[str]:
+    """order_list arrives as a list, a scalar or {"number": [...]}.
+
+    The doc shows Number[]; the live answer sometimes wraps the ids
+    under `number` — indexing a dict would yield the KEY, not the id.
+    """
+    if order_list in (None, ""):
+        return []
+    if isinstance(order_list, dict):
+        nested = order_list.get("number") or order_list.get("order_ids") or []
+        if isinstance(nested, dict):
+            nested = list(nested.values())
+        order_list = nested
+    if isinstance(order_list, (list, tuple)):
+        return [str(item) for item in order_list if item not in (None, "")]
+    return [str(order_list)]
+
+
+def parse_create_response(response: dict) -> dict:
+    """Normalize the ds.order.create answer (mock + real doc shapes).
+
+    Doc: {result: {is_success, error_code, error_msg, order_list}}.
+    Traps the doc/FAQ show:
+    - is_success can be the STRING "true" while error_msg still carries
+      junk → honor the flag, surface the message as a warning
+    - REPEATED_ORDER_ERROR means "the same out_order_id already exists"
+      → SUCCESS with that id (idempotency), never a double order
+    - a falsy is_success with error_msg → raise so the caller can
+      quarantine (stock/price/blacklist problems)
+
+    Returns {"order_id", "order_amount", "tracking_number", "warning"}.
+    """
+    if not isinstance(response, dict):
+        raise RuntimeError(f"unexpected supplier answer: {response!r:.200}")
+
+    result = response.get("result")
+    if not isinstance(result, dict):
+        data = response.get("data")
+        if isinstance(data, dict) and isinstance(data.get("result"), dict):
+            result = data["result"]
+        elif isinstance(data, dict) and "order_id" in data:
+            result = data
+    if not isinstance(result, dict):
+        if "order_id" in response or "order_amount" in response:
+            # The MOCK/simulator shape: flat keys at the top level.
+            return {
+                "order_id": str(response.get("order_id") or ""),
+                "order_amount": str(response.get("order_amount") or ""),
+                "tracking_number": response.get("tracking_number") or None,
+                "warning": "",
+            }
+        raise RuntimeError("AliExpress answered without a result payload")
+
+    error_code = str(result.get("error_code") or "")
+    error_msg = str(result.get("error_msg") or "")
+    ids = _order_ids(result.get("order_list"))
+    repeated = error_code == "REPEATED_ORDER_ERROR"
+    success = _truthy(result.get("is_success")) or (repeated and bool(ids))
+
+    if not success:
+        raise RuntimeError(
+            f"AE DS order.create failed: {error_code or '?'} — "
+            f"{error_msg or 'unknown'}"
+        )
+
+    return {
+        "order_id": ids[0] if ids else str(result.get("order_id") or ""),
+        "order_amount": str(result.get("order_amount") or ""),
+        "tracking_number": result.get("tracking_number") or None,
+        # is_success=true + error_msg: the doc shows both together
+        "warning": error_msg if (error_msg and not repeated) else "",
+    }

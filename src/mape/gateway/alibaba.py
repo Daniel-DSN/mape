@@ -23,18 +23,91 @@ The AliExpress Dropshipping API endpoints used by Mape:
 - /auth/token/refresh              — renew the access token
 - aliexpress.ds.text.search        — search products by keyword
 - aliexpress.ds.product.get        — product details (cost, stock, dims)
+- aliexpress.ds.freight.query      — delivery options BEFORE ordering (doc flow)
+- aliexpress.ds.address.get        — valid province/city names per country
 - aliexpress.ds.order.create       — place dropship order (ships to customer)
+- aliexpress.trade.ds.order.get    — poll order status (~10s after create)
+- aliexpress.ds.order.tracking.get — tracking events of a DS order
+
+Doc mechanics honored here (guides 1366/1367/1368/1687 + api reference):
+- error envelope carries a CATEGORY (SYSTEM | ISV | ISP) + request_id
+- throttle → "sleep 1-2 seconds and request again" (QPS doc 1687)
+- refresh the access token 30 minutes BEFORE expiry; refresh only while
+  refresh_expires_in > 0 (= 0 means re-authorization, doc 1590)
 """
 
 from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import time
 from dataclasses import dataclass
 from typing import Callable
 
 import httpx
+
+
+def _int(value, default: int = 0) -> int:
+    """Parse the API's stringly-typed numbers ('10', 10, None, '')."""
+    try:
+        if value in (None, ""):
+            return default
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _category(code: str, kind: str) -> str:
+    """Doc 1366 taxonomy: SYSTEM (platform) | ISV (us) | ISP (them)."""
+    kind = (kind or "").upper()
+    if kind in ("SYSTEM", "ISV", "ISP"):
+        return kind
+    code = (code or "").lower()
+    if code.startswith("isp."):
+        return "ISP"
+    if code.startswith("isv."):
+        return "ISV"
+    return "SYSTEM"
+
+
+def _is_throttle(code: str, message: str) -> bool:
+    """True for the transient 'ask again in 1-2s' failures (QPS 1687)."""
+    haystack = f"{code} {message}".lower()
+    return any(
+        marker in haystack
+        for marker in (
+            "throttl", "qps", "frequency", "too many", "rate limit",
+            "rate-limit", "over-flow", "overflow", "service-unavailable",
+            "system busy",
+        )
+    )
+
+
+class AliExpressApiError(RuntimeError):
+    """Classified AliExpress API failure (doc 1366 error taxonomy).
+
+    The envelope reports a category next to the code:
+      SYSTEM — platform fault (support); ISP — THEIR service (throttle/
+               timeout: sleep and retry); ISV — OUR bug (params/permission:
+               never retry).
+    `request_id` is what AliExpress support asks for.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "",
+        category: str = "SYSTEM",
+        request_id: str = "",
+        retryable: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.category = category
+        self.request_id = request_id
+        self.retryable = retryable
 
 
 @dataclass(frozen=True)
@@ -135,12 +208,14 @@ class AlibabaClient:
         store: AlibabaTokenStore | None = None,
         transport: httpx.BaseTransport | None = None,
         clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._app_key = app_key
         self._app_secret = app_secret
         self._store = store or AlibabaTokenStore()
         self._transport = transport
         self._clock = clock
+        self._sleep = sleep  # injected: the throttle retry must be testable
 
     # ------------------------------------------------------------------
     # Auth
@@ -183,7 +258,12 @@ class AlibabaClient:
         return token
 
     def refresh(self) -> AlibabaToken:
-        """Refresh the access token (must happen before every expiry)."""
+        """Refresh the access token (must happen before every expiry).
+
+        Doc (authtokenrefresh): the answer carries expires_in /
+        refresh_expires_in again; a missing field keeps the CURRENT
+        value — resetting it to 0 would lock us out of the next refresh.
+        """
         current = self._store.load()
         if current is None:
             raise RuntimeError("no AliExpress token stored — call create_token first")
@@ -196,8 +276,10 @@ class AlibabaClient:
             refresh_token=raw.get("refresh_token", current.refresh_token),
             account_id=current.account_id,
             seller_id=current.seller_id,
-            expires_in_seconds=int(raw.get("expires_in", 0)),
-            refresh_expires_in_seconds=int(raw.get("refresh_expires_in", 0)),
+            expires_in_seconds=_int(raw.get("expires_in"), current.expires_in_seconds),
+            refresh_expires_in_seconds=_int(
+                raw.get("refresh_expires_in"), current.refresh_expires_in_seconds
+            ),
         )
         self._store.save(token)
         return token
@@ -211,6 +293,7 @@ class AlibabaClient:
         keywords: str,
         page_size: int = 20,
         sort: str = "orders,desc",
+        page_index: int = 1,
     ) -> dict:
         """Search AliExpress products (aliexpress.ds.text.search).
 
@@ -221,6 +304,9 @@ class AlibabaClient:
 
         local=pt_BR makes PT keywords search natively (research:
         en_US translated "caneca" into watering cans).
+
+        Doc (text search for ds): the answer carries data.totalCount /
+        data.pageIndex / data.pageSize — `page_index` walks it.
         """
         return self._post(
             method="aliexpress.ds.text.search",
@@ -230,6 +316,7 @@ class AlibabaClient:
                 "countryCode": "BR",
                 "currency": "BRL",
                 "pageSize": str(page_size),
+                "pageIndex": str(page_index),
                 "sortBy": sort,
             },
         )
@@ -253,6 +340,83 @@ class AlibabaClient:
                 "target_currency": "BRL",
                 "target_language": "pt_BR",
             },
+        )
+
+    # ------------------------------------------------------------------
+    # Doc order flow: freight → address → order → status → tracking
+    # ------------------------------------------------------------------
+
+    def freight_query(
+        self,
+        product_id: str,
+        quantity: int = 1,
+        *,
+        ship_to_country: str = "BR",
+        sku_id: str = "",
+        province: str = "",
+        language: str = "pt_BR",
+        locale: str = "pt_BR",
+        currency: str = "BRL",
+    ) -> dict:
+        """Delivery options BEFORE placing the order (ds.freight.query).
+
+        The doc flow: query freight first — the answer's
+        `delivery_options[].code` is the `logistics_service_name` that
+        ds.order.create expects (without it AE answers
+        DELIVERY_METHOD_NOT_EXIST). Also tells price/ETA/stock so a
+        non-deliverable address fails HERE, not after the money moves.
+
+        queryDeliveryReq is a JSON object; province XOR provinceCode.
+        """
+        request = {
+            "quantity": str(quantity),
+            "shipToCountry": ship_to_country,
+            "productId": str(product_id),
+            "selectedSkuId": str(sku_id),
+            "language": language,
+            "locale": locale,
+            "currency": currency,
+        }
+        if province:
+            request["province"] = province
+        return self._post(
+            method="aliexpress.ds.freight.query",
+            api_params={"queryDeliveryReq": json.dumps(request)},
+        )
+
+    def get_address_tree(
+        self, country_code: str = "BR", language: str = "pt_BR"
+    ) -> dict:
+        """Valid province/city names for a country (ds.address.get).
+
+        The FAQ (place-order-error) points here when AE answers
+        B_DROPSHIPPER_DELIVERY_ADDRESS_VALIDATE_FAIL: the province/city
+        must be the EXACT names AE knows for that country.
+        """
+        return self._post(
+            method="aliexpress.ds.address.get",
+            api_params={"countryCode": country_code, "language": language},
+        )
+
+    def get_order(self, ae_order_id: str) -> dict:
+        """Poll a DS order's status (trade.ds.order.get).
+
+        Doc: the answer carries order_status, logistics_status,
+        logistics_info_list[].logistics_no (tracking) and the amounts —
+        the source of truth ~10s after ds.order.create.
+        """
+        return self._post(
+            method="aliexpress.trade.ds.order.get",
+            api_params={
+                "single_order_query": json.dumps({"order_id": str(ae_order_id)})
+            },
+        )
+
+    def get_order_tracking(self, ae_order_id: str, language: str = "pt_BR") -> dict:
+        """Tracking events of a DS order (ds.order.tracking.get)."""
+        return self._post(
+            method="aliexpress.ds.order.tracking.get",
+            api_params={"ae_order_id": str(ae_order_id), "language": language},
         )
 
 
@@ -310,14 +474,24 @@ class AlibabaClient:
             }],
         }
 
-    def place_order(self, order_params: dict, currency: str = "") -> dict:
+    def place_order(
+        self,
+        order_params: dict,
+        currency: str = "",
+        try_to_pay: bool = False,
+        birthday: str = "",
+    ) -> dict:
         """Place a dropship order — ships directly to the end customer.
 
         Two form parameters travel together:
         - param_place_order_request4_open_api_d_t_o — the order DTO
           (out_order_id, logistics_address, product_items)
-        - ds_extend_request — DS extras; `payment.pay_currency` goes
-          HERE (doc: ds_extend_request.payment), never in the DTO.
+        - ds_extend_request — DS extras; `payment.pay_currency` /
+          `payment.try_to_pay` and `trade_extra_param.birthday` go
+          HERE (doc: ds_extend_request children), never in the DTO.
+
+        Doc (ds.order.create): try_to_pay is a STRING in the payload;
+        birthday (ddMMyyyy) is MANDATORY when the destination is BR.
 
         out_order_id is the idempotency key: retries of the same order
         MUST reuse it or AE will double-charge.
@@ -325,16 +499,21 @@ class AlibabaClient:
         # ensure_ascii=True: escaped accentuation survives composed JSON
         # (the DTO goes inside a form param — non-ASCII breaks the
         # server-side JSON decode → "missing parameter" lies)
-        import json
-
         api_params = {
             "param_place_order_request4_open_api_d_t_o":
                 json.dumps(order_params),  # ASCII only = safe
         }
+        extend: dict = {}
         if currency:
-            api_params["ds_extend_request"] = json.dumps(
-                {"payment": {"pay_currency": currency}}
-            )
+            extend["payment"] = {
+                "pay_currency": currency,
+                # doc example always sends it, as a STRING
+                "try_to_pay": "true" if try_to_pay else "false",
+            }
+        if birthday:
+            extend.setdefault("trade_extra_param", {})["birthday"] = birthday
+        if extend:
+            api_params["ds_extend_request"] = json.dumps(extend)
         return self._post(
             method="aliexpress.ds.order.create",
             api_params=api_params,
@@ -361,10 +540,27 @@ class AlibabaClient:
         return digest.hexdigest().upper()
 
     def _post(self, method: str, api_params: dict) -> dict:
-        """Build a signed GOP REST request; return the parsed response.
+        """Signed GOP request with the doc's throttle policy.
 
-        The system params ride the QUERY STRING; the API params go in
-        the POST body — but BOTH are covered by the signature.
+        Doc (api QPS 1687 / ds.product.get FAQ): the connection allows
+        ~500 QPS and 1-2% of calls come back throttled — "sleep for 1-2
+        seconds and request again". Only throttle/service-unavailable
+        failures retry (ISV = our bug, retrying repeats the bug).
+        """
+        last: AliExpressApiError | None = None
+        for attempt in range(3):  # 1 shot + 2 retries
+            try:
+                return self._post_once(method, api_params)
+            except AliExpressApiError as exc:
+                if not exc.retryable or attempt == 2:
+                    raise
+                last = exc
+                self._sleep(1.0 + 0.5 * attempt)  # doc: 1-2 seconds
+        raise last  # pragma: no cover — loop always returns or raises
+
+    def _post_once(self, method: str, api_params: dict) -> dict:
+        """One signed attempt: system params in the QUERY STRING, API
+        params in the POST body — BOTH covered by the signature.
         """
         from urllib.parse import urlencode
 
@@ -392,38 +588,75 @@ class AlibabaClient:
         ) as client:
             response = client.post(url, data=api_params)
 
+        try:
+            raw = response.json()
+        except ValueError:
+            raw = None
+        request_id = raw.get("request_id", "") if isinstance(raw, dict) else ""
+
         if response.status_code >= 400:
-            raise RuntimeError(
-                f"AliExpress HTTP {response.status_code}: {response.text[:300]}"
+            # 429/5xx: transient. Everything else (401/403/404...) won't
+            # fix itself — raise it as ISV-adjacent, never retry.
+            transient = response.status_code in (429, 500, 502, 503, 504)
+            raise AliExpressApiError(
+                f"AliExpress HTTP {response.status_code}: {response.text[:300]}",
+                code=str(response.status_code),
+                category="ISP" if transient else "ISV",
+                request_id=str(request_id),
+                retryable=transient,
             )
 
-        raw = response.json()
-
-        # Error envelope: {"code": "...", "type": "ISP", "message": "..."}
-        # (GOP errors ride HTTP 200 — same honesty as the old protocol)
-        if raw.get("code") not in (None, "", "0") and "error_response" in raw:
-            err = raw["error_response"]
-            raise RuntimeError(
-                f"AliExpress API error: {err.get('msg', 'unknown')} "
-                f"(code {err.get('code', '?')})"
+        if not isinstance(raw, dict):
+            raise AliExpressApiError(
+                "AliExpress answered a non-JSON body",
+                category="SYSTEM",
+                retryable=False,
             )
-        if raw.get("code") and raw.get("type") == "ISP" and "access_token" not in raw:
-            # A business error the endpoint reports in the body
-            raise RuntimeError(
-                f"AliExpress API error {raw.get('code')}: "
-                f"{raw.get('message', 'unknown')}"
+
+        # Error envelope (GOP rides HTTP 200 — same honesty as the old
+        # protocol): {code, type: SYSTEM|ISV|ISP, message, request_id},
+        # or the legacy {"error_response": {...}} wrapper.
+        error = None
+        if isinstance(raw.get("error_response"), dict):
+            error = raw["error_response"]
+        elif raw.get("code") not in (None, "", "0") and (
+            "type" in raw or "message" in raw
+        ) and not any(key in raw for key in ("result", "data")):
+            error = raw
+        if error is not None:
+            code = str(error.get("code", ""))
+            message = str(error.get("message") or error.get("msg") or "unknown")
+            category = _category(code, str(error.get("type", "")))
+            raise AliExpressApiError(
+                f"AliExpress API error {code}: {message}",
+                code=code,
+                category=category,
+                request_id=str(request_id),
+                retryable=_is_throttle(code, message),
             )
         return raw
 
     def _ensure_valid_token(self) -> str:
-        """Return a valid access token; auto-refresh when near expiry."""
+        """Return a valid access token; auto-refresh when near expiry.
+
+        Doc (refresh-token 1593 / authorize 1590): refresh BEFORE the
+        access token dies — 30 minutes of margin for real 24h tokens
+        (test tokens live 10s, they keep the 2s margin). While
+        refresh_expires_in == 0 the refresh token is dead: only a new
+        authorization helps, so fail loudly instead of looping.
+        """
         token = self._store.load()
         if token is None:
             raise RuntimeError("no AliExpress token — call create_token first")
 
         elapsed = self._clock() - token.obtained_at
-        margin = 2  # refresh 2s before expiry (test tokens last 10s)
+        margin = 1800 if token.expires_in_seconds > 3600 else 2
         if token.expires_in_seconds > 0 and elapsed >= token.expires_in_seconds - margin:
+            if token.refresh_expires_in_seconds <= 0:
+                raise PermissionError(
+                    "AliExpress refresh token expired (refresh_expires_in=0) "
+                    "— run 'mape auth-alibaba' to authorize again"
+                )
             self.refresh()
             token = self._store.load()
         return token.access_token if token else ""

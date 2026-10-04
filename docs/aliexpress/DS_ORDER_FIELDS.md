@@ -48,16 +48,22 @@ Os extras do dropship viajam num SEGUNDO parâmetro de formulário:
 // parâmetro separado: ds_extend_request
 {
   "payment": {
-    "pay_currency": "BRL",
-    "try_to_pay": false                  // ⚠ true SÓ se a conta for DS-autorizada
+    "pay_currency": "USD",               // FAQ 1640: "please leave
+                                          // pay_currency as USD"
+    "try_to_pay": "false"                 // STRING; true SÓ com conta DS
   },
-  "trade_extra_param": {"business_model": "wholesale"}
+  "trade_extra_param": {
+    "birthday": "01022026"                // ddMMyyyy — OBRIGATÓRIO p/ BR
+                                           // (doc ds.order.create)
+  }
 }
 ```
 
 > Corrigido na auditoria 2026-10-03: `payment` estava DENTRO do DTO
 > (a doc lista `payment` como filho de `ds_extend_request`, nunca de
 > `param_place_order_request4_open_api_d_t_o`).
+> Corrigido na mecânica 2026-10-04: `pay_currency` passou a USD (FAQ
+> 1640) e `birthday` entrou — CLI: `mape dropship --birthday 01022026`.
 
 ## 3. O que a VALIDAÇÃO BR lê (o bloqueio atual)
 ```

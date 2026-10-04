@@ -178,11 +178,11 @@ export const api = {
 
   // ─── Stock ─────────────────────────────────────────────────────
 
-  stockView: () => http.get<StockView>('/v1/stock'),
+  stockView: () => http.get<StockView>('/v1/pdv/stock'),
 
   setStock: (sku: string, units: number) =>
     http.post<{ sku: string; units: number }>(
-      `/v1/stock/${encodeURIComponent(sku)}`,
+      `/v1/pdv/stock/${encodeURIComponent(sku)}`,
       { units },
     ),
 

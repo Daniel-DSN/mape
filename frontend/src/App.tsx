@@ -1,7 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AuthGuard } from './components/AuthGuard'
+import { AppShell } from './components/AppShell'
 import { CatalogPage } from './pages/CatalogPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { ReportsPage } from './pages/ReportsPage'
+import { StockPage } from './pages/StockPage'
 import { createQueryClient } from './lib/queryConfig'
 
 const queryClient = createQueryClient()
@@ -10,11 +16,19 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
-        <main className="min-h-screen">
+        <BrowserRouter>
           <AuthGuard>
-            <CatalogPage />
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<CatalogPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/stock" element={<StockPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
           </AuthGuard>
-        </main>
+        </BrowserRouter>
       </ErrorBoundary>
     </QueryClientProvider>
   )

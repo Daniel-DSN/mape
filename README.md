@@ -76,7 +76,7 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 958 testes
+pytest            # 959 testes
 ```
 
 ### API do painel (o que o front consome)
@@ -113,6 +113,7 @@ Rotas do SPA (shell com menu lateral, `react-router`):
 | `/` | catálogo: busca na AliExpress (o mesmo produto em cada loja) + suas oportunidades |
 | `/products/:sku` | detalhe: fornecedores, simulador de cash flow, como anunciar |
 | `/orders` | pedidos + processamento de devolução |
+| `/pdv` | caixa: carrinho, pagamento, cupom e gaveta (sangria/reforço) |
 | `/stock` | níveis de estoque + alertas de ruptura |
 | `/reports` | DRE, balancete e painel de controle |
 

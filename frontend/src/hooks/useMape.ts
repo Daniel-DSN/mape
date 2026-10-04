@@ -278,6 +278,17 @@ export function usePdvSangria() {
   })
 }
 
+export function usePdvReforco() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cents, note }: { cents: number; note?: string }) =>
+      api.pdvReforco(cents, note),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pdv', 'session'] })
+    },
+  })
+}
+
 export function usePdvCloseSession() {
   const qc = useQueryClient()
   return useMutation({

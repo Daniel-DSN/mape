@@ -19,13 +19,17 @@ export class ApiError extends Error {
   readonly status: number
   readonly detail: string
   readonly field?: string
+  /** Raw `detail` when the backend sends a structured object
+   *  (e.g. PDV 409: message + violations + suggestions). */
+  readonly payload?: unknown
 
-  constructor(status: number, detail: string, field?: string) {
+  constructor(status: number, detail: string, field?: string, payload?: unknown) {
     super(detail)
     this.name = 'ApiError'
     this.status = status
     this.detail = detail
     this.field = field
+    this.payload = payload
   }
 
   get isAuth() { return this.status === 401 }
@@ -71,10 +75,19 @@ async function request<T>(
 
     // Error handling
     if (!response.ok) {
-      const detail =
+      const rawDetail =
         typeof body === 'object' && body !== null && 'detail' in body
-          ? String((body as Record<string, unknown>).detail)
-          : response.statusText
+          ? (body as Record<string, unknown>).detail
+          : undefined
+      const detail =
+        typeof rawDetail === 'string'
+          ? rawDetail
+          : rawDetail && typeof rawDetail === 'object'
+            ? String(
+                (rawDetail as { message?: unknown }).message ??
+                  JSON.stringify(rawDetail),
+              )
+            : response.statusText
 
       // Extract field from 422 validation errors
       let field: string | undefined
@@ -87,7 +100,7 @@ async function request<T>(
         field = String((body[0] as Record<string, unknown>).path)
       }
 
-      throw new ApiError(response.status, detail, field)
+      throw new ApiError(response.status, detail, field, rawDetail)
     }
 
     return body as T

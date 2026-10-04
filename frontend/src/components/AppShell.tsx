@@ -6,6 +6,7 @@ import { useAuth, useHealth, useLogout } from '../hooks/useMape'
 const NAV = [
   { to: '/', label: 'Catalog', end: true },
   { to: '/orders', label: 'Orders' },
+  { to: '/pdv', label: 'Counter' },
   { to: '/stock', label: 'Stock' },
   { to: '/reports', label: 'Reports' },
 ]

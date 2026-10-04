@@ -24,6 +24,28 @@ from .routers import auth, catalog, orders_reports, pdv, users, webhook
 from .state import AppState
 
 
+def resolve_google_client_id(google_client_id: str = "") -> str:
+    """Where the Google OAuth client id comes from — one place, 3 layers.
+
+    1. the explicit argument (tests and embedders pass it directly)
+    2. the process environment (systemd / shell export)
+    3. the project ``.env`` — ``runtime.env.load_env()`` only RETURNS a
+       dict, it never exports into ``os.environ``, so reading only the
+       environment silently misses the file everyone actually edits.
+
+    Empty string means "not configured" → the app falls back to DEV
+    MODE (DevVerifier), which is exactly the old behaviour.
+    """
+    if google_client_id:
+        return google_client_id
+    value = os.environ.get("MAPE_GOOGLE_CLIENT_ID", "")
+    if value:
+        return value
+    from ..runtime.env import load_env  # local: runtime imports this app
+
+    return load_env().get("MAPE_GOOGLE_CLIENT_ID", "")
+
+
 def create_app(
     data_dir: Path | str = "data",
     google_client_id: str = "",
@@ -35,9 +57,7 @@ def create_app(
 
     rate_limit_general/auth=None → defaults (120/10 per minute)."""
 
-    """Build the complete API. One call, everything wired."""
-    if not google_client_id:
-        google_client_id = os.environ.get("MAPE_GOOGLE_CLIENT_ID", "")
+    google_client_id = resolve_google_client_id(google_client_id)
     verifier = (
         GoogleTokenVerifier(google_client_id)
         if google_client_id

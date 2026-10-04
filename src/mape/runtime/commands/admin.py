@@ -271,14 +271,15 @@ def cmd_panel(args) -> int:
     OAuth 2.0 Client ID — free). Without it the /health endpoint
     reports google_auth_configured: false and logins return 503.
     """
-    import os
-
     import uvicorn
 
-    from ...api import create_app
+    from ...api import create_app, resolve_google_client_id
 
     project = project_root()
-    client_id = os.environ.get("MAPE_GOOGLE_CLIENT_ID", "")
+    # Same 3-layer resolution create_app() uses (arg > env > .env),
+    # otherwise the banner says "NOT configured" while the app says the
+    # opposite — both read exactly one layer today.
+    client_id = resolve_google_client_id()
     cookie_secure = bool(args.cookie_secure)
 
     app = create_app(

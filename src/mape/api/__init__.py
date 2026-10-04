@@ -12,6 +12,7 @@ Local: `python -m mape panel` → http://127.0.0.1:8000
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -35,6 +36,8 @@ def create_app(
     rate_limit_general/auth=None → defaults (120/10 per minute)."""
 
     """Build the complete API. One call, everything wired."""
+    if not google_client_id:
+        google_client_id = os.environ.get("MAPE_GOOGLE_CLIENT_ID", "")
     verifier = (
         GoogleTokenVerifier(google_client_id)
         if google_client_id

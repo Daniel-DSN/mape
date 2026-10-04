@@ -142,6 +142,13 @@ class TestCheapestSearch:
         )
         assert response.status_code == 403
 
+    def test_keyword_longer_than_128_is_422(self, admin_client):
+        # the panel slices to 128 — this pins the backend contract it relies on
+        response = admin_client.post(
+            "/v1/catalog/search", json={"keyword": "x" * 129}
+        )
+        assert response.status_code == 422
+
     def test_session_is_required(self, client):
         response = client.post(
             "/v1/catalog/search", json={"keyword": "garrafa termica"}

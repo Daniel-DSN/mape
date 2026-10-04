@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell'
 import { CatalogPage } from './pages/CatalogPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrdersPage } from './pages/OrdersPage'
+import { ProductDetailPage } from './pages/ProductDetailPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { StockPage } from './pages/StockPage'
 import { createQueryClient } from './lib/queryConfig'
@@ -22,6 +23,7 @@ export default function App() {
               <Route element={<AppShell />}>
                 <Route path="/" element={<CatalogPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/products/:sku" element={<ProductDetailPage />} />
                 <Route path="/stock" element={<StockPage />} />
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="*" element={<NotFoundPage />} />

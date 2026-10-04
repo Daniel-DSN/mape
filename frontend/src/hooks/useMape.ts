@@ -16,6 +16,7 @@ import { api } from '../api/endpoints'
 import type {
   ArbitrageOpportunity,
   BenchmarkResult,
+  CashFlowResult,
   ControlPanel,
   DRE,
   HealthStatus,
@@ -153,10 +154,12 @@ export function useOpportunities() {
 // ═══════════════════════════════════════════════════════════════
 
 export function useCheapestSuppliers(keyword: string) {
+  // the backend caps the keyword at 128 chars (product titles can be longer)
+  const term = keyword.slice(0, 128)
   return useQuery<ProductCluster[]>({
-    queryKey: ['cheapest', keyword],
-    queryFn: () => api.cheapestSuppliers(keyword),
-    enabled: !!keyword && keyword.length >= 2,
+    queryKey: ['cheapest', term],
+    queryFn: () => api.cheapestSuppliers(term),
+    enabled: term.length >= 2,
     staleTime: 60_000, // prices change fast
   })
 }
@@ -380,6 +383,21 @@ export function useCashFlow() {
       supplierCostCents: number
       channel?: string
     }) => api.cashFlow(salePriceCents, supplierCostCents, channel),
+  })
+}
+
+/** Live cash flow: local math on the backend, so every keystroke is fine. */
+export function useCashFlowResult(
+  salePriceCents: number,
+  supplierCostCents: number,
+  channel: string,
+) {
+  return useQuery<CashFlowResult>({
+    queryKey: ['cashflow', salePriceCents, supplierCostCents, channel],
+    queryFn: () => api.cashFlow(salePriceCents, supplierCostCents, channel),
+    enabled: salePriceCents > 0 && supplierCostCents >= 0,
+    staleTime: 30_000,
+    retry: 0,
   })
 }
 

@@ -1,5 +1,6 @@
 /** ProductCard — the product's full visual: cost, price, margin, health, countries. */
 
+import { Link } from 'react-router-dom'
 import type { Opportunity } from '../api/types'
 import { brl } from '../lib/format'
 import { HealthBadge } from './HealthBadge'
@@ -78,14 +79,20 @@ export function ProductCard({ opportunity }: ProductCardProps) {
         )}
       </div>
 
-      {/* Actions */}
+      {/* Actions — both land on the product page, different sections */}
       <div className="mt-3 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100">
-        <button className="flex-1 rounded-md bg-zinc-700/50 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-600/50">
+        <Link
+          to={`/products/${encodeURIComponent(opportunity.sku)}?q=${encodeURIComponent(opportunity.trend)}&panel=suppliers`}
+          className="flex-1 rounded-md bg-zinc-700/50 px-3 py-1.5 text-center text-xs font-medium text-zinc-200 hover:bg-zinc-600/50"
+        >
           Suppliers
-        </button>
-        <button className="flex-1 rounded-md bg-emerald-600/20 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-600/30">
+        </Link>
+        <Link
+          to={`/products/${encodeURIComponent(opportunity.sku)}?panel=howto`}
+          className="flex-1 rounded-md bg-emerald-600/20 px-3 py-1.5 text-center text-xs font-medium text-emerald-400 hover:bg-emerald-600/30"
+        >
           List It
-        </button>
+        </Link>
       </div>
     </div>
   )

@@ -47,8 +47,9 @@ export interface Opportunity {
   margin_health: string
   score: string
   stock: number | null
-  orders_count: number | null
-  popularity_factor: string
+  /** not sent by GET /v1/opportunities — cards must not assume it */
+  orders_count?: number | null
+  popularity_factor?: string
 }
 
 // ─── Trends ─────────────────────────────────────────────────────

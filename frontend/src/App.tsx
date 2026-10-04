@@ -10,6 +10,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage'
 import { PdvPage } from './pages/PdvPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { StockPage } from './pages/StockPage'
+import { TrendsPage } from './pages/TrendsPage'
 import { createQueryClient } from './lib/queryConfig'
 
 const queryClient = createQueryClient()
@@ -23,6 +24,7 @@ export default function App() {
             <Routes>
               <Route element={<AppShell />}>
                 <Route path="/" element={<CatalogPage />} />
+                <Route path="/trends" element={<TrendsPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/products/:sku" element={<ProductDetailPage />} />
                 <Route path="/pdv" element={<PdvPage />} />

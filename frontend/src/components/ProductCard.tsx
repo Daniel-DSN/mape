@@ -11,7 +11,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ opportunity }: ProductCardProps) {
-  const health = opportunity.orders_count !== null
+  const health =
+    opportunity.orders_count != null && opportunity.popularity_factor != null
     ? {
         status: 'alive' as const,
         health_score: Number(opportunity.popularity_factor) || 0,

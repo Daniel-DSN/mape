@@ -1,8 +1,10 @@
-/** Catalog page — search box + grid of product cards. */
+/** Catalog page — search box → cheapest suppliers + local opportunity grid. */
 
 import { useState } from 'react'
 import { useOpportunities, useProducts } from '../hooks/useMape'
+import { useDebounced } from '../hooks/useDebounced'
 import { ProductCard } from '../components/ProductCard'
+import { CheapestPanel } from '../components/CheapestPanel'
 import { brl } from '../lib/format'
 import { EmptyPanel, ErrorPanel, LoadingGrid } from '../components/PageStates'
 
@@ -15,6 +17,7 @@ export function CatalogPage() {
   } = useOpportunities()
   const { data: products } = useProducts()
 
+  // local filter: instant, runs over what we already have
   const query = searchQuery.trim().toLowerCase()
   const visible = (opportunities ?? []).filter((o) =>
     !query ||
@@ -22,6 +25,9 @@ export function CatalogPage() {
     o.trend.toLowerCase().includes(query) ||
     o.supplier.toLowerCase().includes(query),
   )
+
+  // AliExpress search: debounced, one real call per keyword
+  const liveKeyword = useDebounced(query, 700)
 
   const loading = loadingOpps
   const error = oppsError?.message
@@ -35,7 +41,7 @@ export function CatalogPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter by SKU, trend or supplier"
+            placeholder="Search AliExpress (≥2 letters) or filter your SKUs"
             className="w-full rounded-xl border border-zinc-800 bg-zinc-900/70 px-4 py-3 pl-10 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition-colors focus:border-zinc-600"
           />
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600">
@@ -43,6 +49,9 @@ export function CatalogPage() {
           </span>
         </div>
       </div>
+
+      {/* Same product, every supplier (real AliExpress search) */}
+      {liveKeyword.length >= 2 && <CheapestPanel keyword={liveKeyword} />}
 
       {/* Stats bar */}
       {opportunities && opportunities.length > 0 && (
@@ -69,13 +78,21 @@ export function CatalogPage() {
       {/* Loading state */}
       {loading && <LoadingGrid />}
 
-      {/* Product cards grid */}
+      {/* Your opportunities (local) */}
       {!loading && visible.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {visible.map((o) => (
-            <ProductCard key={o.sku} opportunity={o} />
-          ))}
-        </div>
+        <>
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+              Your opportunities
+            </h2>
+            <span className="text-xs text-zinc-600">from your catalog</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {visible.map((o) => (
+              <ProductCard key={o.sku} opportunity={o} />
+            ))}
+          </div>
+        </>
       )}
 
       {/* Empty state */}
@@ -88,7 +105,10 @@ export function CatalogPage() {
 
       {/* Filter with no hits */}
       {!loading && opportunities && opportunities.length > 0 && visible.length === 0 && (
-        <EmptyPanel title={`Nothing matches "${searchQuery}".`} />
+        <EmptyPanel
+          title={`No SKU, trend or supplier matches "${searchQuery}".`}
+          hint="The list above filters your catalog only — the AliExpress search is shown above when the keyword has 2+ letters."
+        />
       )}
     </div>
   )

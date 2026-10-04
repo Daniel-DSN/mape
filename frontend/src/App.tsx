@@ -10,6 +10,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage'
 import { PdvPage } from './pages/PdvPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { StockPage } from './pages/StockPage'
+import { SystemPage } from './pages/SystemPage'
 import { TrendsPage } from './pages/TrendsPage'
 import { createQueryClient } from './lib/queryConfig'
 
@@ -30,6 +31,7 @@ export default function App() {
                 <Route path="/pdv" element={<PdvPage />} />
                 <Route path="/stock" element={<StockPage />} />
                 <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/system" element={<SystemPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

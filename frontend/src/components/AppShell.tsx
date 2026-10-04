@@ -3,13 +3,18 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth, useHealth, useLogout } from '../hooks/useMape'
 
-const NAV = [
-  { to: '/', label: 'Catalog', end: true },
-  { to: '/trends', label: 'Trends' },
-  { to: '/orders', label: 'Orders' },
-  { to: '/pdv', label: 'Counter' },
-  { to: '/stock', label: 'Stock' },
-  { to: '/reports', label: 'Reports' },
+/** Nav mirrors src/mape/security/rbac.py — a page whose data the role
+ *  cannot read is not offered (the server still has the last word). */
+type Role = 'admin' | 'operador' | 'contador'
+
+const NAV: Array<{ to: string; label: string; end?: boolean; roles: Role[] }> = [
+  { to: '/', label: 'Catalog', end: true, roles: ['admin'] },
+  { to: '/trends', label: 'Trends', roles: ['admin'] },
+  { to: '/orders', label: 'Orders', roles: ['admin', 'contador'] },
+  { to: '/pdv', label: 'Counter', roles: ['admin', 'operador'] },
+  { to: '/stock', label: 'Stock', roles: ['admin', 'operador'] },
+  { to: '/reports', label: 'Reports', roles: ['admin', 'contador'] },
+  { to: '/system', label: 'System', roles: ['admin'] },
 ]
 
 export function AppShell() {
@@ -31,7 +36,8 @@ export function AppShell() {
         </div>
 
         <nav className="flex-1 space-y-0.5 p-2">
-          {NAV.map((item) => (
+          {NAV.filter((item) => !user || item.roles.includes(user.role)).map(
+            (item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -46,7 +52,8 @@ export function AppShell() {
             >
               {item.label}
             </NavLink>
-          ))}
+            ),
+          )}
         </nav>
 
         <div className="space-y-2 border-t border-zinc-800 p-3">

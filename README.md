@@ -117,6 +117,7 @@ Rotas do SPA (shell com menu lateral, `react-router`):
 | `/pdv` | caixa: carrinho, pagamento, cupom e gaveta (sangria/reforço) |
 | `/stock` | níveis de estoque + alertas de ruptura |
 | `/reports` | DRE, balancete e painel de controle |
+| `/system` | ciclo de recheck, trilha de auditoria e cache do painel |
 
 ## Dados
 

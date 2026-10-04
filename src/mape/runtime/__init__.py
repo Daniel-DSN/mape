@@ -221,6 +221,30 @@ def main(argv: list[str] | None = None) -> int:
         "--inventory", type=int, default=None, help="New stock"
     )
 
+    listing_edit_parser = sub.add_parser(
+        "listing-edit",
+        help="POP Step 10: edit a product (only the fields you send)",
+    )
+    listing_edit_parser.add_argument(
+        "--product-id", required=True, help="POP product id"
+    )
+    listing_edit_parser.add_argument(
+        "--file", required=True,
+        help="JSON file with the fields to change",
+    )
+
+    listing_delete_parser = sub.add_parser(
+        "listing-delete",
+        help="POP Step 10: delete a product FOREVER (no undo)",
+    )
+    listing_delete_parser.add_argument(
+        "--product-id", required=True, help="POP product id"
+    )
+    listing_delete_parser.add_argument(
+        "--yes", action="store_true",
+        help="Confirm the irreversible deletion",
+    )
+
     report_arch_parser = sub.add_parser(
         "report-archive", help="List and view saved PDV reports"
     )
@@ -265,6 +289,8 @@ def main(argv: list[str] | None = None) -> int:
         "listing-categories": _sourcing.cmd_listing_categories,
         "listing-attributes": _sourcing.cmd_listing_attributes,
         "listing-update": _sourcing.cmd_listing_update,
+        "listing-edit": _sourcing.cmd_listing_edit,
+        "listing-delete": _sourcing.cmd_listing_delete,
         "panel": _admin.cmd_panel,
         "auth-alibaba": _auth.cmd_auth_alibaba,
         "catalog-alibaba": _sourcing.cmd_catalog_alibaba,

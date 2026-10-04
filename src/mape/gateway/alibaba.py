@@ -35,6 +35,7 @@ The AliExpress Dropshipping API endpoints used by Mape:
 - aliexpress.solution.product.post — post a product (POP listing)
 - aliexpress.postproduct.redefining.online/offlineaeproduct — steps 6/9
 - aliexpress.solution.batch.product.price/inventory.update — steps 7/8
+- aliexpress.solution.product.edit / batch.product.delete — step 10
 
 Doc mechanics honored here (guides 1366/1367/1368/1687 + api reference):
 - error envelope carries a CATEGORY (SYSTEM | ISV | ISP) + request_id
@@ -516,6 +517,44 @@ class AlibabaClient:
         return self._batch_update(
             "aliexpress.solution.batch.product.inventory.update", products
         )
+
+    def edit_product(self, payload: dict) -> dict:
+        """Edit a product (docId 754) — POP guide Step 10.
+
+        Doc: fill ONLY the fields you want to change (the rest keeps
+        its current value) and `product_id` is REQUIRED inside the
+        payload; rides one form field: edit_product_request = JSON.
+        Answer: result.product_id.
+        """
+        return self._post(
+            "aliexpress.solution.product.edit",
+            {"edit_product_request": json.dumps(payload, ensure_ascii=False)},
+        )
+
+    def delete_products(self, product_ids) -> dict:
+        """Delete products FOREVER (docId 770) — POP guide Step 10.
+
+        Doc: `product_ids` is a COMMA-separated list (max 100 per
+        call, chunked here) and there is no way to get a deleted
+        product back. Answer: success (string).
+        """
+        ids = (
+            [product_ids] if isinstance(product_ids, str)
+            else [str(pid) for pid in product_ids]
+        )
+        merged: dict = {"success": True}
+        if not ids:
+            return merged
+        for start in range(0, len(ids), 100):
+            raw = self._post(
+                "aliexpress.solution.batch.product.delete",
+                {"product_ids": ",".join(ids[start:start + 100])},
+            )
+            success = raw.get("success")
+            merged["success"] = merged["success"] and (
+                success is True or str(success).lower() == "true"
+            )
+        return merged
 
     def _batch_update(self, method: str, products: list[dict]) -> dict:
         """One batch call per 20 products (doc limit), merged answer."""

@@ -63,6 +63,8 @@ Comandos principais (`python -m mape <comando>`):
 | `listing-categories` | PASSO 1 do guia POP: categorias em que você pode anunciar |
 | `listing-attributes` | PASSO 2: atributos obrigatórios da categoria |
 | `listing-update` | PASSOS 7/8: empurra preço/estoque do anúncio |
+| `listing-edit` | PASSO 10: edita campos do anúncio (JSON parcial) |
+| `listing-delete` | PASSO 10: apaga o anúncio (irreversível, `--yes`) |
 | `schedule` | recheck periódico dos produtos ativos |
 | `report` | imprime os livros: DRE e balancete |
 | `control` | painel do negócio de uma olhada |
@@ -71,7 +73,7 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 901 testes
+pytest            # 912 testes
 ```
 
 ## Frontend

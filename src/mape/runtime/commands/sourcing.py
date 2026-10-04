@@ -1090,6 +1090,77 @@ def cmd_listing_update(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_listing_edit(args) -> int:
+    """POP guide Step 10: edit a product (docId 754).
+
+    The file holds ONLY the fields to change (subject, description,
+    multi_language lists, ...); product_id rides along because the doc
+    marks it required. Everything you leave out keeps its value.
+    """
+    import json as json_mod
+
+    product_id = (getattr(args, "product_id", "") or "").strip()
+    file_path = getattr(args, "file", "") or ""
+    if not product_id or not file_path:
+        print("Usage: python -m mape listing-edit --product-id 1000005237852 "
+              "--file changes.json")
+        return 1
+
+    path = project_root() / file_path
+    if not path.exists():
+        print(f"  ✗ file not found: {path}")
+        return 1
+    try:
+        payload = json_mod.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        print(f"  ✗ invalid json: {exc}")
+        return 1
+    if not isinstance(payload, dict) or not payload:
+        print("  ✗ the file must hold a non-empty JSON object")
+        return 1
+    payload["product_id"] = product_id
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+    try:
+        answer = client.edit_product(payload)
+    except Exception as exc:
+        print(f"  ✗ solution.product.edit failed: {str(exc)[:120]}")
+        return 1
+    edited = (answer.get("result") or {}).get("product_id", product_id)
+    print(f"  ✓ edited product_id {edited}")
+    return 0
+
+
+def cmd_listing_delete(args) -> int:
+    """POP guide Step 10: delete products (docId 770).
+
+    Doc: deleted products CANNOT be recovered — the command refuses
+    to run without --yes.
+    """
+    product_id = (getattr(args, "product_id", "") or "").strip()
+    if not product_id:
+        print("Usage: python -m mape listing-delete --product-id ID --yes")
+        return 1
+    if not getattr(args, "yes", False):
+        print(f"  ✗ deleting product {product_id} is IRREVERSIBLE "
+              "(doc: no way to retrieve it) — repeat with --yes")
+        return 1
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+    try:
+        answer = client.delete_products([product_id])
+    except Exception as exc:
+        print(f"  ✗ batch.product.delete failed: {str(exc)[:120]}")
+        return 1
+    success = answer.get("success")
+    print(f"  deleted {product_id}: success={success}")
+    return 0 if success is True or str(success).lower() == "true" else 1
+
+
 def cmd_dropship_status(args) -> int:
     """Poll the DS order truth (doc flow: ~10s after ds.order.create).
 

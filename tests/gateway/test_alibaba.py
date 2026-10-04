@@ -1172,3 +1172,65 @@ class TestPopListingApis:
         assert calls == []
         assert answer["update_success"] is True
         assert answer["update_successful_list"] == []
+
+    def test_edit_product_sends_partial_json_request(self):
+        import json
+
+        capture = {}
+        client = self._client({
+            "code": "0", "result": {"product_id": "1000005237852"},
+        }, capture)
+        answer = client.edit_product({
+            "product_id": "1000005237852",
+            "multi_language_subject_list": [
+                {"language": "en", "subject": "Thermal Bottle 750ml"},
+            ],
+        })
+
+        assert "aliexpress.solution.product.edit" in capture["url"]
+        sent = json.loads(capture["body"]["edit_product_request"])
+        assert sent["product_id"] == "1000005237852"
+        assert sent["multi_language_subject_list"][0]["subject"] == \
+            "Thermal Bottle 750ml"
+        assert "sku_info_list" not in sent   # only the fields we changed
+        assert answer["result"]["product_id"] == "1000005237852"
+
+    def test_delete_products_sends_comma_separated_ids(self):
+        capture = {}
+        client = self._client({"code": "0", "success": "true"}, capture)
+        answer = client.delete_products(["4000403362451", "4000403362452"])
+
+        assert "aliexpress.solution.batch.product.delete" in capture["url"]
+        assert capture["body"]["product_ids"] == "4000403362451,4000403362452"
+        assert answer["success"] is True
+
+    def test_delete_products_chunks_at_hundred(self):
+        """Doc: max 100 product_ids per call."""
+        from urllib.parse import parse_qs
+
+        bodies = []
+
+        def handler(request):
+            bodies.append({
+                k: v[0] for k, v in parse_qs(request.content.decode()).items()
+            })
+            return httpx.Response(200, json={"code": "0", "success": "true"})
+
+        client = _authed(handler)
+        answer = client.delete_products([str(i) for i in range(101)])
+
+        assert len(bodies) == 2
+        assert len(bodies[0]["product_ids"].split(",")) == 100
+        assert len(bodies[1]["product_ids"].split(",")) == 1
+        assert answer["success"] is True
+
+    def test_delete_products_empty_makes_no_call(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json={"code": "0", "success": "true"})
+
+        client = _authed(handler)
+        assert client.delete_products([]) == {"success": True}
+        assert calls == []

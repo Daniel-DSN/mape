@@ -245,6 +245,50 @@ def main(argv: list[str] | None = None) -> int:
         help="Confirm the irreversible deletion",
     )
 
+    listing_status_parser = sub.add_parser(
+        "listing-status",
+        help="Read the listing truth (info.get / list.get)",
+    )
+    listing_status_parser.add_argument(
+        "--product-id", default="", help="One product (default: list them)"
+    )
+    listing_status_parser.add_argument(
+        "--status", default="onSelling",
+        choices=["onSelling", "offline", "auditing", "editingRequired"],
+        help="List mode status (required by the doc)",
+    )
+    listing_status_parser.add_argument(
+        "--page", type=int, default=1, help="List page (default 1)"
+    )
+    listing_status_parser.add_argument(
+        "--limit", type=int, default=20, help="Page size < 100 (default 20)"
+    )
+
+    listing_groups_parser = sub.add_parser(
+        "listing-groups",
+        help="List product groups, or bind a product (--set)",
+    )
+    listing_groups_parser.add_argument(
+        "--product-id", default="", help="Product to bind (needs --set)"
+    )
+    listing_groups_parser.add_argument(
+        "--set", default="", help="Group ids, comma separated (max 3)"
+    )
+
+    listing_quals_parser = sub.add_parser(
+        "listing-qualifications",
+        help="Qualifications required by a category (docId 1017)",
+    )
+    listing_quals_parser.add_argument(
+        "--category-id", type=int, default=0, help="Leaf category id"
+    )
+    listing_quals_parser.add_argument(
+        "--product-id", default="", help="Product id (fuller answer)"
+    )
+    listing_quals_parser.add_argument(
+        "--local", default="", help="Locale tag, e.g. en_US"
+    )
+
     report_arch_parser = sub.add_parser(
         "report-archive", help="List and view saved PDV reports"
     )
@@ -291,6 +335,9 @@ def main(argv: list[str] | None = None) -> int:
         "listing-update": _sourcing.cmd_listing_update,
         "listing-edit": _sourcing.cmd_listing_edit,
         "listing-delete": _sourcing.cmd_listing_delete,
+        "listing-status": _sourcing.cmd_listing_status,
+        "listing-groups": _sourcing.cmd_listing_groups,
+        "listing-qualifications": _sourcing.cmd_listing_qualifications,
         "panel": _admin.cmd_panel,
         "auth-alibaba": _auth.cmd_auth_alibaba,
         "catalog-alibaba": _sourcing.cmd_catalog_alibaba,

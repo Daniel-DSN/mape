@@ -1234,3 +1234,157 @@ class TestPopListingApis:
         client = _authed(handler)
         assert client.delete_products([]) == {"success": True}
         assert calls == []
+
+
+class TestPopListingReadApis:
+    """Read side + groups: info.get / list.get / groups / qualifications."""
+
+    @staticmethod
+    def _client(response: dict, capture: dict | None = None) -> AlibabaClient:
+        from urllib.parse import parse_qs
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if capture is not None:
+                capture["url"] = str(request.url)
+                capture["body"] = {
+                    k: v[0] for k, v in parse_qs(request.content.decode()).items()
+                }
+            return httpx.Response(200, json=response)
+
+        store = AlibabaTokenStore()
+        store.save(AlibabaToken(
+            access_token="tok", refresh_token="ref", expires_in_seconds=3600,
+        ))
+        return AlibabaClient(
+            app_key=APP_KEY, app_secret=APP_SECRET, store=store,
+            transport=httpx.MockTransport(handler),
+        )
+
+    def test_get_product_info_returns_result(self):
+        capture = {}
+        client = self._client({
+            "code": "0",
+            "result": {"product_id": "1000005237852",
+                       "product_status_type": "onSelling",
+                       "subject": "Thermal Bottle 750ml"},
+        }, capture)
+        info = client.get_product_info("1000005237852")
+
+        assert "aliexpress.solution.product.info.get" in capture["url"]
+        assert capture["body"]["product_id"] == "1000005237852"
+        assert info["product_status_type"] == "onSelling"
+
+    def test_get_product_info_requires_id(self):
+        client = self._client({})
+        try:
+            client.get_product_info("")
+        except ValueError as exc:
+            assert "product_id" in str(exc)
+        else:
+            raise AssertionError("empty product_id accepted")
+
+    def test_list_products_sends_query_as_json_string(self):
+        import json
+
+        capture = {}
+        client = self._client({"code": "0", "result": {}}, capture)
+        client.list_products(status="offline", page=2, page_size=50,
+                             product_id="1000005237852", subject="Bottle")
+
+        query = json.loads(capture["body"]["aeop_a_e_product_list_query"])
+        assert query["product_status_type"] == "offline"   # doc: required
+        assert query["current_page"] == 2
+        assert query["page_size"] == 50
+        assert query["product_id"] == "1000005237852"
+        assert query["subject"] == "Bottle"
+
+    def test_list_products_rejects_unknown_status(self):
+        client = self._client({})
+        try:
+            client.list_products(status="selling")
+        except ValueError as exc:
+            assert "onSelling" in str(exc)   # lists the 4 allowed values
+        else:
+            raise AssertionError("bad status accepted")
+
+    def test_list_products_rejects_page_size_at_100(self):
+        client = self._client({})
+        try:
+            client.list_products(page_size=100)
+        except ValueError as exc:
+            assert "100" in str(exc)
+        else:
+            raise AssertionError("page_size 100 accepted (doc: < 100)")
+
+    def test_get_product_groups_flattens_dict_answer(self):
+        client = self._client({"code": "0", "result": {"target_list": {
+            "group_id": 1, "group_name": "Bottles",
+            "child_group_list": [{"group_id": 11, "group_name": "750ml"}],
+        }}})
+        groups = client.get_product_groups()
+
+        assert len(groups) == 1
+        assert groups[0]["child_group_list"][0]["group_id"] == 11
+
+    def test_assign_product_groups_joins_with_comma(self):
+        capture = {}
+        client = self._client({
+            "code": "0",
+            "result": {"success": True, "target_list": [1, 2]},
+        }, capture)
+        answer = client.assign_product_groups("1000005237852", [1, 2])
+
+        assert "aliexpress.postproduct.redefining.setgroups" in capture["url"]
+        assert capture["body"]["group_ids"] == "1,2"
+        assert capture["body"]["product_id"] == "1000005237852"
+        assert answer["target_list"] == [1, 2]
+
+    def test_assign_product_groups_caps_at_three(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json={"code": "0"})
+
+        client = _authed(handler)
+        try:
+            client.assign_product_groups("1000005237852", [1, 2, 3, 4])
+        except ValueError as exc:
+            assert "3 groups" in str(exc)
+        else:
+            raise AssertionError("4 groups accepted (doc: max 3)")
+        assert calls == []
+
+    def test_qualifications_require_category_and_pass_property_json(self):
+        import json
+
+        capture = {}
+        client = self._client({
+            "code": "0",
+            "support": True,
+            "qualification_module_list": [
+                {"key": "CE_CERTIFICATE", "required": True, "type": "image"},
+            ],
+        }, capture)
+        answer = client.list_category_qualifications(
+            201007448, product_id="1000005237852",
+            custom_property={"business_type": "pop"},
+        )
+
+        assert "aliexpress.category.qualifications.list" in capture["url"]
+        assert capture["body"]["category_id"] == "201007448"
+        assert capture["body"]["product_id"] == "1000005237852"
+        assert json.loads(capture["body"]["custom_property"]) == {
+            "business_type": "pop"
+        }
+        assert answer["support"] is True
+        assert answer["qualification_module_list"][0]["required"] is True
+
+    def test_qualifications_need_category_id(self):
+        client = self._client({})
+        try:
+            client.list_category_qualifications(0)
+        except ValueError as exc:
+            assert "category_id" in str(exc)
+        else:
+            raise AssertionError("category_id=0 accepted")

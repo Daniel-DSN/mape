@@ -1161,6 +1161,157 @@ def cmd_listing_delete(args) -> int:
     return 0 if success is True or str(success).lower() == "true" else 1
 
 
+def cmd_listing_status(args) -> int:
+    """Read the listing truth (docId 772 info.get / 773 list.get).
+
+    With --product-id: one product (product_status_type, subject,
+    gmt_create, ws_offline_date). Without it: the seller's own list
+    for --status (onSelling | offline | auditing | editingRequired —
+    required by the doc).
+    """
+    statuses = ("onSelling", "offline", "auditing", "editingRequired")
+    product_id = (getattr(args, "product_id", "") or "").strip()
+    status = getattr(args, "status", "") or "onSelling"
+    if status not in statuses:
+        print(f"  ✗ status must be one of {', '.join(statuses)}")
+        return 1
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    if product_id:
+        try:
+            info = client.get_product_info(product_id)
+        except Exception as exc:
+            print(f"  ✗ solution.product.info.get failed: {str(exc)[:120]}")
+            return 1
+        if not info:
+            print(f"  ✗ no result for product {product_id}")
+            return 1
+        print(f"  product {info.get('product_id', product_id)}")
+        for key in ("product_status_type", "subject", "price",
+                    "product_price", "gmt_create", "gmt_modify",
+                    "ws_offline_date", "ws_display"):
+            if info.get(key) not in (None, ""):
+                print(f"    {key} = {info[key]}")
+        return 0
+
+    page = int(getattr(args, "page", 1) or 1)
+    limit = int(getattr(args, "limit", 20) or 20)
+    try:
+        answer = client.list_products(
+            status=status, page=page, page_size=limit
+        )
+    except ValueError as exc:
+        print(f"  ✗ {exc}")
+        return 1
+    except Exception as exc:
+        print(f"  ✗ solution.product.list.get failed: {str(exc)[:120]}")
+        return 1
+    result = answer.get("result") if isinstance(answer.get("result"), dict) else {}
+    rows = result.get("aeop_a_e_product_display_d_t_o_list") or []
+    if isinstance(rows, dict):
+        rows = [rows]
+    print(f"  {len(rows)} product(s) [{status}] page {result.get('current_page', page)}"
+          f"/{result.get('total_page', '?')} of {result.get('product_count', len(rows))}")
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        print(f"    {row.get('product_id', '?'):<18} "
+              f"{row.get('product_min_price', '?'):>8}  {str(row.get('subject', ''))[:60]}")
+    return 0
+
+
+def cmd_listing_groups(args) -> int:
+    """Product groups (productgroups.get) / setgroups (docId 689).
+
+    Default: print the group tree. With --product-id AND --set: bind
+    that product to up to 3 groups (comma separated).
+    """
+    product_id = (getattr(args, "product_id", "") or "").strip()
+    group_ids = (getattr(args, "set", "") or "").strip()
+    if bool(product_id) != bool(group_ids):
+        print("Usage: python -m mape listing-groups | "
+              "listing-groups --product-id ID --set 1,2")
+        return 1
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    if product_id:
+        ids = [g.strip() for g in group_ids.split(",") if g.strip()]
+        try:
+            answer = client.assign_product_groups(product_id, ids)
+        except ValueError as exc:
+            print(f"  ✗ {exc}")
+            return 1
+        except Exception as exc:
+            print(f"  ✗ setgroups failed: {str(exc)[:120]}")
+            return 1
+        bound = answer.get("target_list")
+        print(f"  ✓ product {product_id} bound to {bound if bound else group_ids}")
+        return 0
+
+    try:
+        groups = client.get_product_groups()
+    except Exception as exc:
+        print(f"  ✗ productgroups.get failed: {str(exc)[:120]}")
+        return 1
+    print(f"  {len(groups)} group(s)")
+    for group in groups:
+        print(f"    {group.get('group_id', '?'):<8} {group.get('group_name', '')}")
+        for child in group.get("child_group_list") or []:
+            print(f"      {child.get('group_id', '?'):<6} {child.get('group_name', '')}")
+    return 0
+
+
+def cmd_listing_qualifications(args) -> int:
+    """Qualifications the category demands (docId 1017).
+
+    Key/type of each required document — the same data the doc sends
+    back inside product info as item_qualifications.
+    """
+    category_id = int(getattr(args, "category_id", 0) or 0)
+    if not category_id:
+        print("Usage: python -m mape listing-qualifications "
+              "--category-id 201007448 [--product-id ID]")
+        return 1
+    product_id = (getattr(args, "product_id", "") or "").strip()
+    local = (getattr(args, "local", "") or "").strip()
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+    try:
+        answer = client.list_category_qualifications(
+            category_id, product_id=product_id, local=local
+        )
+    except ValueError as exc:
+        print(f"  ✗ {exc}")
+        return 1
+    except Exception as exc:
+        print(f"  ✗ qualifications list failed: {str(exc)[:120]}")
+        return 1
+    support = answer.get("support")
+    print(f"  category {category_id}: support={support}")
+    modules = answer.get("qualification_module_list") or []
+    if isinstance(modules, dict):
+        modules = [modules]
+    for module in modules:
+        if not isinstance(module, dict):
+            continue
+        flag = "required" if module.get("required") else "optional"
+        print(f"    [{flag}] {module.get('key', '?')} ({module.get('type', '?')})"
+              f" {module.get('label', '')}")
+        if module.get("tips"):
+            print(f"        {module['tips']}")
+    if not modules:
+        print("    (no qualification modules)")
+    return 0
+
+
 def cmd_dropship_status(args) -> int:
     """Poll the DS order truth (doc flow: ~10s after ds.order.create).
 

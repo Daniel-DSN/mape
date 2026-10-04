@@ -556,6 +556,134 @@ class AlibabaClient:
             )
         return merged
 
+    def get_product_info(self, product_id: str) -> dict:
+        """One listing as the seller sees it (docId 772).
+
+        Answer: result.product_status_type = onSelling | offline |
+        auditing | editingRequired, plus subject, gmt_create,
+        ws_offline_date, detail — the truth after post/edit.
+        """
+        if not product_id:
+            raise ValueError("product_id is required")
+        raw = self._post(
+            "aliexpress.solution.product.info.get",
+            {"product_id": str(product_id)},
+        )
+        result = raw.get("result")
+        return result if isinstance(result, dict) else {}
+
+    PRODUCT_STATUSES = ("onSelling", "offline", "auditing", "editingRequired")
+
+    def list_products(
+        self,
+        status: str = "onSelling",
+        page: int = 1,
+        page_size: int = 20,
+        product_id: str = "",
+        subject: str = "",
+    ) -> dict:
+        """Seller's own product list (docId 773).
+
+        `aeop_a_e_product_list_query` rides ONE form field as a JSON
+        string and `product_status_type` is REQUIRED inside it (the 4
+        values above); page_size must stay under 100. Answer:
+        result.aeop_a_e_product_display_d_t_o_list + product_count.
+        """
+        if status not in self.PRODUCT_STATUSES:
+            raise ValueError(
+                f"status must be one of {', '.join(self.PRODUCT_STATUSES)}"
+            )
+        if not 1 <= int(page_size) < 100:
+            raise ValueError("page_size must be between 1 and 99 (doc: < 100)")
+        query: dict = {
+            "product_status_type": status,
+            "current_page": int(page),
+            "page_size": int(page_size),
+        }
+        if product_id:
+            query["product_id"] = str(product_id)
+        if subject:
+            query["subject"] = subject
+        return self._post(
+            "aliexpress.solution.product.list.get",
+            {"aeop_a_e_product_list_query": json.dumps(query)},
+        )
+
+    def get_product_groups(self) -> list[dict]:
+        """Product groups of this store (productgroups.get).
+
+        Answer: result.target_list = groups, each with
+        child_group_list (subgroups: group_id + group_name).
+        """
+        raw = self._post("aliexpress.product.productgroups.get", {})
+        result = raw.get("result")
+        groups = result.get("target_list") if isinstance(result, dict) else None
+        if not groups:
+            groups = raw.get("target_list")
+        if isinstance(groups, dict):
+            groups = [groups]
+        return [g for g in (groups or []) if isinstance(g, dict)]
+
+    def assign_product_groups(self, product_id: str, group_ids) -> dict:
+        """Bind a product to groups (setgroups, docId 689).
+
+        Doc: `group_ids` is a COMMA-separated string and a product
+        belongs to AT MOST 3 groups — enforced here before the call.
+        Answer: result.target_list = groups actually bound.
+        """
+        if not product_id:
+            raise ValueError("product_id is required")
+        ids = (
+            [group_ids] if isinstance(group_ids, str)
+            else [str(g) for g in group_ids]
+        )
+        ids = [g.strip() for g in ids if str(g).strip()]
+        if len(ids) > 3:
+            raise ValueError("doc: a product belongs to at most 3 groups")
+        raw = self._post(
+            "aliexpress.postproduct.redefining.setgroups",
+            {"product_id": str(product_id), "group_ids": ",".join(ids)},
+        )
+        result = raw.get("result")
+        return result if isinstance(result, dict) else {}
+
+    def list_category_qualifications(
+        self,
+        category_id: int,
+        product_id: str = "",
+        custom_property: dict | None = None,
+        local: str = "",
+    ) -> dict:
+        """Qualifications this category demands (docId 1017).
+
+        Doc: category_id is REQUIRED; pass product_id or
+        custom_property to get the full country-aware answer.
+        Answer: support (does the category require any at all) +
+        qualification_module_list (label/type/key/tips/required).
+        """
+        if not category_id:
+            raise ValueError("category_id is required")
+        api_params: dict = {"category_id": str(category_id)}
+        if local:
+            api_params["local"] = local
+        if product_id:
+            api_params["product_id"] = str(product_id)
+        if custom_property:
+            api_params["custom_property"] = json.dumps(
+                custom_property, ensure_ascii=False
+            )
+        raw = self._post(
+            "aliexpress.category.qualifications.list", api_params
+        )
+        answer: dict = {}
+        result = raw.get("result")
+        if isinstance(result, dict):
+            answer.update(result)
+        for key in ("support", "qualification_module_list"):
+            if key in raw:
+                answer[key] = raw[key]
+        return answer
+
     def _batch_update(self, method: str, products: list[dict]) -> dict:
         """One batch call per 20 products (doc limit), merged answer."""
         merged: dict = {

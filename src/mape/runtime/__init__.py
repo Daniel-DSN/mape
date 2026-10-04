@@ -183,6 +183,10 @@ def main(argv: list[str] | None = None) -> int:
         "--online", action="store_true",
         help="POP Step 6: take the published products online",
     )
+    listing_factory_parser.add_argument(
+        "--skip-qualifications", action="store_true",
+        help="Post even if the category demands qualification docs",
+    )
 
     listing_cat_parser = sub.add_parser(
         "listing-categories",

@@ -3,6 +3,8 @@
 from types import SimpleNamespace
 
 from mape.runtime.commands.sourcing import (
+    _confirm_status,
+    _qualification_blockers,
     cmd_listing_delete,
     cmd_listing_edit,
     cmd_listing_groups,
@@ -93,3 +95,67 @@ class TestListingQualificationsGuards:
         args = SimpleNamespace(category_id=0, product_id="", local="")
         assert cmd_listing_qualifications(args) == 1
         assert "Usage" in capsys.readouterr().out
+
+
+class _FakeClient:
+    """Stands in for AlibabaClient — only the read paths under test."""
+
+    def __init__(self, quals=None, info=None, error=None):
+        self.quals = quals if quals is not None else {}
+        self.info = info if info is not None else {}
+        self.error = error
+        self.calls = []
+
+    def list_category_qualifications(self, category_id, product_id="", local=""):
+        self.calls.append(("quals", category_id, local))
+        if self.error is not None:
+            raise self.error
+        return self.quals
+
+    def get_product_info(self, product_id):
+        self.calls.append(("info", product_id))
+        if self.error is not None:
+            raise self.error
+        return self.info
+
+
+class TestQualificationGate:
+    """docId 1017 — block the post when the category demands documents."""
+
+    def test_required_modules_block(self):
+        client = _FakeClient(quals={
+            "support": True,
+            "qualification_module_list": [
+                {"key": "CE_CERTIFICATE", "required": True, "type": "image"},
+                {"key": "COUNTRY_OF_ORIGIN", "required": False, "type": "text"},
+            ],
+        })
+        blockers = _qualification_blockers(client, 201007448)
+
+        assert [m["key"] for m in blockers] == ["CE_CERTIFICATE"]
+
+    def test_no_support_means_free_to_post(self):
+        client = _FakeClient(quals={
+            "support": False,
+            "qualification_module_list": [
+                {"key": "CE_CERTIFICATE", "required": True, "type": "image"},
+            ],
+        })
+        assert _qualification_blockers(client, 201007448) == []
+
+    def test_unknown_category_skips_the_call(self):
+        client = _FakeClient()
+        assert _qualification_blockers(client, 0) == []
+        assert client.calls == []
+
+    def test_read_back_prints_the_status(self, capsys):
+        client = _FakeClient(info={"product_status_type": "auditing"})
+        _confirm_status(client, "1000005237852", "after post")
+
+        assert "after post status: auditing" in capsys.readouterr().out
+
+    def test_read_back_failure_is_reported_not_raised(self, capsys):
+        client = _FakeClient(error=RuntimeError("network down"))
+        _confirm_status(client, "1000005237852", "after online")
+
+        assert "read-back failed" in capsys.readouterr().out

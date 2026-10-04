@@ -815,6 +815,39 @@ def cmd_dropship(args) -> int:
     return 1
 
 
+def _qualification_blockers(client, category_id: int) -> list[dict]:
+    """Required qualification modules of the category (docId 1017).
+
+    Empty list = free to post. category_id=0 (unknown) = no check.
+    Doc: qualifications are the documents the seller must own before
+    the package can ship — better to stop BEFORE paying for a post
+    than to get an auditing failure nobody explains.
+    """
+    if not category_id:
+        return []
+    answer = client.list_category_qualifications(category_id, local="en_US")
+    if not answer.get("support"):
+        return []
+    modules = answer.get("qualification_module_list") or []
+    if isinstance(modules, dict):
+        modules = [modules]
+    return [
+        m for m in modules
+        if isinstance(m, dict) and m.get("required")
+    ]
+
+
+def _confirm_status(client, product_id: str, label: str) -> None:
+    """Read back product_status_type after a write (docId 772)."""
+    try:
+        info = client.get_product_info(product_id)
+    except Exception as exc:
+        print(f"    {label} status read-back failed: {str(exc)[:80]}")
+        return
+    status = info.get("product_status_type") or "?"
+    print(f"    {label} status: {status}")
+
+
 def cmd_listing_factory(args) -> int:
     """Automated listing factory: products → global POP listings.
 
@@ -906,16 +939,47 @@ def cmd_listing_factory(args) -> int:
             print(f"    Languages: {len(result.languages_generated)}")
             print(f"    Saved: {path}")
             if getattr(args, "publish", False):
+                category = int(
+                    (result.listing_payload or {}).get(
+                        "aliexpress_category_id"
+                    ) or 0
+                )
+                if getattr(args, "skip_qualifications", False):
+                    blockers = []
+                else:
+                    try:
+                        blockers = _qualification_blockers(client, category)
+                    except Exception as exc:
+                        print(
+                            f"    ! qualification check failed "
+                            f"({str(exc)[:60]}) — posting anyway"
+                        )
+                        blockers = []
+                if blockers:
+                    print(f"    ✗ category {category} demands "
+                          f"{len(blockers)} qualification(s) — not posting:")
+                    for module in blockers:
+                        print(
+                            f"        - {module.get('key', '?')} "
+                            f"({module.get('type', '?')}) "
+                            f"{module.get('label', '')}"
+                        )
+                    print("        provide them or pass "
+                          "--skip-qualifications")
+                    continue
                 try:
                     answer = client.post_product(result.listing_payload)
                     answer_result = answer.get("result") or {}
                     published_id = answer_result.get("product_id", "?")
                     print(f"    Published: product_id {published_id}")
+                    if str(published_id) not in ("", "?"):
+                        _confirm_status(client, published_id, "after post")
                     if getattr(args, "online", False) and str(published_id) not in ("", "?"):
                         online = client.online_products([published_id])
                         online_result = online.get("result") or {}
                         print(f"    Online: success="
                               f"{online_result.get('success', '?')}")
+                        _confirm_status(client, published_id, "after online")
                 except Exception as exc:
                     print(f"    ✗ solution.product.post failed: {str(exc)[:100]}")
         else:

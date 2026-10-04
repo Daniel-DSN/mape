@@ -1058,3 +1058,117 @@ class TestPopListingApis:
         assert "aliexpress.postproduct.redefining.offlineaeproduct" in capture["url"]
         assert capture["body"]["product_ids"] == "109827"
         assert capture["body"]["edit_reason"] == "product_diagnosis"
+
+    def test_batch_price_update_sends_json_list(self):
+        import json
+
+        capture = {}
+        client = self._client({
+            "code": "0", "update_success": "true",
+            "update_successful_list": [{"product_id": "1000005237852"}],
+        }, capture)
+        entry = {
+            "product_id": "1000005237852",
+            "multiple_sku_update_list": [
+                {"sku_code": "MAPE-37852", "price": "19.99"},
+            ],
+        }
+        answer = client.batch_update_prices([entry])
+
+        assert "aliexpress.solution.batch.product.price.update" in capture["url"]
+        sent = json.loads(capture["body"]["mutiple_product_update_list"])
+        assert sent == [entry]
+        assert answer["update_success"] is True
+        assert answer["update_successful_list"][0]["product_id"] == "1000005237852"
+
+    def test_batch_inventory_update_sends_json_list(self):
+        import json
+
+        capture = {}
+        client = self._client({"code": "0", "update_success": "true"}, capture)
+        entry = {
+            "product_id": "1000005237852",
+            "multiple_sku_update_list": [
+                {"sku_code": "MAPE-37852", "inventory": 999},
+            ],
+        }
+        client.batch_update_inventory([entry])
+
+        assert "aliexpress.solution.batch.product.inventory.update" in capture["url"]
+        assert json.loads(capture["body"]["mutiple_product_update_list"]) == [entry]
+
+    def test_batch_update_chunks_at_twenty_products(self):
+        """Doc: max 20 products per call — the gateway splits them."""
+        import json
+        from urllib.parse import parse_qs
+
+        bodies = []
+
+        def handler(request):
+            bodies.append({
+                k: v[0] for k, v in parse_qs(request.content.decode()).items()
+            })
+            return httpx.Response(200, json={
+                "code": "0", "update_success": "true",
+                "update_successful_list": [{"product_id": "x"}],
+            })
+
+        client = _authed(handler)
+        products = [
+            {"product_id": str(i),
+             "multiple_sku_update_list": [{"sku_code": "s", "inventory": 1}]}
+            for i in range(21)
+        ]
+        answer = client.batch_update_inventory(products)
+
+        assert len(bodies) == 2
+        assert len(json.loads(bodies[0]["mutiple_product_update_list"])) == 20
+        assert len(json.loads(bodies[1]["mutiple_product_update_list"])) == 1
+        assert answer["update_success"] is True
+        assert len(answer["update_successful_list"]) == 2
+
+    def test_batch_update_merges_failures(self):
+        """update_success is true only when EVERY chunk succeeded."""
+        attempt = {"n": 0}
+
+        def handler(request):
+            attempt["n"] += 1
+            if attempt["n"] == 1:
+                return httpx.Response(200, json={
+                    "code": "0", "update_success": "true",
+                    "update_successful_list": [{"product_id": "1"}],
+                })
+            return httpx.Response(200, json={
+                "code": "0", "update_success": "false",
+                "update_error_code": "200018",
+                "update_error_message": "SKU code conflict",
+                "update_failed_list": [{"product_id": "21",
+                                        "error_code": "200018"}],
+            })
+
+        client = _authed(handler)
+        products = [
+            {"product_id": str(i),
+             "multiple_sku_update_list": [{"sku_code": "s", "price": "1.00"}]}
+            for i in range(21)
+        ]
+        answer = client.batch_update_prices(products)
+
+        assert answer["update_success"] is False
+        assert len(answer["update_successful_list"]) == 1
+        assert answer["update_failed_list"][0]["product_id"] == "21"
+        assert answer["update_error_code"] == "200018"
+
+    def test_batch_update_empty_list_makes_no_call(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json={"code": "0"})
+
+        client = _authed(handler)
+        answer = client.batch_update_prices([])
+
+        assert calls == []
+        assert answer["update_success"] is True
+        assert answer["update_successful_list"] == []

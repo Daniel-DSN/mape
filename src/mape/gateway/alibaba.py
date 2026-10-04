@@ -29,8 +29,12 @@ The AliExpress Dropshipping API endpoints used by Mape:
 - aliexpress.trade.ds.order.get    — poll order status (~10s after create)
 - aliexpress.ds.order.tracking.get — tracking events of a DS order
 - aliexpress.photobank.redefining.uploadimageforsdk — image upload (POP)
+- aliexpress.solution.seller.category.tree.query — categories (POP step 1)
+- aliexpress.category.redefining.getchildattributes... — attributes (step 2)
 - aliexpress.freight.redefining.listfreighttemplate — freight template ids
 - aliexpress.solution.product.post — post a product (POP listing)
+- aliexpress.postproduct.redefining.online/offlineaeproduct — steps 6/9
+- aliexpress.solution.batch.product.price/inventory.update — steps 7/8
 
 Doc mechanics honored here (guides 1366/1367/1368/1687 + api reference):
 - error envelope carries a CATEGORY (SYSTEM | ISV | ISP) + request_id
@@ -486,6 +490,65 @@ class AlibabaClient:
         return self._post(
             "aliexpress.postproduct.redefining.offlineaeproduct", api_params
         )
+
+    def batch_update_prices(self, products: list[dict]) -> dict:
+        """Batch SKU price update (docId 768) — POP guide Step 7.
+
+        `products` = mutiple_product_update_list entries:
+        [{"product_id": ..., "multiple_sku_update_list":
+          [{"sku_code": ..., "price": "19.99", "discount_price": ...}],
+          "multi_country_price_configuration": {...}  (optional)}]
+        Doc: max 20 products per call (this method chunks) and the
+        answer carries update_success + update_successful_list /
+        update_failed_list.
+        """
+        return self._batch_update(
+            "aliexpress.solution.batch.product.price.update", products
+        )
+
+    def batch_update_inventory(self, products: list[dict]) -> dict:
+        """Batch SKU inventory update (docId 769) — POP guide Step 8.
+
+        entries: [{"product_id": ..., "multiple_sku_update_list":
+          [{"sku_code": ..., "inventory": 999}]}]
+        Doc: max 20 products (chunked here) and 200 skus per product.
+        """
+        return self._batch_update(
+            "aliexpress.solution.batch.product.inventory.update", products
+        )
+
+    def _batch_update(self, method: str, products: list[dict]) -> dict:
+        """One batch call per 20 products (doc limit), merged answer."""
+        merged: dict = {
+            "update_success": True,
+            "update_successful_list": [],
+            "update_failed_list": [],
+        }
+        if not products:
+            return merged
+        for start in range(0, len(products), 20):
+            raw = self._post(method, {
+                "mutiple_product_update_list": json.dumps(
+                    products[start:start + 20], ensure_ascii=False
+                ),
+            })
+            for key in ("update_successful_list", "update_failed_list"):
+                value = raw.get(key)
+                if isinstance(value, dict):
+                    value = [value]
+                merged[key].extend(
+                    v for v in (value or []) if isinstance(v, dict)
+                )
+            success = raw.get("update_success")
+            if success is None:
+                success = not raw.get("update_failed_list")
+            merged["update_success"] = merged["update_success"] and (
+                success is True or str(success).lower() == "true"
+            )
+            for key in ("update_error_code", "update_error_message"):
+                if raw.get(key) and not merged.get(key):
+                    merged[key] = raw[key]
+        return merged
 
     # ------------------------------------------------------------------
     # Doc order flow: freight → address → order → status → tracking

@@ -62,6 +62,7 @@ Comandos principais (`python -m mape <comando>`):
 | `listing-factory` | anúncio global POP (`--publish`/`--online` no AE) |
 | `listing-categories` | PASSO 1 do guia POP: categorias em que você pode anunciar |
 | `listing-attributes` | PASSO 2: atributos obrigatórios da categoria |
+| `listing-update` | PASSOS 7/8: empurra preço/estoque do anúncio |
 | `schedule` | recheck periódico dos produtos ativos |
 | `report` | imprime os livros: DRE e balancete |
 | `control` | painel do negócio de uma olhada |
@@ -70,7 +71,7 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 890 testes
+pytest            # 901 testes
 ```
 
 ## Frontend

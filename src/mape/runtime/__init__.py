@@ -204,6 +204,23 @@ def main(argv: list[str] | None = None) -> int:
         "--path", default="", help="Sub-attribute path (comma-separated ids)"
     )
 
+    listing_update_parser = sub.add_parser(
+        "listing-update",
+        help="POP Steps 7/8: batch price/inventory update of a listing",
+    )
+    listing_update_parser.add_argument(
+        "--product-id", required=True, help="POP product id"
+    )
+    listing_update_parser.add_argument(
+        "--sku-code", default=None, help="Only this SKU (default: all)"
+    )
+    listing_update_parser.add_argument(
+        "--price", type=float, default=None, help="New price for the selected SKU(s)"
+    )
+    listing_update_parser.add_argument(
+        "--inventory", type=int, default=None, help="New stock"
+    )
+
     report_arch_parser = sub.add_parser(
         "report-archive", help="List and view saved PDV reports"
     )
@@ -247,6 +264,7 @@ def main(argv: list[str] | None = None) -> int:
         "listing-factory": _sourcing.cmd_listing_factory,
         "listing-categories": _sourcing.cmd_listing_categories,
         "listing-attributes": _sourcing.cmd_listing_attributes,
+        "listing-update": _sourcing.cmd_listing_update,
         "panel": _admin.cmd_panel,
         "auth-alibaba": _auth.cmd_auth_alibaba,
         "catalog-alibaba": _sourcing.cmd_catalog_alibaba,

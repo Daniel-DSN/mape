@@ -83,3 +83,93 @@ def test_pricing_summary_shows_sku_code():
     summary = generate_country_pricing_summary(payload, {"BR": "Brasil"})
     assert "MAPE-097710" in summary
     assert "Brasil" in summary
+
+
+# ---------------------------------------------------------------------------
+# Steps 7/8 — the update entries built from a saved listing payload
+# ---------------------------------------------------------------------------
+
+LISTING = {
+    "sku_info_list": [
+        {"sku_code": "MAPE-37852", "price": "20.00", "inventory": 999},
+        {"sku_code": "MAPE-OTHER", "price": "25.00", "inventory": 5},
+    ],
+    "multi_country_price_configuration": {
+        "price_type": "absolute",
+        "country_price_list": [
+            {"ship_to_country": "BR",
+             "sku_price_by_country_list": [
+                 {"sku_code": "MAPE-37852", "price": "20.00"},
+                 {"sku_code": "MAPE-OTHER", "price": "25.00"}]},
+            {"ship_to_country": "US",
+             "sku_price_by_country_list": [
+                 {"sku_code": "MAPE-37852", "price": "22.00"}]},
+        ],
+    },
+}
+
+
+def test_price_entry_without_override_keeps_values():
+    from mape.market.global_listing import build_price_update_entry
+
+    entry = build_price_update_entry("1000005237852", LISTING)
+    assert entry["product_id"] == "1000005237852"
+    assert entry["multiple_sku_update_list"] == [
+        {"sku_code": "MAPE-37852", "price": "20.00"},
+        {"sku_code": "MAPE-OTHER", "price": "25.00"},
+    ]
+    countries = entry["multi_country_price_configuration"]["country_price_list"]
+    assert countries[0]["sku_price_by_country_list"][0]["price"] == "20.00"
+
+
+def test_price_entry_scales_country_prices():
+    """Country price >= 70% of base (doc) — they move WITH the base."""
+    from mape.market.global_listing import build_price_update_entry
+
+    entry = build_price_update_entry(
+        "1000005237852", LISTING, sku_code="MAPE-37852", price=30.0
+    )
+    assert entry["multiple_sku_update_list"] == [
+        {"sku_code": "MAPE-37852", "price": "30.00"},
+    ]
+    countries = entry["multi_country_price_configuration"]["country_price_list"]
+    br = countries[0]["sku_price_by_country_list"]
+    assert br == [{"sku_code": "MAPE-37852", "price": "30.00"}]  # 20 → x1.5
+    assert countries[1]["sku_price_by_country_list"][0]["price"] == "33.00"
+
+
+def test_price_entry_empty_without_skus():
+    from mape.market.global_listing import build_price_update_entry
+
+    assert build_price_update_entry("1", {"sku_info_list": []}, price=10) == {}
+    assert build_price_update_entry("1", LISTING, sku_code="nope", price=10) == {}
+    assert build_price_update_entry("1", {"sku_info_list": [
+        {"price": "1.00"}]}, price=10) == {}
+
+
+def test_inventory_entry_uses_listing_stock():
+    from mape.market.global_listing import build_inventory_update_entry
+
+    entry = build_inventory_update_entry("1000005237852", LISTING)
+    assert entry["product_id"] == "1000005237852"
+    assert entry["multiple_sku_update_list"] == [
+        {"sku_code": "MAPE-37852", "inventory": 999},
+        {"sku_code": "MAPE-OTHER", "inventory": 5},
+    ]
+
+
+def test_inventory_entry_with_override_and_sku_filter():
+    from mape.market.global_listing import build_inventory_update_entry
+
+    entry = build_inventory_update_entry(
+        "1000005237852", LISTING, sku_code="MAPE-OTHER", inventory=42
+    )
+    assert entry["multiple_sku_update_list"] == [
+        {"sku_code": "MAPE-OTHER", "inventory": 42},
+    ]
+
+
+def test_inventory_entry_empty_without_skus():
+    from mape.market.global_listing import build_inventory_update_entry
+
+    assert build_inventory_update_entry("1", {}) == {}

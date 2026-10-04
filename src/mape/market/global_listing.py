@@ -273,3 +273,119 @@ def generate_country_pricing_summary(
         name = (country_names or {}).get(cp.ship_to_country, cp.ship_to_country)
         lines.append(f"  {name:<20} R$ {cp.price_cents / 100:>8.2f} {cp.sku_code:<15}")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Steps 7/8: batch price / inventory update from a saved listing payload
+# ---------------------------------------------------------------------------
+
+
+def _as_float(value) -> float:
+    try:
+        if value in (None, ""):
+            return 0.0
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _selected_skus(listing: dict, sku_code: str) -> list[dict]:
+    skus = [s for s in (listing.get("sku_info_list") or []) if isinstance(s, dict)]
+    if sku_code:
+        return [s for s in skus if s.get("sku_code") == sku_code]
+    return skus
+
+
+def build_price_update_entry(
+    product_id: str,
+    listing: dict,
+    *,
+    sku_code: str = "",
+    price: float | None = None,
+) -> dict:
+    """One mutiple_product_update_list entry for docId 768 (Step 7).
+
+    Reads the sku codes and prices out of a saved listing payload;
+    `price` replaces the price of every selected sku and the
+    per-country prices are scaled by that sku's factor (doc: a country
+    price must stay >= 70% of the base price). Returns {} when there
+    is nothing to send.
+    """
+    skus = _selected_skus(listing, sku_code)
+    usable = [s for s in skus if s.get("sku_code") and _as_float(s.get("price")) > 0]
+    if not usable:
+        return {}
+
+    factors: dict[str, float] = {}
+    entries = []
+    for sku in usable:
+        old_price = _as_float(sku.get("price"))
+        new_price = _as_float(price) if price is not None else old_price
+        if new_price <= 0:
+            continue
+        factors[sku["sku_code"]] = (new_price / old_price) if old_price > 0 else 1.0
+        entries.append({"sku_code": sku["sku_code"], "price": f"{new_price:.2f}"})
+    if not entries:
+        return {}
+
+    entry: dict = {
+        "product_id": product_id,
+        "multiple_sku_update_list": entries,
+    }
+
+    config = listing.get("multi_country_price_configuration")
+    country_prices = []
+    if isinstance(config, dict):
+        for country in config.get("country_price_list") or []:
+            items = []
+            for item in country.get("sku_price_by_country_list") or []:
+                code = item.get("sku_code")
+                if not code or (sku_code and code != sku_code):
+                    continue
+                scaled = _as_float(item.get("price")) * factors.get(code, 1.0)
+                items.append({
+                    "sku_code": code,
+                    "price": f"{scaled:.2f}",
+                })
+            if items:
+                country_prices.append({
+                    "ship_to_country": country.get("ship_to_country", ""),
+                    "sku_price_by_country_list": items,
+                })
+    if country_prices:
+        entry["multi_country_price_configuration"] = {
+            "price_type": "absolute",
+            "country_price_list": country_prices,
+        }
+    return entry
+
+
+def build_inventory_update_entry(
+    product_id: str,
+    listing: dict,
+    *,
+    sku_code: str = "",
+    inventory: int | None = None,
+) -> dict:
+    """One entry for docId 769 (Step 8): sku_code + inventory.
+
+    `inventory` overrides the stock saved in the listing payload.
+    Returns {} when there is nothing to send.
+    """
+    skus = _selected_skus(listing, sku_code)
+    usable = [s for s in skus if s.get("sku_code")]
+    if not usable:
+        return {}
+    return {
+        "product_id": product_id,
+        "multiple_sku_update_list": [
+            {
+                "sku_code": s["sku_code"],
+                "inventory": int(
+                    inventory if inventory is not None
+                    else (s.get("inventory") or 0)
+                ),
+            }
+            for s in usable
+        ],
+    }

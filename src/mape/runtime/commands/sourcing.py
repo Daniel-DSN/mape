@@ -1004,6 +1004,92 @@ def cmd_listing_attributes(args) -> int:
     return 0
 
 
+def cmd_listing_update(args) -> int:
+    """POP guide Steps 7/8: batch price / inventory update.
+
+    Sends the values of the saved listing
+    (data/listings/listing_<product_id>.json); --price / --inventory
+    carry the new numbers (docId 768 price, docId 769 stock — both
+    max 20 products per call, the gateway chunks).
+    """
+    import json as json_mod
+
+    from ...market.global_listing import (
+        build_inventory_update_entry,
+        build_price_update_entry,
+    )
+
+    product_id = (getattr(args, "product_id", "") or "").strip()
+    price = getattr(args, "price", None)
+    inventory = getattr(args, "inventory", None)
+    if not product_id or (price is None and inventory is None):
+        print("Usage: python -m mape listing-update --product-id 1000005237852 "
+              "--price 19.99 [--inventory 999] [--sku-code MAPE-37852]")
+        return 1
+
+    path = project_root() / "data" / "listings" / f"listing_{product_id}.json"
+    if not path.exists():
+        print(f"  ✗ listing not found: {path}")
+        return 1
+    try:
+        listing = json_mod.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        print(f"  ✗ invalid listing json: {exc}")
+        return 1
+
+    sku_code = getattr(args, "sku_code", "") or ""
+    price_entry = (
+        build_price_update_entry(
+            product_id, listing, sku_code=sku_code, price=price
+        )
+        if price is not None
+        else {}
+    )
+    inventory_entry = (
+        build_inventory_update_entry(
+            product_id, listing, sku_code=sku_code, inventory=inventory
+        )
+        if inventory is not None
+        else {}
+    )
+    if not price_entry and not inventory_entry:
+        print("  ✗ nothing to update (listing has no sku_code?)")
+        return 1
+
+    client = alibaba_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    ok = True
+
+    def _report(label: str, call) -> bool:
+        try:
+            answer = call()
+        except Exception as exc:
+            print(f"  ✗ {label} update failed: {str(exc)[:120]}")
+            return False
+        success = bool(answer.get("update_success"))
+        failed = answer.get("update_failed_list") or []
+        print(f"  {label}: update_success={success} failed={len(failed)}")
+        for failure in failed:
+            print(f"    ✗ {failure.get('product_id')}: "
+                  f"{failure.get('error_code')} {failure.get('error_message')}")
+        if answer.get("update_error_message"):
+            print(f"    {answer.get('update_error_code')}: "
+                  f"{answer.get('update_error_message')}")
+        return success
+
+    if price_entry:
+        ok = _report(
+            "price", lambda: client.batch_update_prices([price_entry])
+        ) and ok
+    if inventory_entry:
+        ok = _report(
+            "inventory", lambda: client.batch_update_inventory([inventory_entry])
+        ) and ok
+    return 0 if ok else 1
+
+
 def cmd_dropship_status(args) -> int:
     """Poll the DS order truth (doc flow: ~10s after ds.order.create).
 

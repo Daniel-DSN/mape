@@ -175,6 +175,10 @@ def main(argv: list[str] | None = None) -> int:
     listing_factory_parser.add_argument("--sku", default=None, help="One product SKU")
     listing_factory_parser.add_argument("--keyword", default=None, help="Search keyword")
     listing_factory_parser.add_argument("--limit", type=int, default=5, help="Max products")
+    listing_factory_parser.add_argument(
+        "--publish", action="store_true",
+        help="POST each payload via aliexpress.solution.product.post",
+    )
 
     report_arch_parser = sub.add_parser(
         "report-archive", help="List and view saved PDV reports"

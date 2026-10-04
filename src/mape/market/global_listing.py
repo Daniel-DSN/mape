@@ -35,7 +35,7 @@ class CountryPrice:
 
     ship_to_country: str
     price_cents: int
-    sku_id: str = ""
+    sku_code: str = ""
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,10 @@ class MultiCountryPriceConfig:
                 {
                     "ship_to_country": cp.ship_to_country,
                     "sku_price_by_country_list": [
-                        {"sku_id": cp.sku_id, "price": f"{cp.price_cents / 100:.2f}"}
+                        {
+                            "sku_code": cp.sku_code,
+                            "price": f"{cp.price_cents / 100:.2f}",
+                        }
                     ],
                 }
                 for cp in self.country_prices
@@ -95,7 +98,26 @@ class POPListingPayload:
     """Leaf category (is_leaf_category=true required)."""
 
     freight_template_id: int = 0
-    """Shipping template (must exist before posting)."""
+    """Shipping template (must exist before posting — doc: required,
+    and the default id 1000 does not work for oversea sellers)."""
+
+    weight: str = ""
+    """Gross weight WITH package, kg (doc: required, 0.001..500)."""
+
+    package_length: int = 0
+    """Package length in cm (doc: required, 1..700)."""
+
+    package_width: int = 0
+    """Package width in cm (doc: required, 1..700)."""
+
+    package_height: int = 0
+    """Package height in cm (doc: required, 1..700)."""
+
+    inventory_deduction_strategy: str = "place_order_withhold"
+    """Doc (required): place_order_withhold | payment_success_deduct."""
+
+    product_unit: int = 0
+    """Unit id (100000015 = piece). 0 = leave it to AliExpress."""
 
     sku_info_list: tuple = ()
     """SKU definitions: price, inventory, sku_code, attributes."""
@@ -114,20 +136,30 @@ class POPListingPayload:
         payload = {
             "subject": self.subject,
             "description": self.description,
-            "aliexpress_category_id": str(self.aliexpress_category_id),
-            "freight_template_id": str(self.freight_template_id),
+            "language": "en",
+            "freight_template_id": self.freight_template_id,
+            "inventory_deduction_strategy": self.inventory_deduction_strategy,
+            "weight": self.weight,
+            "package_length": self.package_length,
+            "package_width": self.package_width,
+            "package_height": self.package_height,
             "sku_info_list": [
                 {
                     "price": f"{sku.get('price_cents', 0) / 100:.2f}",
                     "inventory": sku.get("inventory", 0),
                     "sku_code": sku.get("sku_code", ""),
+                    "active": True,
                     "sku_attributes_list": sku.get("sku_attributes_list", []),
                 }
                 for sku in self.sku_info_list
             ],
             "main_image_urls_list": list(self.main_image_urls_list),
-            "language": "en",
         }
+
+        if self.aliexpress_category_id:
+            payload["aliexpress_category_id"] = self.aliexpress_category_id
+        if self.product_unit:
+            payload["product_unit"] = self.product_unit
 
         # Multi-country pricing
         if self.multi_country_pricing:
@@ -162,9 +194,15 @@ def build_global_listing(
     category_id: int,
     freight_template_id: int,
     country_pricing: dict[str, int],
-    sku_id: str = "",
+    sku_code: str = "",
     base_inventory: int = 999,
     languages: list[tuple[str, str, str]] | None = None,
+    weight: str = "",
+    package_length: int = 0,
+    package_width: int = 0,
+    package_height: int = 0,
+    inventory_deduction_strategy: str = "place_order_withhold",
+    product_unit: int = 0,
 ) -> POPListingPayload:
     """Generate the complete POP listing for global visibility.
 
@@ -177,7 +215,7 @@ def build_global_listing(
     sku_info = {
         "price_cents": base_price,
         "inventory": base_inventory,
-        "sku_code": f"MAPE-{product_id[-6:]}",
+        "sku_code": sku_code or f"MAPE-{product_id[-6:]}",
         "sku_attributes_list": [],
     }
 
@@ -186,7 +224,7 @@ def build_global_listing(
         CountryPrice(
             ship_to_country=code,
             price_cents=price,
-            sku_id=sku_info["sku_code"],
+            sku_code=sku_info["sku_code"],
         )
         for code, price in sorted(country_pricing.items())
     )
@@ -202,10 +240,16 @@ def build_global_listing(
     )
 
     return POPListingPayload(
-        subject=product_title[:128],
+        subject=product_title[:218],
         description=product_description,
         aliexpress_category_id=category_id,
         freight_template_id=freight_template_id,
+        weight=weight,
+        package_length=package_length,
+        package_width=package_width,
+        package_height=package_height,
+        inventory_deduction_strategy=inventory_deduction_strategy,
+        product_unit=product_unit,
         sku_info_list=(sku_info,),
         multi_country_pricing=pricing,
         multi_language_subject_list=lang_contents,
@@ -227,5 +271,5 @@ def generate_country_pricing_summary(
     ]
     for cp in payload.multi_country_pricing.country_prices:
         name = (country_names or {}).get(cp.ship_to_country, cp.ship_to_country)
-        lines.append(f"  {name:<20} R$ {cp.price_cents / 100:>8.2f} {cp.sku_id:<15}")
+        lines.append(f"  {name:<20} R$ {cp.price_cents / 100:>8.2f} {cp.sku_code:<15}")
     return "\n".join(lines)

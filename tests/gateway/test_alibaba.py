@@ -888,3 +888,126 @@ class TestDocEndpoints:
         client.search_products("caneca", page_index=3)
         assert "aliexpress.ds.text.search" in captured["url"]
         assert captured["body"]["pageIndex"] == "3"
+
+
+class TestPopListingApis:
+    """solution.product.post flow: photobank → freight template → post."""
+
+    @staticmethod
+    def _client(response: dict, capture: dict | None = None) -> AlibabaClient:
+        from urllib.parse import parse_qs
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if capture is not None:
+                capture["url"] = str(request.url)
+                capture["content"] = request.content
+                content_type = request.headers.get("content-type", "")
+                capture["content_type"] = content_type
+                capture["body"] = (
+                    {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
+                    if content_type.startswith("application/x-www-form-urlencoded")
+                    else {}
+                )
+            return httpx.Response(200, json=response)
+
+        store = AlibabaTokenStore()
+        store.save(AlibabaToken(
+            access_token="tok", refresh_token="ref", expires_in_seconds=3600,
+        ))
+        return AlibabaClient(
+            app_key=APP_KEY, app_secret=APP_SECRET, store=store,
+            transport=httpx.MockTransport(handler),
+        )
+
+    def test_post_product_sends_request_as_json_string(self):
+        import json
+
+        capture = {}
+        client = self._client({
+            "code": "0", "request_id": "rid-1",
+            "result": {"product_id": "1000005237852"},
+        }, capture)
+        payload = {
+            "subject": "Thermal Bottle 500ml", "language": "en",
+            "freight_template_id": 703476858,
+        }
+        raw = client.post_product(payload)
+
+        assert raw["result"]["product_id"] == "1000005237852"
+        assert "aliexpress.solution.product.post" in capture["url"]
+        assert json.loads(capture["body"]["post_product_request"]) == payload
+
+    def test_post_product_signature_covers_query_and_body(self):
+        import hashlib
+        import hmac
+        from urllib.parse import parse_qs, urlparse
+
+        capture = {}
+        client = self._client({"code": "0", "result": {"product_id": "1"}}, capture)
+        client.post_product({"subject": "X", "language": "en"})
+
+        query = parse_qs(urlparse(capture["url"]).query)
+        sign = query["sign"][0]
+        params = {k: v[0] for k, v in query.items() if k != "sign"}
+        params.update(capture["body"])
+        plain = "aliexpress.solution.product.post" + "".join(
+            f"{k}{v}"
+            for k, v in sorted((k, str(v)) for k, v in params.items())
+            if str(v) != ""
+        )
+        expected = hmac.new(
+            APP_SECRET.encode(), plain.encode(), hashlib.sha256
+        ).hexdigest().upper()
+        assert sign == expected
+
+    def test_upload_photobank_sends_multipart_file(self):
+        capture = {}
+        client = self._client({
+            "code": "0", "request_id": "rid-2",
+            "result": {
+                "is_success": "true",
+                "photobank_url": "http://g02.a.alicdn.com/kf/HTB1.jpg",
+            },
+        }, capture)
+        url = client.upload_photobank(b"\x89PNG-data", "bottle.png")
+
+        assert url == "http://g02.a.alicdn.com/kf/HTB1.jpg"
+        assert "aliexpress.photobank.redefining.uploadimageforsdk" in capture["url"]
+        assert capture["content_type"].startswith("multipart/form-data")
+        assert b'name="image_bytes"' in capture["content"]
+        assert b"\x89PNG-data" in capture["content"]
+        assert capture["body"] == {}
+
+    def test_upload_photobank_without_url_raises(self):
+        from mape.gateway.alibaba import AliExpressApiError
+
+        client = self._client({
+            "code": "0", "request_id": "rid-3",
+            "result": {
+                "is_success": "false", "error_code": "16009999",
+                "error_message": "system error",
+            },
+        })
+        with pytest.raises(AliExpressApiError) as exc:
+            client.upload_photobank(b"x", "a.jpg")
+        assert exc.value.code == "16009999"
+        assert "photobank" in str(exc.value).lower()
+
+    def test_list_freight_templates_returns_ids(self):
+        client = self._client({"code": "0", "aeop_freight_template_d_t_o_list": [
+            {"template_id": "1000", "is_default": "true"},
+            {"template_id": "703476858", "is_default": "false"},
+        ]})
+        templates = client.list_freight_templates()
+        assert [t["template_id"] for t in templates] == ["1000", "703476858"]
+
+    def test_list_freight_templates_handles_single_dict(self):
+        client = self._client({
+            "code": "0",
+            "aeop_freight_template_d_t_o_list": {"template_id": "703476858"},
+        })
+        assert client.list_freight_templates() == [{"template_id": "703476858"}]
+
+    def test_list_freight_templates_empty(self):
+        client = self._client({"code": "0"})
+        assert client.list_freight_templates() == []

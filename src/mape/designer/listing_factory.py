@@ -3,12 +3,26 @@
 The complete flow (fully automated):
 1. Input: N products from the catalog (champions with 50k+ sales)
 2. For each product:
-   a. Get product data (ds.product.get: title, description, images, SKUs)
-   b. Upload images to Photobank (aliexpress.photobank.redefining.uploadimageforsdk)
+   a. Get product data (ds.product.get: title, detail, images, SKUs,
+      package_info_dto → weight/dimensions required by the POP post)
+   b. Upload images to Photobank (aliexpress.photobank.redefining.
+      uploadimageforsdk) — solution.product.post REJECTS third-party
+      CDN urls (error F00-00-10006)
    c. Calculate optimal price per country (MultiCountryRouter.optimize_pricing)
    d. Translate title + description to 10+ languages (LLM NVIDIA NIM / rules)
    e. Generate the POP listing payload (global_listing.build_global_listing)
 3. Output: list of POPListingPayloads ready for solution.product.post
+   (client.post_product)
+
+Doc mechanics honored here (solution.product.post parameter table):
+- required: inventory_deduction_strategy, freight_template_id, weight,
+  main_image_urls_list, package_length/width/height, sku_info_list
+  (price + sku_code per sku), language
+- freight_template_id: real seller template — id 1000 (the default)
+  does not work for oversea sellers; resolved from
+  aliexpress.freight.redefining.listfreighttemplate when not configured
+- multi_language_* lists must contain the ORIGINAL locale
+- sku_price_by_country_list keys on sku_code (not sku_id)
 
 The factory is a PIPELINE: each step feeds the next. If any step
 fails, the product is SKIPPED (never blocks the batch).
@@ -16,13 +30,34 @@ fails, the product is SKIPPED (never blocks the batch).
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..market.global_listing import build_global_listing
 from ..market.multilanguage import languages_for_countries
 from ..market.order_router import MultiCountryRouter
-from .brand import Brand
 from .llm_translator import LLMConfig, translate_batch
+
+PHOTOBANK_MAX_BYTES = 3 * 1024 * 1024
+DEFAULT_FREIGHT_TEMPLATE = 1000
+
+
+def _env_int(name: str) -> int:
+    try:
+        return int(os.environ.get(name, "") or 0)
+    except ValueError:
+        return 0
+
+
+def _download(url: str) -> bytes:
+    """Fetch one image for the photobank upload (max 3MB, docId 617)."""
+    import httpx
+
+    with httpx.Client(timeout=30.0, follow_redirects=True) as client:
+        response = client.get(url)
+        response.raise_for_status()
+        return response.content
 
 
 @dataclass(frozen=True)
@@ -49,14 +84,36 @@ class ListingFactory:
         client,
         llm_config: LLMConfig | None = None,
         data_dir: Path | None = None,
+        *,
+        freight_template_id: int | None = None,
+        category_id: int | None = None,
+        inventory_deduction_strategy: str = "place_order_withhold",
+        downloader=None,
     ) -> None:
         """Args:
-        client: AlibabaClient (DS API for product data)
+        client: AlibabaClient (DS API for data, POP APIs for listing)
         llm_config: LLM endpoint for translation (None = rules only)
+        freight_template_id: MAPE_AE_FREIGHT_TEMPLATE_ID when omitted
+        category_id: MAPE_AE_CATEGORY_ID when omitted (0 = unset)
+        inventory_deduction_strategy: doc values place_order_withhold /
+            payment_success_deduct
+        downloader: image fetcher (tests inject bytes without network)
         """
         self._client = client
         self._llm = llm_config
         self._data_dir = data_dir or Path("data")
+        self._freight = (
+            _env_int("MAPE_AE_FREIGHT_TEMPLATE_ID")
+            if freight_template_id is None
+            else int(freight_template_id)
+        )
+        self._category = (
+            _env_int("MAPE_AE_CATEGORY_ID")
+            if category_id is None
+            else int(category_id)
+        )
+        self._strategy = inventory_deduction_strategy
+        self._download = downloader or _download
 
     def process(
         self,
@@ -66,16 +123,28 @@ class ListingFactory:
         """Generate ONE product's global listing.
 
         Steps:
-        1. ds.product.get → product data + images
+        0. freight template id (required by the doc)
+        1. ds.product.get → product data + images + package info
         2. Photobank upload → POP-valid image URLs
         3. Price optimization per country
-        4. Multi-language translation
+        4. Multi-language translation (original locale included)
         5. POP payload assembly
         """
         countries = target_countries or ["BR", "US", "DE", "FR", "IT", "ES",
                                           "GB", "JP", "KR", "VN", "TH", "MX"]
         try:
-            # STEP 1: Get product data
+            if not self._resolve_freight_template():
+                return FactoryResult(
+                    product_id=product_id,
+                    title="",
+                    status="error",
+                    error_message=(
+                        "freight_template_id required by solution.product.post: "
+                        "create one at freighttemplate.aliexpress.com or set "
+                        "MAPE_AE_FREIGHT_TEMPLATE_ID"
+                    ),
+                )
+
             raw = self._client._post("aliexpress.ds.product.get", {
                 "product_id": product_id,
                 "ship_to_country": "BR",
@@ -88,11 +157,16 @@ class ListingFactory:
             multimedia = result.get("ae_multimedia_info_dto", {})
 
             title = base_info.get("subject", "")
-            description = base_info.get("description", "") or title
+            # Doc (ds.product.get): the description fields are `detail`
+            # and `mobile_detail` — there is no `description`.
+            description = (
+                base_info.get("detail") or base_info.get("mobile_detail") or ""
+            )
             # Doc types image_urls as String ("url;url;..."), the SDK
             # sometimes answers a list — normalize or [:6] cuts chars.
             from ..translator.alibaba import image_tuple
             image_urls = list(image_tuple(multimedia.get("image_urls")))
+            package = self._package_info(result)
 
             if not title or not skus:
                 return FactoryResult(
@@ -101,11 +175,27 @@ class ListingFactory:
                     status="error",
                     error_message="No title or SKUs from product.get",
                 )
+            if not image_urls:
+                return FactoryResult(
+                    product_id=product_id,
+                    title=title,
+                    status="error",
+                    error_message="No images from product.get",
+                )
 
-            # STEP 2: Upload images to Photobank
             photobank_urls = self._upload_to_photobank(image_urls)
+            if not photobank_urls:
+                return FactoryResult(
+                    product_id=product_id,
+                    title=title,
+                    status="error",
+                    error_message=(
+                        "Photobank upload failed for every image "
+                        "(solution.product.post rejects non-platform urls, "
+                        "error F00-00-10006)"
+                    ),
+                )
 
-            # STEP 3: Price optimization per country
             supplier_costs = {}
             retail_prices = {}
             for country in countries:
@@ -120,24 +210,25 @@ class ListingFactory:
 
             listing = MultiCountryRouter.optimize_pricing(retail_prices, supplier_costs)
 
-            # STEP 4: Multi-language translation
             needed_langs = languages_for_countries(countries)
             translations = translate_batch(
                 title, description, needed_langs, self._llm
             )
+            # Doc: the multi_language lists MUST contain the original
+            # locale (language=en here — it is the main language).
+            translations.setdefault("en", (title, description))
 
-            # STEP 5: Assemble the POP payload
             payload = self._build_payload(
                 product_id=product_id,
                 title=title,
                 description=description,
-                images=photobank_urls or image_urls,
+                images=photobank_urls,
                 country_pricing={
                     c: listing.country_pricing[c].suggested_price_cents
                     for c in listing.country_pricing
                 },
                 translations=translations,
-                sku_id=f"MAPE-{product_id[-6:]}",
+                package=package,
             )
 
             return FactoryResult(
@@ -172,6 +263,61 @@ class ListingFactory:
     # Internals
     # ------------------------------------------------------------------
 
+    def _resolve_freight_template(self) -> int:
+        """The REQUIRED freight_template_id (doc: id 1000 won't do).
+
+        Configured id wins; otherwise ask AliExpress for this
+        seller's templates and take the first real one.
+        """
+        if self._freight:
+            return self._freight
+        try:
+            templates = self._client.list_freight_templates()
+        except Exception:
+            return 0
+        for template in templates:
+            template_id = int(str(template.get("template_id") or 0))
+            if template_id > 0 and template_id != DEFAULT_FREIGHT_TEMPLATE:
+                self._freight = template_id
+                return template_id
+        return 0
+
+    def _package_info(self, result: dict) -> dict:
+        """package_info_dto → the required weight/package_* fields.
+
+        Doc (solution.product.post): weight (kg, 0.001..500) and
+        package_length/width/height (cm, 1..700) are REQUIRED — ds
+        .product.get is where they come from.
+        """
+        package = result.get("package_info_dto") or {}
+        weight = str(package.get("gross_weight") or "").strip()
+        dims = {
+            key: int(package.get(key) or 0)
+            for key in ("package_length", "package_width", "package_height")
+        }
+        try:
+            weight_value = float(weight)
+        except ValueError:
+            weight_value = 0.0
+        if not weight or not 0.001 <= weight_value <= 500:
+            raise ValueError(
+                "package_info_dto.gross_weight missing/invalid "
+                "(doc: weight required, kg, 0.001..500)"
+            )
+        for key, value in dims.items():
+            if not 1 <= value <= 700:
+                raise ValueError(
+                    f"package_info_dto.{key} missing/invalid "
+                    "(doc: required, cm, 1..700)"
+                )
+        return {
+            "weight": weight,
+            "package_length": dims["package_length"],
+            "package_width": dims["package_width"],
+            "package_height": dims["package_height"],
+            "product_unit": int(package.get("product_unit") or 0),
+        }
+
     def _get_country_cost(self, product_id: str, country: str) -> int | None:
         """Get the cheapest supplier cost for delivery to a country."""
         try:
@@ -189,21 +335,26 @@ class ListingFactory:
         return None
 
     def _upload_to_photobank(self, image_urls: list[str]) -> list[str]:
-        """Upload images to AliExpress Photobank (requires POP permission).
+        """Upload images to the Photobank (docId 617).
 
-        For now: returns original URLs (they work for DS).
-        When POP permission arrives: call aliexpress.photobank.redefining.uploadimageforsdk
+        Returns the photobank urls only — solution.product.post
+        rejects anything that is not a platform url (F00-00-10006).
+        Images that fail (download >3MB, upload error) are dropped;
+        an empty list means the product cannot be posted.
         """
-        # TODO: When POP permission is active:
-        # for url in image_urls:
-        #     result = self._client._post(
-        #         "aliexpress.photobank.redefining.uploadimageforsdk",
-        #         # Doc: image_bytes (byte[]), file_name, optional group_id
-        #         {"image_bytes": download(url), "file_name": basename(url)},
-        #     )
-        #     photobank_url = result["result"]["photobank_url"]
-        #     uploaded.append(photobank_url)
-        return image_urls
+        uploaded: list[str] = []
+        for url in image_urls[:6]:
+            try:
+                image_bytes = self._download(url)
+                if not image_bytes or len(image_bytes) > PHOTOBANK_MAX_BYTES:
+                    continue
+                name = url.split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+                uploaded.append(
+                    self._client.upload_photobank(image_bytes, name or "image.jpg")
+                )
+            except Exception:
+                continue
+        return uploaded
 
     def _build_payload(
         self,
@@ -213,54 +364,27 @@ class ListingFactory:
         images: list[str],
         country_pricing: dict[str, int],
         translations: dict[str, tuple[str, str]],
-        sku_id: str = "",
+        package: dict,
     ) -> dict:
-        """Assemble the POP listing payload."""
-        # Multi-country pricing block
-        country_prices = [
-            {
-                "ship_to_country": code,
-                "sku_price_by_country_list": [
-                    {"sku_id": sku_id, "price": f"{price_cents / 100:.2f}"}
-                ],
-            }
-            for code, price_cents in sorted(country_pricing.items())
-        ]
-
-        # Multi-language blocks
-        multi_lang_subjects = [
-            {"language": lang, "subject": texts[0][:128]}
-            for lang, texts in sorted(translations.items())
-        ]
-        multi_lang_descriptions = [
-            {"language": lang, "web_detail": texts[1][:500]}
-            for lang, texts in sorted(translations.items())
-        ]
-
-        # Base SKU
-        base_price = min(country_pricing.values()) if country_pricing else 0
-
-        brand = Brand()
-        return {
-            "store_name": brand.pop_store_name,
-            "subject": title[:128],
-            "description": description[:5000],
-            "aliexpress_category_id": "0",  # TODO: auto-detect from title
-            "freight_template_id": "0",     # TODO: auto-create freight template
-            "language": "en",
-            "sku_info_list": [
-                {
-                    "price": f"{base_price / 100:.2f}",
-                    "inventory": 999,
-                    "sku_code": sku_id,
-                    "sku_attributes_list": [],
-                }
+        """Assemble the POP listing payload (solution.product.post)."""
+        payload = build_global_listing(
+            product_title=title,
+            product_description=description[:5000],
+            product_id=product_id,
+            images=images,
+            category_id=self._category,
+            freight_template_id=self._freight,
+            country_pricing=country_pricing,
+            sku_code=f"MAPE-{product_id[-6:]}",
+            languages=[
+                (lang, texts[0][:218], texts[1])
+                for lang, texts in sorted(translations.items())
             ],
-            "main_image_urls_list": images[:6],
-            "multi_country_price_configuration": {
-                "price_type": "absolute",
-                "country_price_list": country_prices,
-            },
-            "multi_language_subject_list": multi_lang_subjects,
-            "multi_language_description_list": multi_lang_descriptions,
-        }
+            weight=package["weight"],
+            package_length=package["package_length"],
+            package_width=package["package_width"],
+            package_height=package["package_height"],
+            inventory_deduction_strategy=self._strategy,
+            product_unit=package["product_unit"],
+        )
+        return payload.to_post_dict()

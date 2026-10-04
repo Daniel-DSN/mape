@@ -58,6 +58,8 @@ Comandos principais (`python -m mape <comando>`):
 | `source-alibaba` | busca produtos na AliExpress |
 | `pdv` | venda de balcão (interativa ou one-shot) |
 | `dropship` | fulfillment: pedido ML → pedido AliExpress |
+| `dropship-status` | status/tracking de um pedido na AliExpress |
+| `listing-factory` | anúncio global POP (`--publish` posta no AE) |
 | `schedule` | recheck periódico dos produtos ativos |
 | `report` | imprime os livros: DRE e balancete |
 | `control` | painel do negócio de uma olhada |
@@ -66,7 +68,7 @@ Comandos principais (`python -m mape <comando>`):
 ### Testes
 
 ```bash
-pytest            # 786 testes
+pytest            # 883 testes
 ```
 
 ## Frontend

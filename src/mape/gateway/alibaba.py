@@ -28,6 +28,9 @@ The AliExpress Dropshipping API endpoints used by Mape:
 - aliexpress.ds.order.create       — place dropship order (ships to customer)
 - aliexpress.trade.ds.order.get    — poll order status (~10s after create)
 - aliexpress.ds.order.tracking.get — tracking events of a DS order
+- aliexpress.photobank.redefining.uploadimageforsdk — image upload (POP)
+- aliexpress.freight.redefining.listfreighttemplate — freight template ids
+- aliexpress.solution.product.post — post a product (POP listing)
 
 Doc mechanics honored here (guides 1366/1367/1368/1687 + api reference):
 - error envelope carries a CATEGORY (SYSTEM | ISV | ISP) + request_id
@@ -343,6 +346,75 @@ class AlibabaClient:
         )
 
     # ------------------------------------------------------------------
+    # POP listing: photobank → freight template → product post
+    # ------------------------------------------------------------------
+
+    def upload_photobank(
+        self, image_bytes: bytes, file_name: str, group_id: str = ""
+    ) -> str:
+        """Upload one image to the Photobank (uploadimageforsdk, docId 617).
+
+        Doc: the binary rides the multipart field `image_bytes` (max
+        3MB, 5000x5000) while file_name/group_id stay form fields and
+        join the signature. The answer's `result.photobank_url` is the
+        ONLY image url solution.product.post accepts (error
+        F00-00-10006 rejects third-party CDN links).
+        """
+        api_params: dict = {"file_name": file_name}
+        if group_id:
+            api_params["group_id"] = group_id
+        raw = self._retry(
+            lambda: self._send(
+                "aliexpress.photobank.redefining.uploadimageforsdk",
+                api_params,
+                files={
+                    "image_bytes": (
+                        file_name, image_bytes, "application/octet-stream",
+                    )
+                },
+                timeout=60.0,
+            )
+        )
+        result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
+        url = str(result.get("photobank_url") or "")
+        if not url:
+            raise AliExpressApiError(
+                "AliExpress photobank upload failed: "
+                + str(result.get("error_message") or "no photobank_url"),
+                code=str(result.get("error_code") or ""),
+                category="ISV",
+                request_id=str(raw.get("request_id", "")),
+                retryable=False,
+            )
+        return url
+
+    def list_freight_templates(self) -> list[dict]:
+        """This seller's freight templates (listfreighttemplate, docId 686).
+
+        Doc (solution.product.post): `freight_template_id` is REQUIRED
+        and the default template id 1000 does not work for oversea
+        sellers — the real id comes from the seller center or from
+        this API.
+        """
+        raw = self._post("aliexpress.freight.redefining.listfreighttemplate", {})
+        templates = raw.get("aeop_freight_template_d_t_o_list") or []
+        if isinstance(templates, dict):
+            templates = [templates]
+        return [t for t in templates if isinstance(t, dict)]
+
+    def post_product(self, payload: dict) -> dict:
+        """Post a product (aliexpress.solution.product.post).
+
+        Doc: the whole listing rides ONE form field —
+        `post_product_request` = JSON string. The answer carries
+        `result.product_id` when the listing is accepted.
+        """
+        return self._post(
+            "aliexpress.solution.product.post",
+            {"post_product_request": json.dumps(payload, ensure_ascii=False)},
+        )
+
+    # ------------------------------------------------------------------
     # Doc order flow: freight → address → order → status → tracking
     # ------------------------------------------------------------------
 
@@ -547,10 +619,14 @@ class AlibabaClient:
         seconds and request again". Only throttle/service-unavailable
         failures retry (ISV = our bug, retrying repeats the bug).
         """
+        return self._retry(lambda: self._send(method, api_params))
+
+    def _retry(self, op: Callable[[], dict]) -> dict:
+        """Doc throttle policy: up to 2 extra attempts, sleeping 1-2s."""
         last: AliExpressApiError | None = None
         for attempt in range(3):  # 1 shot + 2 retries
             try:
-                return self._post_once(method, api_params)
+                return op()
             except AliExpressApiError as exc:
                 if not exc.retryable or attempt == 2:
                     raise
@@ -558,9 +634,18 @@ class AlibabaClient:
                 self._sleep(1.0 + 0.5 * attempt)  # doc: 1-2 seconds
         raise last  # pragma: no cover — loop always returns or raises
 
-    def _post_once(self, method: str, api_params: dict) -> dict:
+    def _send(
+        self,
+        method: str,
+        api_params: dict,
+        *,
+        files: dict | None = None,
+        timeout: float = 30.0,
+    ) -> dict:
         """One signed attempt: system params in the QUERY STRING, API
-        params in the POST body — BOTH covered by the signature.
+        params in the POST body — BOTH covered by the signature. When
+        the API takes binary data (photobank) the body becomes
+        multipart: `files` carries the bytes, the rest rides `data`.
         """
         from urllib.parse import urlencode
 
@@ -576,7 +661,8 @@ class AlibabaClient:
         if token:
             query["access_token"] = token
 
-        merged = {**query, **{k: str(v) for k, v in api_params.items()}}
+        body = {k: str(v) for k, v in api_params.items()}
+        merged = {**query, **body}
         sign = self._sign(method, merged)
 
         url = (
@@ -584,9 +670,9 @@ class AlibabaClient:
             + urlencode(query) + "&sign=" + sign
         )
         with httpx.Client(
-            transport=self._transport, timeout=30.0,
+            transport=self._transport, timeout=timeout,
         ) as client:
-            response = client.post(url, data=api_params)
+            response = client.post(url, data=body, files=files)
 
         try:
             raw = response.json()

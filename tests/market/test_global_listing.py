@@ -1,0 +1,85 @@
+"""POP payload builder — solution.product.post field contract (doc)."""
+
+from mape.market.global_listing import (
+    build_global_listing,
+    generate_country_pricing_summary,
+)
+
+
+def _payload(**overrides) -> dict:
+    kwargs = dict(
+        product_title="Thermal Bottle 500ml",
+        product_description="<p>Keep drinks hot</p>",
+        product_id="1005005169097710",
+        images=["https://g02.a.alicdn.com/kf/1.jpg"],
+        category_id=200105144,
+        freight_template_id=703476858,
+        country_pricing={"BR": 4990, "US": 1299},
+        sku_code="MAPE-097710",
+        weight="0.45",
+        package_length=20,
+        package_width=12,
+        package_height=8,
+        languages=[("pt", "Garrafa Térmica", "Frete grátis")],
+    )
+    kwargs.update(overrides)
+    return build_global_listing(**kwargs).to_post_dict()
+
+
+def test_required_post_fields():
+    payload = _payload()
+    assert payload["weight"] == "0.45"
+    assert payload["package_length"] == 20
+    assert payload["package_width"] == 12
+    assert payload["package_height"] == 8
+    assert payload["inventory_deduction_strategy"] == "place_order_withhold"
+    assert payload["freight_template_id"] == 703476858
+    assert payload["language"] == "en"
+    assert payload["main_image_urls_list"]
+
+
+def test_category_and_unit_present_when_configured():
+    payload = _payload(product_unit=100000015)
+    assert payload["aliexpress_category_id"] == 200105144
+    assert payload["product_unit"] == 100000015
+
+
+def test_category_omitted_when_unset():
+    payload = _payload(category_id=0)
+    assert "aliexpress_category_id" not in payload
+
+
+def test_country_prices_key_on_sku_code():
+    entry = (
+        _payload()["multi_country_price_configuration"]["country_price_list"][0]
+        ["sku_price_by_country_list"][0]
+    )
+    assert entry["sku_code"] == "MAPE-097710"
+    assert "sku_id" not in entry
+    assert _payload()["sku_info_list"][0]["sku_code"] == "MAPE-097710"
+
+
+def test_multi_language_lists_built():
+    payload = _payload()
+    assert payload["multi_language_subject_list"][0]["subject"] == "Garrafa Térmica"
+    assert payload["multi_language_description_list"][0]["web_detail"] == "Frete grátis"
+
+
+def test_pricing_summary_shows_sku_code():
+    payload = build_global_listing(
+        product_title="Bottle",
+        product_description="d",
+        product_id="1005005169097710",
+        images=["https://img/1.jpg"],
+        category_id=1,
+        freight_template_id=2,
+        country_pricing={"BR": 4990},
+        sku_code="MAPE-097710",
+        weight="0.45",
+        package_length=20,
+        package_width=12,
+        package_height=8,
+    )
+    summary = generate_country_pricing_summary(payload, {"BR": "Brasil"})
+    assert "MAPE-097710" in summary
+    assert "Brasil" in summary

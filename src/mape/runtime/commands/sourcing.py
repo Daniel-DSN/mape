@@ -824,6 +824,7 @@ def cmd_listing_factory(args) -> int:
     Usage:
         mape listing-factory --sku AE-1005005169097710
         mape listing-factory --keyword "garrafa" --limit 5
+        mape listing-factory --sku AE-1005005169097710 --publish
     """
     import json as json_mod
 
@@ -851,7 +852,18 @@ def cmd_listing_factory(args) -> int:
     else:
         print("  → LLM: not configured (using rule-based translation)")
 
-    factory = ListingFactory(client, llm_config)
+    def _int_env(key: str) -> int:
+        try:
+            return int(env.get(key, "") or 0)
+        except ValueError:
+            return 0
+
+    factory = ListingFactory(
+        client,
+        llm_config,
+        freight_template_id=_int_env("MAPE_AE_FREIGHT_TEMPLATE_ID") or None,
+        category_id=_int_env("MAPE_AE_CATEGORY_ID") or None,
+    )
 
     # Determine product IDs
     product_ids = []
@@ -892,6 +904,14 @@ def cmd_listing_factory(args) -> int:
             print(f"  ✓ {result.product_id} | {result.title[:40]}")
             print(f"    Languages: {len(result.languages_generated)}")
             print(f"    Saved: {path}")
+            if getattr(args, "publish", False):
+                try:
+                    answer = client.post_product(result.listing_payload)
+                    answer_result = answer.get("result") or {}
+                    print(f"    Published: product_id "
+                          f"{answer_result.get('product_id', '?')}")
+                except Exception as exc:
+                    print(f"    ✗ solution.product.post failed: {str(exc)[:100]}")
         else:
             print(f"  ✗ {result.product_id} | ERROR: {result.error_message[:60]}")
 

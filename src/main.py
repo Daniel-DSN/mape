@@ -23,9 +23,10 @@ import os
 import sys
 from pathlib import Path
 
-# `mape` lives right next to this file (src/). When Vercel imports
-# this module the path is usually already there; this covers every
-# other loader.
+# /tmp is the only writable directory on a serverless function — set
+# BEFORE anything resolves data_dir() (audit, vault, token files).
+os.environ.setdefault("MAPE_DATA_DIR", "/tmp/mape-data")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mape.api import create_app  # noqa: E402

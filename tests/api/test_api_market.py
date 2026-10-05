@@ -53,6 +53,14 @@ class FakeAliExpress:
         return {"code": "0"}
 
 
+
+class _Conn:
+    """The hub's ApiConnection shape for tests."""
+
+    def __init__(self, client):
+        self.client = client
+
+
 def _fake_cheapest() -> FakeAliExpress:
     return FakeAliExpress(
         products=[FAKE_CHEAPEST_OFFER, FAKE_CHEAPEST_CHEAPER]
@@ -107,7 +115,8 @@ TS_CASH_FLOW_KEYS = {
 class TestCheapestSearch:
     def test_groups_the_same_product(self, admin_client, monkeypatch):
         monkeypatch.setattr(
-            "mape.api.deps.aliexpress_client", _fake_cheapest
+            "mape.api.hub.aliexpress_client_for",
+            lambda u, s, d: _Conn(_fake_cheapest()),
         )
         response = admin_client.post(
             "/v1/catalog/search", json={"keyword": "garrafa termica"}
@@ -127,14 +136,14 @@ class TestCheapestSearch:
             "alive", "warning", "dead",
         )
 
-    def test_503_without_app_configured(self, admin_client, monkeypatch):
-        monkeypatch.setattr("mape.runtime.env.load_env", lambda: {})
+    def test_403_without_any_api_connected(self, admin_client, monkeypatch):
+        monkeypatch.setattr("mape.api.hub.load_env", lambda: {})
         response = admin_client.post(
             "/v1/catalog/search", json={"keyword": "garrafa termica"}
         )
 
-        assert response.status_code == 503
-        assert "MAPE_AE_APP_KEY" in response.json()["detail"]
+        assert response.status_code == 403
+        assert "configure" in response.json()["detail"]
 
     def test_operator_is_forbidden(self, operator_client):
         response = operator_client.post(
@@ -157,7 +166,8 @@ class TestCheapestSearch:
 
     def test_search_is_audited(self, admin_client, monkeypatch):
         monkeypatch.setattr(
-            "mape.api.deps.aliexpress_client", _fake_cheapest
+            "mape.api.hub.aliexpress_client_for",
+            lambda u, s, d: _Conn(_fake_cheapest()),
         )
         admin_client.post("/v1/catalog/search", json={"keyword": "garrafa"})
 
@@ -184,7 +194,8 @@ class TestArbitrageSearch:
 
     def test_finds_the_spread(self, admin_client, monkeypatch):
         monkeypatch.setattr(
-            "mape.api.deps.aliexpress_client", self._fake
+            "mape.api.hub.aliexpress_client_for",
+            lambda u, s, d: _Conn(self._fake()),
         )
         response = admin_client.post(
             "/v1/arbitrage/search",

@@ -28,8 +28,16 @@ def load_env() -> dict[str, str]:
 
 
 def data_dir() -> Path:
-    """The local state directory — creates it if missing."""
-    path = project_root() / "data"
+    """The local state directory — creates it if missing.
+
+    MAPE_DATA_DIR wins (serverless: /tmp, the only writable place);
+    otherwise the project's data/ (local dev and CLI). Careful:
+    ``Path("")`` is truthy — test the STRING, not the Path.
+    """
+    import os
+
+    override = os.environ.get("MAPE_DATA_DIR", "").strip()
+    path = Path(override) if override else project_root() / "data"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

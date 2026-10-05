@@ -206,12 +206,21 @@ def search_cheapest_suppliers(
 
     AliExpress text.search → same-product clusters (Jaccard ≥ 0.40);
     only groups with 2+ offers survive, because one offer is not a
-    comparison. 503 when the AliExpress app/token is missing.
+    comparison. Runs through the USER's own API connection (keys and
+    tokens sealed in their row) — 403 when they haven't connected one.
     """
     from ...market.cheapest_source import cluster_products
-    from ..deps import aliexpress_client
+    from ..hub import ApiNotConfigured, aliexpress_client_for
 
-    client = aliexpress_client()
+    try:
+        connection = aliexpress_client_for(user, state.user_apis, state.data_dir)
+    except ApiNotConfigured:
+        raise HTTPException(
+            status_code=403,
+            detail="configure sua API AliExpress primeiro: "
+                   "PUT /v1/apis/aliexpress/keys",
+        )
+    client = connection.client
     raw = client.search_products(body.keyword, page_size=50)
     products = (raw.get("data") or {}).get("products") or []
     clusters = cluster_products(products, similarity_threshold=0.40)

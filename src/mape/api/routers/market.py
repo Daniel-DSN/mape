@@ -139,11 +139,12 @@ def arbitrage_search(
 
     Buy where it's cheap, sell where it's expensive: the scanner
     fetches both ship-to prices and the margin floor (15%) judges
-    viability. 503 when AliExpress is not connected.
+    viability. Runs through the USER's own API connection — 403 when
+    they haven't connected one.
     """
     from ...market.arbitrage import scan_products
     from ...translator.aliexpress import AliexpressTranslator
-    from ..deps import aliexpress_client
+    from ..hub import ApiNotConfigured, aliexpress_client_for
 
     buy = body.buy.upper().strip()
     sell = body.sell.upper().strip()
@@ -159,7 +160,17 @@ def arbitrage_search(
                    f"known: {', '.join(sorted(CURRENCIES))}",
         )
 
-    client = aliexpress_client()
+    try:
+        connection = aliexpress_client_for(
+            user, state.user_apis, state.data_dir,
+        )
+    except ApiNotConfigured:
+        raise HTTPException(
+            status_code=403,
+            detail="configure sua API AliExpress primeiro: "
+                   "PUT /v1/apis/aliexpress/keys",
+        )
+    client = connection.client
     translator = AliexpressTranslator(client)
     products = translator.search_by_keyword(body.keyword, page_size=10)
     candidates = [(p.product_id, p.title) for p in products]

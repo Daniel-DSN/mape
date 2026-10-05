@@ -3,12 +3,17 @@
 import { errorMessage } from '../lib/errors'
 
 export function ErrorPanel({ error }: { error: unknown }) {
+  const isDev =
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname)
   return (
     <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-400">
       {errorMessage(error)}
-      <p className="mt-1 text-xs text-red-500/70">
-        Make sure the backend is running: <code>python -m mape panel</code>
-      </p>
+      {isDev && (
+        <p className="mt-1 text-xs text-red-500/70">
+          Make sure the backend is running: <code>python -m mape panel</code>
+        </p>
+      )}
     </div>
   )
 }

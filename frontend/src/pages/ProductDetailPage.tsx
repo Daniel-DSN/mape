@@ -172,7 +172,7 @@ export function ProductDetailPage() {
 function BackLink() {
   return (
     <Link
-      to="/"
+      to="/catalog"
       className="inline-block text-sm text-zinc-500 transition-colors hover:text-zinc-200"
     >
       ← Catalog

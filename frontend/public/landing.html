@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-container": "#6c4f00", "on-background": "#e5e1e4", "on-tertiary-fixed-variant": "#930013", "inverse-on-surface": "#313032", "on-error": "#690005", "surface-container-highest": "#353437", "on-secondary-container": "#00311f", "on-secondary": "#003824", "on-tertiary-fixed": "#410004", "primary-container": "#fbbf24", "surface-dim": "#131315", "outline-variant": "#4f4633", "surface-container-high": "#2a2a2c", "surface-container": "#201f22", "on-primary-fixed-variant": "#5c4300", "error": "#ffb4ab", "on-error-container": "#ffdad6", "surface-tint": "#f9bd22", "tertiary": "#ffdcd9", "on-primary": "#402d00", "on-tertiary": "#68000a", "surface-bright": "#39393b", "outline": "#9c8f79", "error-container": "#93000a", "secondary": "#4edea3", "secondary-container": "#00a572", "tertiary-container": "#ffb6b0", "background": "#131315", "inverse-primary": "#795900", "tertiary-fixed-dim": "#ffb3ad", "secondary-fixed-dim": "#4edea3", "primary-fixed": "#ffdf9f", "surface-variant": "#353437", "primary-fixed-dim": "#f9bd22", "primary": "#ffe1a7", "surface-container-low": "#1c1b1d", "on-tertiary-container": "#aa091b", "on-surface": "#e5e1e4", "surface": "#131315", "on-secondary-fixed-variant": "#005236", "surface-container-lowest": "#0e0e10", "inverse-surface": "#e5e1e4", "on-secondary-fixed": "#002113", "tertiary-fixed": "#ffdad7", "on-surface-variant": "#d3c5ac", "on-primary-fixed": "#261a00", "secondary-fixed": "#6ffbbe" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "margin-mobile": "1rem", "space-xl": "2.5rem", "space-sm": "0.5rem", "gutter": "1.5rem", "gutter-mobile": "0.75rem", "space-lg": "1.5rem", "margin": "2rem", "space-xs": "0.25rem" }, "fontFamily": { "metric-xl": [ "JetBrains Mono" ], "headline-md": [ "Manrope" ], "headline-lg": [ "Manrope" ], "body-lg": [ "JetBrains Mono" ], "body-md": [ "JetBrains Mono" ], "label-sm": [ "JetBrains Mono" ], "body-sm": [ "JetBrains Mono" ], "label-md": [ "JetBrains Mono" ], "metric-lg": [ "JetBrains Mono" ], "display-lg-mobile": [ "Manrope" ], "display-lg": [ "Manrope" ], "headline-xl": [ "Manrope" ] }, "fontSize": { "metric-xl": [ "36px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "600" } ], "headline-md": [ "20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-lg": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" } ], "body-lg": [ "16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "400" } ], "body-md": [ "14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" } ], "label-sm": [ "10px", { "lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "600" } ], "body-sm": [ "12px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500" } ], "metric-lg": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" } ], "display-lg-mobile": [ "36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" } ], "display-lg": [ "48px", { "lineHeight": "56px", "letterSpacing": "-0.03em", "fontWeight": "800" } ], "headline-xl": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-surface-container-lowest text-on-surface font-body-md text-body-md antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-highest/80 shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="h-20 max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><img alt="Mape D'déias Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKazTdtRIK2irHsKh__50i9lVMQTPpPKLzedUR5qhPLsmEIOPbUp2aSsewz1rzpaaOV75vENMiy2K_mYjFr7Q-tuUmmqzk7dXp6mCakb4xgj2iX6Balbj0hFY0-Du2gsqXSarnIJcmmf71mlZvYArdYFHk_DapAVHa2ZLRyyFX6WnnYpO-xGynqwEQgxttW3nO-cg3S9VoNipL7rSp9-E3gpsVGxSZMclnOkyTOHu-fMIS6-mphWXAWg"/><div class="flex items-center gap-space-xs"><span class="font-headline-lg text-headline-lg text-primary-container tracking-tight">Mape</span><span class="px-space-xs py-0.5 rounded-full bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant uppercase">by D'déias Store</span></div></div><nav class="hidden xl:flex items-center gap-space-md" data-active-classes="bg-surface-container-high text-primary-container font-semibold rounded-DEFAULT px-space-sm py-space-xs"><a class="text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors py-space-xs px-space-sm" data-path="a-formula" href="#formula">A Fórmula</a><a class="text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors py-space-xs px-space-sm" data-path="como-funciona" href="#como-funciona">Como Funciona</a><a class="text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors py-space-xs px-space-sm" data-path="funcionalidades" href="#funcionalidades">Funcionalidades</a><a class="text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors py-space-xs px-space-sm" data-path="metricas-e-leis" href="#metricas-e-leis">Métricas &amp; Leis</a><a class="text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors py-space-xs px-space-sm" data-path="dre-e-margem" href="#dre-e-margem">DRE &amp; Margem</a></nav><div class="flex items-center gap-space-sm"><a class="hidden sm:inline-flex items-center px-space-sm py-space-xs rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface border border-surface-container-high hover:border-outline-variant font-label-md text-label-md transition-all" data-path="documentacao-api" href="/docs">Documentação API</a><a class="inline-flex items-center px-space-md py-space-xs rounded-DEFAULT bg-primary-container hover:bg-primary-fixed-dim text-on-primary-container font-headline-md text-label-md font-bold tracking-tight shadow-[0_0_20px_rgba(251,191,36,0.25)] transition-all" data-path="entrar-no-painel" href="/catalog">Entrar no painel</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-surface-container-lowest min-h-screen"><div class="flex flex-col w-full">
+<!-- Keyframe and utility injection for marquee & halo animations -->
+<style>
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-infinite-marquee {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 28s linear infinite;
+    }
+    .animate-infinite-marquee:hover {
+      animation-play-state: paused;
+    }
+    .glow-amber-subtle {
+      box-shadow: 0 0 50px -10px rgba(251, 191, 36, 0.18);
+    }
+    .glow-amber-strong {
+      box-shadow: 0 0 35px -4px rgba(251, 191, 36, 0.32);
+    }
+    .glow-emerald-badge {
+      box-shadow: 0 0 16px -2px rgba(16, 185, 129, 0.35);
+    }
+  </style>
+<!-- =========================================================================
+       SECTION 1: HERO SECTION
+       ========================================================================= -->
+<section class="relative w-full overflow-hidden bg-surface-container-lowest px-margin pt-space-xl pb-24">
+<!-- Atmospheric Ambient Glows (kiln-fired amber aura) -->
+<div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[480px] bg-primary-container/10 rounded-full blur-[140px]"></div>
+<div class="pointer-events-none absolute top-1/3 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-[120px]"></div>
+<div class="max-w-7xl mx-auto flex flex-col items-center text-center relative z-10">
+<!-- Status Chip -->
+<div class="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-surface-container-high border-none mb-space-md">
+<span class="inline-block w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
+          Mape Engine v4.2 • Remessa Conforme &amp; Arbitragem Ativa
+        </span>
+</div>
+<!-- Main Headline -->
+<h1 class="font-display-lg text-display-lg text-primary text-balance max-w-4xl tracking-tight leading-tight">
+        Uma fórmula. <span class="text-primary-container drop-shadow-[0_0_24px_rgba(251,191,36,0.3)]">Margens honestas.</span>
+</h1>
+<!-- Subtitle -->
+<p class="mt-space-md max-w-2xl font-body-lg text-body-lg text-on-surface-variant text-balance leading-relaxed">
+        O Mape encontra o produto no AliExpress, calcula o piso de margem e escolhe o fornecedor vivo mais barato por país.
+      </p>
+<!-- Action Buttons -->
+<div class="mt-space-lg flex flex-wrap items-center justify-center gap-space-md">
+<a class="inline-flex items-center gap-space-xs px-space-lg py-3.5 rounded-DEFAULT bg-primary-container text-on-primary-container font-headline-md text-label-md font-bold transition-all duration-200 hover:bg-primary-fixed-dim hover:scale-[1.02] shadow-[0_0_28px_rgba(251,191,36,0.35)]" href="#formula">
+<span class="material-symbols-outlined text-[20px]">terminal</span>
+<span>Entrar no painel</span>
+</a>
+<a class="inline-flex items-center gap-space-xs px-space-lg py-3.5 rounded-DEFAULT bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-headline-md text-label-md transition-all duration-200 shadow-sm" href="#como-funciona">
+<span>Ver como funciona</span>
+<span class="material-symbols-outlined text-[18px] text-primary-container">arrow_forward</span>
+</a>
+</div>
+<!-- High-Fidelity 3D-Tilt Mockup Dashboard -->
+<div class="mt-space-xl w-full max-w-4xl relative">
+<!-- Glow Backlight -->
+<div class="absolute inset-0 bg-primary-container/10 rounded-2xl blur-3xl -z-10 transform scale-95"></div>
+<div class="w-full rounded-2xl bg-surface-container-low/95 p-space-lg md:p-space-xl shadow-2xl backdrop-blur-xl relative overflow-hidden transition-all duration-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+<!-- Glass Top Header -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-md mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="flex gap-1.5">
+<span class="w-3 h-3 rounded-full bg-error/60 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-primary-container/60 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-secondary/60 inline-block"></span>
+</div>
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider pl-2">SKU-BR-78921 // LIVE ARBITRAGE STREAM</span>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-highest px-3 py-1 rounded-full">
+<span class="material-symbols-outlined text-secondary text-[16px]">sync</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">USD/BRL R$ 5,42 • CÂMBIO REAL-TIME</span>
+</div>
+</div>
+<!-- Product Details & Metrics Split -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-space-md text-left">
+<!-- Left Info Panel -->
+<div class="md:col-span-7 flex flex-col justify-between space-y-space-md">
+<div>
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-highest font-label-sm text-label-sm text-primary-container uppercase">Eletrônicos &amp; Casa</span>
+<span class="px-2 py-0.5 rounded bg-secondary-container/20 font-label-sm text-label-sm text-secondary">Estoque Auditado: 1.480 un</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-primary tracking-tight">Luminária Levitação Magnética LED</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Cálculo de margem viva via Remessa Conforme + AliExpress Direct.</p>
+</div>
+<!-- Price Matrix Block -->
+<div class="grid grid-cols-2 gap-space-sm bg-surface-container p-space-md rounded-DEFAULT">
+<div>
+<span class="font-label-sm text-label-sm text-outline uppercase block">Custo Fornecedor Vivo</span>
+<div class="font-metric-xl text-metric-xl text-on-surface mt-0.5">R$ 42,10</div>
+<span class="font-body-sm text-body-sm text-outline-variant mt-0.5 block">Packet Standard (9-14d)</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm text-outline uppercase block">Preço Sugerido (Piso)</span>
+<div class="font-metric-xl text-metric-xl text-primary-container mt-0.5">R$ 139,90</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 block">Markup 3.32x Aplicado</span>
+</div>
+</div>
+<!-- Margem Líquida Highlight Badge -->
+<div class="p-space-md rounded-DEFAULT bg-secondary-container/15 flex items-center justify-between glow-emerald-badge">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[24px]">verified</span>
+<div>
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider block font-semibold">Margem Líquida Segura</span>
+<span class="font-headline-md text-headline-md text-secondary font-bold">52.4% (R$ 73,30 líquido)</span>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm font-bold uppercase">Aprovado</span>
+</div>
+</div>
+<!-- Right Visual & Supplier Node -->
+<div class="md:col-span-5 flex flex-col justify-between space-y-space-md bg-surface-container p-space-md rounded-DEFAULT">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Auditoria de Curva de Margem</span>
+<span class="font-label-sm text-label-sm text-secondary">+14.2% mês</span>
+</div>
+<!-- Mini SVG Chart -->
+<div class="w-full h-24 bg-surface-container-lowest rounded-md p-2 flex items-end relative overflow-hidden">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 200 60">
+<defs>
+<lineargradient id="chartGrad" x1="0%" x2="0%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#4edea3" stop-opacity="0.35"></stop>
+<stop offset="100%" stop-color="#4edea3" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path d="M 0,55 Q 30,50 60,38 T 120,24 T 170,12 T 200,4 L 200,60 L 0,60 Z" fill="url(#chartGrad)"></path>
+<path d="M 0,55 Q 30,50 60,38 T 120,24 T 170,12 T 200,4" fill="none" stroke="#4edea3" stroke-linecap="round" stroke-width="2.5"></path>
+<!-- Points -->
+<circle cx="60" cy="38" fill="#fbbf24" r="3"></circle>
+<circle cx="120" cy="24" fill="#fbbf24" r="3"></circle>
+<circle cx="200" cy="4" fill="#4edea3" r="4"></circle>
+</svg>
+</div>
+<div class="flex justify-between items-center mt-2 text-outline font-label-sm text-label-sm">
+<span>Dia 01</span>
+<span>Checkpoint ICMS</span>
+<span>Piso Atual</span>
+</div>
+</div>
+<!-- Supplier Live Badge -->
+<div class="pt-space-sm bg-surface-container-high p-3 rounded-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-headline-md text-body-sm text-on-surface font-semibold">Shenzhen Direct Hub</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold">99.4% entrega</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Status: <strong class="text-primary">Fornecedor Vivo</strong> (API Heartbeat 2m atrás)</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 2: MARQUEE DE CONFIANÇA (PRODUTOS AUDITADOS)
+       ========================================================================= -->
+<section class="w-full bg-surface-container-low py-space-lg overflow-hidden relative">
+<div class="max-w-7xl mx-auto px-margin mb-3 flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary-container text-[18px]">verified_user</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Loop Contínuo de Auditoria ao Vivo</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold">● FEED SINCRONIZADO</span>
+</div>
+<!-- Infinite Scroll Wrapper -->
+<div class="w-full overflow-hidden flex relative">
+<div class="pointer-events-none absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-surface-container-low to-transparent z-10"></div>
+<div class="pointer-events-none absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-surface-container-low to-transparent z-10"></div>
+<div class="animate-infinite-marquee flex items-center gap-space-md py-1">
+<!-- Item 1 -->
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Luminária Magnética LED</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 28,40 → Venda: R$ 89,90</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +58%
+          </span>
+</div>
+<!-- Item 2 -->
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Mini Seladora a Vácuo USB</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 19,10 → Venda: R$ 64,50</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +54%
+          </span>
+</div>
+<!-- Item 3 -->
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Teclado Mecânico Compacto RGB</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 84,00 → Venda: R$ 249,00</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +61%
+          </span>
+</div>
+<!-- Item 4 -->
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Triturador Alho USB Sem Fio</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 14,80 → Venda: R$ 49,90</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +51%
+          </span>
+</div>
+<!-- Item 5 -->
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Organizador Acrílico Giratório 360°</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 33,20 → Venda: R$ 98,00</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +55%
+          </span>
+</div>
+<!-- DUPLICATE FOR INFINITE LOOP EFFECT -->
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Luminária Magnética LED</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 28,40 → Venda: R$ 89,90</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +58%
+          </span>
+</div>
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Mini Seladora a Vácuo USB</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 19,10 → Venda: R$ 64,50</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +54%
+          </span>
+</div>
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Teclado Mecânico Compacto RGB</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 84,00 → Venda: R$ 249,00</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +61%
+          </span>
+</div>
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Triturador Alho USB Sem Fio</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 14,80 → Venda: R$ 49,90</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +51%
+          </span>
+</div>
+<div class="flex items-center gap-space-md bg-surface-container-high px-space-md py-2.5 rounded-DEFAULT shrink-0 shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface font-semibold">Organizador Acrílico Giratório 360°</span>
+<span class="font-body-sm text-body-sm text-outline">Custo: R$ 33,20 → Venda: R$ 98,00</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+            margem ✓ +55%
+          </span>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 3: A FÓRMULA (MATEMÁTICA INVIOLÁVEL)
+       ========================================================================= -->
+<section class="w-full bg-surface-container-lowest py-24 px-margin relative" id="formula">
+<div class="max-w-7xl mx-auto flex flex-col items-center">
+<!-- Section Tag -->
+<span class="font-label-sm text-label-sm text-primary-container uppercase tracking-widest px-space-md py-1 bg-primary-container/10 rounded-full mb-space-sm">
+        03 // Arquitetura Algorítmica
+      </span>
+<!-- Equation Title Banner -->
+<div class="w-full my-space-md p-space-md md:p-space-lg rounded-2xl bg-surface-container-low text-center glow-amber-subtle">
+<span class="font-label-md text-label-md text-outline-variant block mb-1 uppercase tracking-wider">A Regra Fundamental do Atravessador</span>
+<div class="font-metric-xl text-headline-xl md:text-metric-xl text-primary font-bold tracking-tight">
+          preço justo = <span class="text-on-surface">custo vivo</span> + <span class="text-on-surface">taxas reais</span> + <span class="text-secondary drop-shadow-[0_0_15px_rgba(78,222,163,0.3)]">piso de margem</span>
+</div>
+</div>
+<!-- Staggered Pillar Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md w-full mt-space-lg">
+<!-- Card 1 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high transition-all duration-300 hover:-translate-y-1.5 hover:bg-surface-container-highest shadow-md flex flex-col justify-between">
+<div>
+<div class="w-12 h-12 rounded-DEFAULT bg-primary-container/10 flex items-center justify-center text-primary-container mb-space-md">
+<span class="material-symbols-outlined text-[26px]">inventory_2</span>
+</div>
+<div class="font-label-sm text-label-sm text-outline uppercase">Componente 01</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mt-1 mb-space-xs font-bold">Custo vivo do fornecedor</h3>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Monitoramento milissegundo de oscilação de estoque e frete Packet Standard do AliExpress por SKU. Nenhum centavo é presumido; a cotação é puxada na hora da requisição.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-outline-variant font-label-sm text-label-sm">
+<span>AUDITORIA: ESTOQUE REAL</span>
+<span class="text-secondary">PULSO ATIVO</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high transition-all duration-300 hover:-translate-y-1.5 hover:bg-surface-container-highest shadow-md flex flex-col justify-between">
+<div>
+<div class="w-12 h-12 rounded-DEFAULT bg-primary-container/10 flex items-center justify-center text-primary-container mb-space-md">
+<span class="material-symbols-outlined text-[26px]">receipt_long</span>
+</div>
+<div class="font-label-sm text-label-sm text-outline uppercase">Componente 02</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mt-1 mb-space-xs font-bold">Taxas reais do canal</h3>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Dedução automática de gateways (Mercado Pago e Stripe), impostos alfandegários do Remessa Conforme (ICMS/II) e taxa fixa de checkout sem surpresas no fechamento fiscal.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-outline-variant font-label-sm text-label-sm">
+<span>DEDUÇÃO: REMESSA CONFORME</span>
+<span class="text-secondary">PRECISÃO FISCAL</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high transition-all duration-300 hover:-translate-y-1.5 hover:bg-surface-container-highest shadow-md flex flex-col justify-between">
+<div>
+<div class="w-12 h-12 rounded-DEFAULT bg-secondary/10 flex items-center justify-center text-secondary mb-space-md">
+<span class="material-symbols-outlined text-[26px]">gavel</span>
+</div>
+<div class="font-label-sm text-label-sm text-outline uppercase">Componente 03</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mt-1 mb-space-xs font-bold">Piso de margem inviolável</h3>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Trava matemática pura: se o lucro líquido após despesas for inferior ao piso percentual configurado pelo operador, o anúncio é bloqueado e não sobe para a loja.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-outline-variant font-label-sm text-label-sm">
+<span>TRAVA: ZERO PREJUÍZO</span>
+<span class="text-secondary">PROTEÇÃO 100%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 4: COMO FUNCIONA (PIPELINE DE 4 PASSOS)
+       ========================================================================= -->
+<section class="w-full bg-surface-container-low py-24 px-margin relative" id="como-funciona">
+<div class="max-w-7xl mx-auto flex flex-col">
+<!-- Section Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
+<div>
+<span class="font-label-sm text-label-sm text-primary-container uppercase tracking-widest px-space-md py-1 bg-primary-container/10 rounded-full inline-block mb-space-xs">
+            04 // Fluxo Operacional
+          </span>
+<h2 class="font-headline-xl text-headline-xl text-primary font-bold">Como funciona a travessia de dados</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md">
+          Do armazém internacional até a compensação bancária no Brasil em 4 etapas lineares e monitoradas.
+        </p>
+</div>
+<!-- Pipeline Container -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-md relative">
+<!-- Connecting Amber Bar for Desktop -->
+<div class="hidden md:block absolute top-10 left-12 right-12 h-0.5 bg-gradient-to-r from-primary-container via-secondary to-primary-container opacity-30 z-0"></div>
+<!-- Step 1 -->
+<div class="p-space-lg rounded-2xl bg-surface-container relative z-10 transition-all duration-300 hover:-translate-y-2 hover:bg-surface-container-high shadow-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center text-primary-container font-headline-md text-headline-md font-bold mb-space-md shadow-sm">
+            01
+          </div>
+<div class="flex items-center gap-space-xs text-primary-container mb-1">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Fonte Direta</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Busca no AliExpress</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs leading-relaxed">
+            Varredura inteligente de catálogos e classificação instantânea de fornecedores ativos com estoque real auditado.
+          </p>
+</div>
+<!-- Step 2 -->
+<div class="p-space-lg rounded-2xl bg-surface-container relative z-10 transition-all duration-300 hover:-translate-y-2 hover:bg-surface-container-high shadow-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center text-primary-container font-headline-md text-headline-md font-bold mb-space-md shadow-sm">
+            02
+          </div>
+<div class="flex items-center gap-space-xs text-primary-container mb-1">
+<span class="material-symbols-outlined text-[18px]">functions</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Inteligência</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Fórmula (preço/país)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs leading-relaxed">
+            Algoritmo de precificação dinâmica convertendo taxas alfandegárias, cotação cambial e margens invioláveis.
+          </p>
+</div>
+<!-- Step 3 -->
+<div class="p-space-lg rounded-2xl bg-surface-container relative z-10 transition-all duration-300 hover:-translate-y-2 hover:bg-surface-container-high shadow-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center text-primary-container font-headline-md text-headline-md font-bold mb-space-md shadow-sm">
+            03
+          </div>
+<div class="flex items-center gap-space-xs text-primary-container mb-1">
+<span class="material-symbols-outlined text-[18px]">storefront</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Publicação</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Anúncio (listagem POP)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs leading-relaxed">
+            Geração imediata de títulos comerciais, imagens tratadas sem marcas asiáticas e descrições focadas em conversão.
+          </p>
+</div>
+<!-- Step 4 -->
+<div class="p-space-lg rounded-2xl bg-surface-container relative z-10 transition-all duration-300 hover:-translate-y-2 hover:bg-surface-container-high shadow-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center text-secondary font-headline-md text-headline-md font-bold mb-space-md shadow-sm">
+            04
+          </div>
+<div class="flex items-center gap-space-xs text-secondary mb-1">
+<span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Liquidação</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Venda (caixa &amp; split)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs leading-relaxed">
+            Fechamento no checkout integrado com troco, cupons promocionais e despacho automatizado do pedido para a origem.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 5: FUNCIONALIDADES (GRID 6 CARDS)
+       ========================================================================= -->
+<section id="funcionalidades" class="w-full bg-surface-container-lowest py-24 px-margin">
+<div class="max-w-7xl mx-auto flex flex-col">
+<div class="text-center max-w-3xl mx-auto mb-space-xl">
+<span class="font-label-sm text-label-sm text-primary-container uppercase tracking-widest px-space-md py-1 bg-primary-container/10 rounded-full inline-block mb-space-xs">
+          05 // Módulos Operacionais
+        </span>
+<h2 class="font-headline-xl text-headline-xl text-primary font-bold">Módulos construídos para comerciantes soberanos</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
+          Substitua planilhas frágeis e extensões instáveis por uma suíte de engenharia de margem completa.
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
+<!-- Feature 1 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high hover:bg-surface-container-highest transition-all duration-300 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="material-symbols-outlined text-primary-container text-[28px]">filter_alt</span>
+<span class="font-label-sm text-label-sm text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-full font-semibold">FILTRAGEM</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Busca multi-filtro</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">
+              Filtre por prazos de frete rápido (Packet Standard), avaliação do vendedor superior a 95% e envios prioritários sem atrasos crônicos.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">check</span>
+<span>Eliminação de produtos fantasmas</span>
+</div>
+</div>
+<!-- Feature 2 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high hover:bg-surface-container-highest transition-all duration-300 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="material-symbols-outlined text-primary-container text-[28px]">vital_signs</span>
+<span class="font-label-sm text-label-sm text-secondary bg-secondary-container/15 px-2 py-0.5 rounded-full font-semibold">HEARTBEAT</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Fornecedores vivos</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">
+              Detecção algorítmica de fornecedores inativos ou anúncios com estoque falso antes mesmo de você gastar tempo ou tráfego vendendo.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">check</span>
+<span>Alerta de descontinuação em 120s</span>
+</div>
+</div>
+<!-- Feature 3 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high hover:bg-surface-container-highest transition-all duration-300 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="material-symbols-outlined text-primary-container text-[28px]">travel_explore</span>
+<span class="font-label-sm text-label-sm text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-full font-semibold">LOGÍSTICA</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Arbitragem entre países</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">
+              Compare em tela única suprimentos da China, galpões nos EUA e estoques locais já nacionalizados no Brasil para otimizar custo e prazo.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">check</span>
+<span>Rotas CN • US • BR conectadas</span>
+</div>
+</div>
+<!-- Feature 4 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high hover:bg-surface-container-highest transition-all duration-300 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="material-symbols-outlined text-primary-container text-[28px]">calculate</span>
+<span class="font-label-sm text-label-sm text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-full font-semibold">PDV / CHECKOUT</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Caixa com troco e cupom</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">
+              Módulo de PDV adaptável para vendas online ou balcão físico, calculando sangrias, trocos exatos e regras de cupons parametrizadas.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">check</span>
+<span>Fluxo omnichannel unificado</span>
+</div>
+</div>
+<!-- Feature 5 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high hover:bg-surface-container-highest transition-all duration-300 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="material-symbols-outlined text-secondary text-[28px]">query_stats</span>
+<span class="font-label-sm text-label-sm text-secondary bg-secondary-container/15 px-2 py-0.5 rounded-full font-semibold">CONTÁBIL</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Relatórios DRE &amp; Margem</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">
+              Demonstrativo de Resultado do Exercício consolidado com receita líquida, custos de aquisição (CAC), EBITDA e margem de contribuição instantânea.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">check</span>
+<span>Exportação pronta para contador</span>
+</div>
+</div>
+<!-- Feature 6 -->
+<div class="p-space-lg rounded-2xl bg-surface-container-high hover:bg-surface-container-highest transition-all duration-300 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="material-symbols-outlined text-primary-container text-[28px]">enhanced_encryption</span>
+<span class="font-label-sm text-label-sm text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-full font-semibold">SEGURANÇA</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold">APIs com chaves cifradas</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">
+              Suas credenciais do AliExpress, Mercado Pago e ERPs criptografadas em repouso com algoritmo militar AES-256 e rotação automática de tokens.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">check</span>
+<span>Zero custódia em texto puro</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 6: NÚMEROS QUE PROVAM (ESTATÍSTICAS TABULARES)
+       ========================================================================= -->
+<section id="metricas-e-leis" class="w-full bg-surface-container-low py-24 px-margin relative">
+<div class="max-w-7xl mx-auto flex flex-col">
+<div class="text-left mb-space-lg">
+<span class="font-label-sm text-label-sm text-primary-container uppercase tracking-widest px-space-md py-1 bg-primary-container/10 rounded-full inline-block mb-space-xs">
+          06 // Métricas de Soberania
+        </span>
+<h2 class="font-headline-xl text-headline-xl text-primary font-bold">Métricas comprovadas em volume de operação</h2>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Metric 1 -->
+<div class="p-space-lg rounded-2xl bg-surface-container shadow-sm flex flex-col justify-between">
+<div>
+<div class="font-display-lg text-display-lg text-primary-container tracking-tight">9 leis</div>
+<div class="font-headline-md text-body-md text-on-surface font-semibold mt-2">Leis de Checkpoint</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 leading-relaxed">
+              Filtros estritos que um produto deve ultrapassar antes de ser liberado para catálogo ou anúncio comercial.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs font-label-sm text-label-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">shield</span> Trava de integridade
+          </div>
+</div>
+<!-- Metric 2 -->
+<div class="p-space-lg rounded-2xl bg-surface-container shadow-sm flex flex-col justify-between">
+<div>
+<div class="font-display-lg text-display-lg text-primary-container tracking-tight">40 países</div>
+<div class="font-headline-md text-body-md text-on-surface font-semibold mt-2">Rotas Mapeadas</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 leading-relaxed">
+              Hubs logísticos e malhas de despacho monitoradas com prazos de entrega e compliance aduaneiro contínuo.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs font-label-sm text-label-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">public</span> Cobertura global
+          </div>
+</div>
+<!-- Metric 3 -->
+<div class="p-space-lg rounded-2xl bg-surface-container shadow-sm flex flex-col justify-between">
+<div>
+<div class="font-display-lg text-display-lg text-secondary tracking-tight">100%</div>
+<div class="font-headline-md text-body-md text-on-surface font-semibold mt-2">Margem Auditável</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 leading-relaxed">
+              Cada centavo faturado tem rastreio direto da compra inicial, tributos retidos e split de gateway conferidos.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs font-label-sm text-label-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">fact_check</span> Precisão contábil
+          </div>
+</div>
+<!-- Metric 4 -->
+<div class="p-space-lg rounded-2xl bg-surface-container shadow-sm flex flex-col justify-between">
+<div>
+<div class="font-display-lg text-display-lg text-primary-container tracking-tight">12h</div>
+<div class="font-headline-md text-body-md text-on-surface font-semibold mt-2">Ciclo de Sessão</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 leading-relaxed">
+              Tokenização de credenciais de curto prazo com revogação forçada contra sequestro de sessão de vendedor.
+            </p>
+</div>
+<div class="mt-space-md pt-space-xs font-label-sm text-label-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">lock_reset</span> Chaves seguras
+          </div>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 7: CTA FINAL (CHAMADA COM GRADIENTE RADIAL ÂMBAR)
+       ========================================================================= -->
+<section id="dre-e-margem" class="w-full bg-surface-container-lowest py-24 px-margin relative overflow-hidden">
+<!-- Radial Ambient Gradient -->
+<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+<div class="w-[800px] h-[500px] bg-primary-container/15 rounded-full blur-[140px] opacity-75"></div>
+</div>
+<div class="max-w-4xl mx-auto p-space-xl md:p-20 rounded-3xl bg-surface-container-low/90 backdrop-blur-2xl relative z-10 text-center glow-amber-strong">
+<span class="font-label-sm text-label-sm text-primary-container uppercase tracking-widest px-space-md py-1 bg-primary-container/10 rounded-full inline-block mb-space-md">
+        Próximo Passo
+      </span>
+<h2 class="font-display-lg text-display-lg text-primary font-extrabold tracking-tight leading-tight">
+        Pronto pra atravessar com honestidade?
+      </h2>
+<p class="mt-space-md max-w-xl mx-auto font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
+        Sem promessas fáceis. Apenas matemática precisa, fornecedores reais e controle do seu caixa.
+      </p>
+<div class="mt-space-xl flex flex-col sm:flex-row items-center justify-center gap-space-md">
+<a class="w-full sm:w-auto inline-flex items-center justify-center gap-space-sm px-space-xl py-4 rounded-DEFAULT bg-primary-container text-on-primary-container font-headline-md text-label-md font-bold hover:bg-primary-fixed-dim transition-all duration-200 hover:scale-[1.02] shadow-[0_0_30px_rgba(251,191,36,0.4)]" href="#conectar-api">
+<span class="material-symbols-outlined text-[20px]">key</span>
+<span>Conectar minha API AliExpress</span>
+</a>
+</div>
+<!-- Trust Stamp -->
+<div class="mt-space-lg flex items-center justify-center gap-2 text-outline font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[16px]">lock</span>
+<span>suas chaves, seus tokens — cifrados em repouso com AES-256</span>
+</div>
+</div>
+</section>
+<!-- =========================================================================
+       SECTION 8: RODAPÉ E IDENTIDADE INSTITUCIONAL
+       ========================================================================= -->
+<section class="w-full bg-surface-container-low py-16 px-margin">
+<div class="max-w-7xl mx-auto flex flex-col gap-space-xl">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-space-lg">
+<!-- Brand Narrative Col -->
+<div class="md:col-span-6 flex flex-col space-y-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-lg text-headline-lg text-primary-container tracking-tight">Mape</span>
+<span class="font-body-sm text-body-sm text-outline">— o sistema atravessador</span>
+</div>
+<p class="font-headline-md text-body-md text-on-surface font-semibold mt-1">
+            D'déias Store — De id'deias pra sua casa.
+          </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-md leading-relaxed mt-2">
+            Plataforma de inteligência de dropshipping e arbitragem comercial orientada a unit economics rígidos e respeito ao consumidor brasileiro.
+          </p>
+</div>
+<!-- Navigation Links Grid -->
+<div class="md:col-span-3 flex flex-col space-y-2">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1 font-semibold">Navegação da Plataforma</span>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="/catalog">Entrar no painel</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">Documentação API</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">O Sistema</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">DRE &amp; Margens</a>
+</div>
+<!-- Legal & Compliance Links Grid -->
+<div class="md:col-span-3 flex flex-col space-y-2">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1 font-semibold">Auditoria &amp; Governança</span>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">Termos de Auditoria</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">Política de Chaves &amp; Tokens</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">Segurança Criptográfica</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary-container transition-colors" href="#">Status do Servidor</a>
+</div>
+</div>
+<!-- Bottom Bar with Precision Stamp -->
+<div class="pt-space-md flex flex-col sm:flex-row items-center justify-between gap-space-sm text-outline font-label-sm text-label-sm">
+<div class="flex items-center gap-space-xs">
+<span>Feito com precisão no Brasil 🇧🇷 • 2025</span>
+<span>•</span>
+<span>Ecossistema D'déias Store</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="text-on-surface-variant">Soberania Fiscal e Margem Segura Garantida</span>
+</div>
+</div>
+</div>
+</section>
+</div></main><footer class="w-full bg-surface-container-lowest border-t border-surface-container-highest/80 py-space-xl"><div class="max-w-7xl mx-auto px-margin flex flex-col md:flex-row items-center justify-between gap-space-lg"><div class="flex flex-col items-center md:items-start gap-space-xs"><div class="flex items-center gap-space-sm"><span class="font-headline-md text-headline-md text-primary-container tracking-tight">Mape</span><span class="font-body-sm text-body-sm text-on-surface-variant">— o sistema atravessador</span></div><p class="font-body-sm text-body-sm text-outline">Engenharia de margens e arbitragem comercial para o ecossistema D'déias Store.</p></div><div class="flex items-center gap-space-sm px-space-md py-space-xs rounded-full bg-surface-container border border-surface-container-highest"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Artesania &amp; Soberania Fiscal Brasileira</span></div><div class="font-body-sm text-body-sm text-outline text-center md:text-right">© 2024 D'déias Store. Todos os direitos reservados.</div></div></footer>
+<style>
+/* ── Mape: apresentação (reveal escalonado, count-up, pipeline, hero) ── */
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 96px; }
+.reveal { opacity: 0; transform: translateY(26px);
+  transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
+.reveal.in { opacity: 1; transform: none; }
+@keyframes mape-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+.mape-hero-visual { animation: mape-float 7s ease-in-out infinite; }
+#como-funciona .mape-connector { transform-origin: left center; transform: scaleX(0);
+  transition: transform .55s cubic-bezier(.22,1,.36,1); }
+#como-funciona.in .mape-connector { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .mape-hero-visual { animation: none; }
+  #como-funciona .mape-connector { transform: none; }
+}
+</style>
+<script>
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1 ── HERO: mockup flutua; headline e CTAs entram em sequência */
+  var grad = document.getElementById('chartGrad');
+  var visual = grad ? grad.closest('svg') : null;
+  if (visual) {
+    visual = visual.parentElement;
+    var hop = 0;
+    while (visual && visual.tagName !== 'SECTION' && hop < 6) {
+      if ((visual.className || '').indexOf('rounded') > -1) break;
+      visual = visual.parentElement; hop++;
+    }
+    if (visual && visual.tagName !== 'SECTION' && !reduce) {
+      visual.classList.add('mape-hero-visual');
+    }
+  }
+  var hero = document.querySelector('main section');
+  if (hero) {
+    var bits = hero.querySelectorAll('h1, p, a.inline-flex');
+    Array.prototype.forEach.call(bits, function (el, i) {
+      el.classList.add('reveal');
+      setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : 90 + i * 80);
+    });
+  }
+
+  /* 2 ── SCROLL: reveal escalonado por seção */
+  var sections = document.querySelectorAll('main section');
+  var io = null;
+  if (!reduce && 'IntersectionObserver' in window) {
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        var pos = el.parentElement
+          ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+        el.style.transitionDelay = Math.min(Math.max(pos, 0) * 90, 450) + 'ms';
+        el.classList.add('in');
+        io.unobserve(el);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  }
+  var cf = document.getElementById('como-funciona');
+  Array.prototype.forEach.call(sections, function (s, si) {
+    if (si === 0 || si === 1) return;  /* hero entra no load; marquee segue livre */
+    var targets = s.querySelectorAll(
+      'h2, h3, [class*="grid"] > div, [class*="grid"] > a, .font-display-lg');
+    Array.prototype.forEach.call(targets, function (t) {
+      if (io) { t.classList.add('reveal'); io.observe(t); }
+      else { t.classList.add('in'); }
+    });
+  });
+  if (io && cf) {
+    Array.prototype.forEach.call(cf.querySelectorAll('[class*="h-1"]'), function (c, i) {
+      c.classList.add('mape-connector');
+      c.style.transitionDelay = (250 + i * 280) + 'ms';
+    });
+    io.observe(cf);  /* a seção em vista acende a linha do fluxo */
+  }
+
+  /* 3 ── COUNT-UP: os números que provam contam de verdade */
+  var cio = null;
+  function countUp(el) {
+    var target = parseInt(el.dataset.mapeCount, 10);
+    var suffix = el.dataset.mapeSuffix || '';
+    if (reduce || !isFinite(target)) { el.textContent = target + suffix; return; }
+    var t0 = null, D = 1400;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min((t - t0) / D, 1);
+      p = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * p) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window) {
+    cio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        countUp(e.target); cio.unobserve(e.target);
+      });
+    }, { threshold: 0.6 });
+  }
+  var nums = document.querySelectorAll('#metricas-e-leis .font-display-lg');
+  Array.prototype.forEach.call(nums, function (el) {
+    var m = (el.textContent || '').trim().match(/^(\d+)\s*(.*)$/);
+    if (!m) return;
+    el.dataset.mapeCount = m[1];
+    el.dataset.mapeSuffix = m[2] || '';
+    if (cio) { el.textContent = '0' + (m[2] || ''); cio.observe(el); }
+  });
+})();
+</script>
+</body></html>

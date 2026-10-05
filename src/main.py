@@ -52,6 +52,16 @@ if _DIST.is_dir():
             "/assets", StaticFiles(directory=_DIST / "assets"), name="assets"
         )
 
+    # The PUBLIC front door: the Stitch-designed landing (brand,
+    # formula, pipeline) lives at "/" — the panel waits at /catalog.
+    # Registered BEFORE the catch-all, so "/" never falls through.
+    @app.get("/", include_in_schema=False)
+    def landing():
+        page = _DIST / "landing.html"
+        if page.is_file():
+            return FileResponse(page, media_type="text/html")
+        return FileResponse(_DIST / "index.html")
+
     @app.get("/{spa_path:path}", include_in_schema=False)
     def spa(spa_path: str):
         """Exact files (favicon, icons) or index.html — the SPA decides."""

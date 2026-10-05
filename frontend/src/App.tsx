@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AuthGuard } from './components/AuthGuard'
 import { AppShell } from './components/AppShell'
@@ -25,8 +25,9 @@ export default function App() {
         <BrowserRouter>
           <AuthGuard>
             <Routes>
-              <Route element={<AppShell />}>
-                <Route path="/" element={<CatalogPage />} />
+                <Route element={<AppShell />}>
+                <Route path="/" element={<Navigate to="/catalog" replace />} />
+                <Route path="/catalog" element={<CatalogPage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/apis" element={<APIsPage />} />
                 <Route path="/trends" element={<TrendsPage />} />

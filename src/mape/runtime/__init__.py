@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
                             help="Installments for credito-parcelado")
     pdv_parser.add_argument("--received-cents", type=int, default=None,
                             help="Cash received (cents) — computes the troco")
-    source_parser = sub.add_parser("source-alibaba", help="Search AliExpress for trending products")
+    source_parser = sub.add_parser("source-aliexpress", help="Search AliExpress for trending products")
     source_parser.add_argument("--keyword", default=None, help="Product keyword to search")
     source_parser.add_argument("--max-price", type=int, default=None, help="Max AliExpress cost (cents)")
     source_parser.add_argument("--app-key", default=None, help="AliExpress app key")
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
                               help="Set the Secure flag on cookies (behind TLS)")
 
     sub.add_parser(
-        "auth-alibaba", help="Authorize with AliExpress (dropship supplier)"
+        "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
     )
     catalog_ae_parser =     arbitrage_parser = sub.add_parser(
         "arbitrage", help="Geographic arbitrage: same product × two countries"
@@ -324,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     catalog_ae_parser = sub.add_parser(
-        "catalog-alibaba",
+        "catalog-aliexpress",
         help="Build the catalog from AliExpress searches (champions-first)",
     )
     catalog_ae_parser.add_argument("--keyword", default=None,
@@ -345,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": _admin.cmd_status,
         "run": _sourcing.cmd_run,
         "pdv": _sales.cmd_pdv,
-        "source-alibaba": _sourcing.cmd_source_alibaba,
+        "source-aliexpress": _sourcing.cmd_source_aliexpress,
         "dropship": _sourcing.cmd_dropship,
         "dropship-status": _sourcing.cmd_dropship_status,
         "schedule": _admin.cmd_schedule,
@@ -368,8 +368,8 @@ def main(argv: list[str] | None = None) -> int:
         "listing-groups": _sourcing.cmd_listing_groups,
         "listing-qualifications": _sourcing.cmd_listing_qualifications,
         "panel": _admin.cmd_panel,
-        "auth-alibaba": _auth.cmd_auth_alibaba,
-        "catalog-alibaba": _sourcing.cmd_catalog_alibaba,
+        "auth-aliexpress": _auth.cmd_auth_aliexpress,
+        "catalog-aliexpress": _sourcing.cmd_catalog_aliexpress,
     }
     args = parser.parse_args(argv)
     if args.command in handlers:

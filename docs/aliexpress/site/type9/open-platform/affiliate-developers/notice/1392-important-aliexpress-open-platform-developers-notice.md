@@ -123,7 +123,7 @@ ticket url：<https://openservice.aliexpress.com/support/index.htm?myTicket?_k=q
   
 
 
-affiliates Email：affiliates@service.alibaba.com
+affiliates Email：affiliates@service.aliexpress.com
 
   
 
@@ -267,12 +267,12 @@ ticket url：<https://open.aliexpress.com/support/index.htm#/create?_k=z5temn>
   
 
 
-open platform Email：ae.open.platform@list.alibaba-inc.com
+open platform Email：ae.open.platform@list.aliexpress-inc.com
 
   
 
 
-affiliates Email：affiliates@service.alibaba.com
+affiliates Email：affiliates@service.aliexpress.com
 
   
 

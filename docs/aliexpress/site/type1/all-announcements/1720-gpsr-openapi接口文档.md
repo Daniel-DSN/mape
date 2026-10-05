@@ -341,7 +341,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "sku_id": 2081693664121589,
 
-"manufacturer_name": "alibaba",
+"manufacturer_name": "aliexpress",
 
 "en_responsible_name": "MCC",
 

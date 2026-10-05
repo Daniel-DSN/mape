@@ -1,4 +1,4 @@
-"""Alibaba translator — AliExpress API JSON → core DTOs.
+"""Aliexpress translator — AliExpress API JSON → core DTOs.
 
 Mirrors the ML translator: raw JSON in, normalized data out.
 The AliExpress Dropshipping API returns products in a nested structure
@@ -10,11 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..core.money import to_cents
-from ..gateway.alibaba import AlibabaClient
+from ..gateway.aliexpress import AliexpressClient
 
 
 @dataclass(frozen=True)
-class AlibabaProduct:
+class AliexpressProduct:
     """One product from the AliExpress catalog, normalized."""
 
     product_id: str
@@ -54,21 +54,21 @@ def image_tuple(raw) -> tuple[str, ...]:
     return tuple(str(u) for u in list(raw)[:6])
 
 
-class AlibabaTranslator:
+class AliexpressTranslator:
     """Normalizes AliExpress API responses to core-compatible DTOs.
 
-    Used by the AlibabaSupplier (which implements SupplierCatalogPort)
+    Used by the AliexpressSupplier (which implements SupplierCatalogPort)
     and by the orchestrator's sourcing step.
     """
 
-    def __init__(self, client: AlibabaClient) -> None:
+    def __init__(self, client: AliexpressClient) -> None:
         self._client = client
 
     # ------------------------------------------------------------------
     # Product search (for the sourcing step)
     # ------------------------------------------------------------------
 
-    def search_by_keyword(self, keywords: str, page_size: int = 20) -> list[AlibabaProduct]:
+    def search_by_keyword(self, keywords: str, page_size: int = 20) -> list[AliexpressProduct]:
         """Search AliExpress for products matching keywords.
 
         Returns a list of normalized products with costs in BRL cents.
@@ -78,16 +78,16 @@ class AlibabaTranslator:
         raw = self._client.search_products(keywords, page_size=page_size)
         return self._parse_product_list(raw, keywords)
 
-    def get_product_details(self, product_id: str) -> AlibabaProduct | None:
+    def get_product_details(self, product_id: str) -> AliexpressProduct | None:
         """Get full product details (dimensions, stock, images)."""
         raw = self._client.get_product(product_id)
         return self._parse_product_detail(raw)
 
     # ------------------------------------------------------------------
-    # Parsing (raw JSON → AlibabaProduct)
+    # Parsing (raw JSON → AliexpressProduct)
     # ------------------------------------------------------------------
 
-    def _parse_product_list(self, raw: dict, search_keywords: str) -> list[AlibabaProduct]:
+    def _parse_product_list(self, raw: dict, search_keywords: str) -> list[AliexpressProduct]:
         """Flatten the AliExpress product list response.
 
         The GOP text.search answers:
@@ -109,14 +109,14 @@ class AlibabaTranslator:
             )
         keywords = tuple(search_keywords.lower().split(","))
 
-        out: list[AlibabaProduct] = []
+        out: list[AliexpressProduct] = []
         for p in products_raw:
             product = self._parse_one(p, keywords)
             if product is not None:
                 out.append(product)
         return out
 
-    def _parse_product_detail(self, raw: dict) -> AlibabaProduct | None:
+    def _parse_product_detail(self, raw: dict) -> AliexpressProduct | None:
         """Parse the FULL aliexpress.ds.product.get response.
 
         Extracts the listing truth: cheapest SKU, the weakest SKU
@@ -172,7 +172,7 @@ class AlibabaTranslator:
             or base.get("product_id")
             or ""
         )
-        return AlibabaProduct(
+        return AliexpressProduct(
             product_id=str(resolved_id),
             title=base.get("subject") or base.get("title") or "",
             cost_cents=to_cents(str(cheapest.get("offer_sale_price") or "0")),
@@ -186,8 +186,8 @@ class AlibabaTranslator:
             min_sku_stock=min_stock,
         )
 
-    def _parse_one(self, p: dict, keywords: tuple) -> AlibabaProduct | None:
-        """Normalize one raw product dict to an AlibabaProduct."""
+    def _parse_one(self, p: dict, keywords: tuple) -> AliexpressProduct | None:
+        """Normalize one raw product dict to an AliexpressProduct."""
         product_id = str(
             p.get("product_id")
             or p.get("productId")
@@ -249,7 +249,7 @@ class AlibabaTranslator:
         except (TypeError, ValueError):
             rating = None
 
-        return AlibabaProduct(
+        return AliexpressProduct(
             product_id=product_id,
             title=title,
             cost_cents=cost_cents,

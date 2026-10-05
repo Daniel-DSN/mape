@@ -95,7 +95,7 @@ class ListingFactory:
         downloader=None,
     ) -> None:
         """Args:
-        client: AlibabaClient (DS API for data, POP APIs for listing)
+        client: AliexpressClient (DS API for data, POP APIs for listing)
         llm_config: LLM endpoint for translation (None = rules only)
         freight_template_id: MAPE_AE_FREIGHT_TEMPLATE_ID when omitted
         category_id: MAPE_AE_CATEGORY_ID when omitted (0 = unset)
@@ -168,7 +168,7 @@ class ListingFactory:
             )
             # Doc types image_urls as String ("url;url;..."), the SDK
             # sometimes answers a list — normalize or [:6] cuts chars.
-            from ..translator.alibaba import image_tuple
+            from ..translator.aliexpress import image_tuple
             image_urls = list(image_tuple(multimedia.get("image_urls")))
             package = self._package_info(result)
 

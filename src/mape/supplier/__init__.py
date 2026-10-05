@@ -2,11 +2,11 @@
 
 Two implementations:
 - CsvSupplier: manual catalog (you fill the file — full control)
-- AlibabaSupplier: real AliExpress dropshipping API (auto-sourcing)
+- AliexpressSupplier: real AliExpress dropshipping API (auto-sourcing)
 Both implement the same Port — the orchestrator doesn't know which is active.
 """
 
 from .csv_supplier import CsvSupplier
-from .alibaba_supplier import AlibabaSupplier, AlibabaProductEntry
+from .aliexpress_supplier import AliexpressSupplier, AliexpressProductEntry
 
-__all__ = ["CsvSupplier", "AlibabaSupplier", "AlibabaProductEntry"]
+__all__ = ["CsvSupplier", "AliexpressSupplier", "AliexpressProductEntry"]

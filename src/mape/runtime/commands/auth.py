@@ -1,6 +1,6 @@
 """Auth commands — OAuth ML + AliExpress flow."""
 
-from ...runtime.env import alibaba_client, load_env, wire_vault
+from ...runtime.env import aliexpress_client, load_env, wire_vault
 
 def cmd_auth(args) -> int:
     vault = wire_vault()
@@ -32,7 +32,7 @@ def cmd_auth(args) -> int:
         return 1
 
 
-def cmd_auth_alibaba(args) -> int:
+def cmd_auth_aliexpress(args) -> int:
     """Authorize with AliExpress (OAuth code → tokens in the vault).
 
     1. Open the printed URL, log in with the BUYER account that
@@ -40,7 +40,7 @@ def cmd_auth_alibaba(args) -> int:
     2. Grant permission — AliExpress redirects with ?code=...
     3. Paste the code here; it becomes access + refresh tokens
     """
-    client = alibaba_client(require_tokens=False)
+    client = aliexpress_client(require_tokens=False)
     if client is None:
         return 1
 
@@ -73,7 +73,7 @@ def cmd_auth_alibaba(args) -> int:
               f"refresh de {token.refresh_expires_in_seconds}s")
         print("      Produção (após aprovação do app) dá 24h + CNPJ.")
         print("      No teste: autorize e faça a busca EM SEGUIDA"
-              " — use catalog-alibaba logo após este comando.")
+              " — use catalog-aliexpress logo após este comando.")
     else:
         print(f"   Access expires in {token.expires_in_seconds}s "
               f"(auto-refreshed on every call)")

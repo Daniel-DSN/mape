@@ -858,7 +858,7 @@
                 "serviceParamName": "",
                 "parentId": 0,
                 "dataSecurityLevel": "S2",
-                "serviceParamPath": "com.alibaba.global.traffic.open.gateway.resp.ResponseDTO",
+                "serviceParamPath": "com.aliexpress.global.traffic.open.gateway.resp.ResponseDTO",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

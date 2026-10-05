@@ -85,7 +85,7 @@
                 "previewDemo": "",
                 "maxSize": "",
                 "paramName": "result_obj",
-                "demo": "{     \"zip\": \"12345\",     \"buyerSignerFullname\": \"minjie ma\",     \"phoneNumber\": \"\",     \"address2\": \"auto create\",     \"buyerEmail\": \"minjietestmember01@gmail.com\",     \"contactPerson\": \"KR Have Customs\",     \"detailAddress\": \"auto create\",     \"mobileNo\": \"01123456789\",     \"class\": \"com.alibaba.global.voyager.guard.api.dto.PrivacyDTO\"   }",
+                "demo": "{     \"zip\": \"12345\",     \"buyerSignerFullname\": \"minjie ma\",     \"phoneNumber\": \"\",     \"address2\": \"auto create\",     \"buyerEmail\": \"minjietestmember01@gmail.com\",     \"contactPerson\": \"KR Have Customs\",     \"detailAddress\": \"auto create\",     \"mobileNo\": \"01123456789\",     \"class\": \"com.aliexpress.global.voyager.guard.api.dto.PrivacyDTO\"   }",
                 "required": true,
                 "paramType": "4",
                 "mappingValue": "",

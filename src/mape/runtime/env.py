@@ -41,9 +41,9 @@ def wire_vault():
     return Vault(data_dir() / "tokens.json")
 
 
-def alibaba_client(require_tokens: bool = True):
+def aliexpress_client(require_tokens: bool = True):
     """The AliExpress GOP client from .env + the file vault."""
-    from ..gateway.alibaba import AlibabaClient, FileAlibabaTokenStore
+    from ..gateway.aliexpress import AliexpressClient, FileAliexpressTokenStore
 
     env = load_env()
     app_key = env.get("MAPE_AE_APP_KEY", "")
@@ -52,9 +52,9 @@ def alibaba_client(require_tokens: bool = True):
         print("ERROR: set MAPE_AE_APP_KEY and MAPE_AE_APP_SECRET in .env")
         print("       (create a free app at https://open.aliexpress.com)")
         return None
-    store = FileAlibabaTokenStore(data_dir() / "alibaba_tokens.json")
-    client = AlibabaClient(app_key, app_secret, store=store)
+    store = FileAliexpressTokenStore(data_dir() / "aliexpress_tokens.json")
+    client = AliexpressClient(app_key, app_secret, store=store)
     if require_tokens and store.load() is None:
-        print("Not connected to AliExpress. Run: python -m mape auth-alibaba")
+        print("Not connected to AliExpress. Run: python -m mape auth-aliexpress")
         return None
     return client

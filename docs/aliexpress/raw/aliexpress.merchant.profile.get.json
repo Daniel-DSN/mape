@@ -360,7 +360,7 @@
                 "serviceParamName": "target",
                 "parentId": 4201439,
                 "dataSecurityLevel": "s2",
-                "serviceParamPath": "com.alibaba.intl.ae.biz.aeop.share.dataobject.merchant.MerchantProfile",
+                "serviceParamPath": "com.aliexpress.intl.ae.biz.aeop.share.dataobject.merchant.MerchantProfile",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

@@ -46,8 +46,8 @@ def resolve_google_client_id(google_client_id: str = "") -> str:
     return load_env().get("MAPE_GOOGLE_CLIENT_ID", "")
 
 
-def resolve_alibaba_webhook_verifier(
-    alibaba_app_key: str = "", alibaba_app_secret: str = ""
+def resolve_aliexpress_webhook_verifier(
+    aliexpress_app_key: str = "", aliexpress_app_secret: str = ""
 ):
     """The AE Message Push verifier — same 3 layers as the Google id.
 
@@ -58,8 +58,8 @@ def resolve_alibaba_webhook_verifier(
     Returns None when the pair is incomplete → the endpoint answers
     503 instead of silently accepting unsigned pushes.
     """
-    key = alibaba_app_key or os.environ.get("MAPE_AE_APP_KEY", "")
-    secret = alibaba_app_secret or os.environ.get("MAPE_AE_APP_SECRET", "")
+    key = aliexpress_app_key or os.environ.get("MAPE_AE_APP_KEY", "")
+    secret = aliexpress_app_secret or os.environ.get("MAPE_AE_APP_SECRET", "")
     if not key or not secret:
         from ..runtime.env import load_env
 
@@ -68,9 +68,9 @@ def resolve_alibaba_webhook_verifier(
         secret = secret or env.get("MAPE_AE_APP_SECRET", "")
     if not key or not secret:
         return None
-    from ..gateway.alibaba import AliExpressWebhookVerifier
+    from ..gateway.aliexpress import AliexpressWebhookVerifier
 
-    return AliExpressWebhookVerifier(key, secret)
+    return AliexpressWebhookVerifier(key, secret)
 
 
 def create_app(
@@ -79,8 +79,8 @@ def create_app(
     cookie_secure: bool = False,
     rate_limit_general: int | None = None,
     rate_limit_auth: int | None = None,
-    alibaba_app_key: str = "",
-    alibaba_app_secret: str = "",
+    aliexpress_app_key: str = "",
+    aliexpress_app_secret: str = "",
 ) -> FastAPI:
     """Build the complete API. One call, everything wired.
 
@@ -96,8 +96,8 @@ def create_app(
         data_dir=Path(data_dir),
         verifier=verifier,
         cookie_secure=cookie_secure,
-        ae_webhook=resolve_alibaba_webhook_verifier(
-            alibaba_app_key, alibaba_app_secret
+        ae_webhook=resolve_aliexpress_webhook_verifier(
+            aliexpress_app_key, aliexpress_app_secret
         ),
     )
 

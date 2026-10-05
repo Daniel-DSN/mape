@@ -423,7 +423,7 @@
                         "mappingType": "1",
                         "regexExpression": "",
                         "constantValue": "",
-                        "desc": "[{\"zh_CN\":\"定制项扩展属性 JSON字符串，定制项类型相关 文本类型（type=text）： {   \\\"fontColorList\\\": [   \\\"#FFD700\\\"   ],   \\\"fontFamilyList\\\": [     {     \\\"key\\\": \\\"Impact\\\",     \\\"url\\\": \\\"https://xxx.cdn.com/xxx/Alibaba-PuHuiTi-Heavy.ttf\\\"     }   ] } 图片类型（type=image）：{} 枚举类型（type=enum）： {     \\\"optionMap\\\": {         \\\"option-2\\\": \\\"Trench Coat\\\",         \\\"option-3\\\": \\\"Overcoat\\\",         \\\"option-0\\\": \\\"Single-breasted Coat\\\",         \\\"option-1\\\": \\\"Double-breasted Coat\\\",         \\\"option-4\\\": \\\"Raincoat\\\",         \\\"option-5\\\": \\\"Topcoat\\\"     } }\"},{\"en_US\":\"features\"}]"
+                        "desc": "[{\"zh_CN\":\"定制项扩展属性 JSON字符串，定制项类型相关 文本类型（type=text）： {   \\\"fontColorList\\\": [   \\\"#FFD700\\\"   ],   \\\"fontFamilyList\\\": [     {     \\\"key\\\": \\\"Impact\\\",     \\\"url\\\": \\\"https://xxx.cdn.com/xxx/Aliexpress-PuHuiTi-Heavy.ttf\\\"     }   ] } 图片类型（type=image）：{} 枚举类型（type=enum）： {     \\\"optionMap\\\": {         \\\"option-2\\\": \\\"Trench Coat\\\",         \\\"option-3\\\": \\\"Overcoat\\\",         \\\"option-0\\\": \\\"Single-breasted Coat\\\",         \\\"option-1\\\": \\\"Double-breasted Coat\\\",         \\\"option-4\\\": \\\"Raincoat\\\",         \\\"option-5\\\": \\\"Topcoat\\\"     } }\"},{\"en_US\":\"features\"}]"
                       },
                       {
                         "serviceParamHttpType": "",

@@ -56,7 +56,7 @@ def _args(**overrides):
 
 def test_arbitrage_scans_both_markets(monkeypatch, capsys):
     monkeypatch.setattr(
-        "mape.runtime.env.alibaba_client", lambda **_kw: FakeAliExpress()
+        "mape.runtime.env.aliexpress_client", lambda **_kw: FakeAliExpress()
     )
 
     assert cmd_arbitrage(_args()) == 0
@@ -71,7 +71,7 @@ def test_arbitrage_scans_both_markets(monkeypatch, capsys):
 
 def test_arbitrage_stops_without_tokens(monkeypatch, capsys):
     monkeypatch.setattr(
-        "mape.runtime.env.alibaba_client", lambda **_kw: None
+        "mape.runtime.env.aliexpress_client", lambda **_kw: None
     )
 
     assert cmd_arbitrage(_args()) == 1

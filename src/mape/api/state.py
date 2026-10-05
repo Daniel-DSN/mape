@@ -56,7 +56,7 @@ class AppState:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
-        # The AE Message Push verifier (AliExpressWebhookVerifier or
+        # The AE Message Push verifier (AliexpressWebhookVerifier or
         # None when MAPE_AE_APP_KEY/SECRET is not configured → the
         # endpoint answers 503 rather than trusting unsigned pushes)
         self.ae_webhook = ae_webhook

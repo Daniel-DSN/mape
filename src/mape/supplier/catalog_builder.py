@@ -56,7 +56,7 @@ def merge_products(
             "sku": sku,
             "title": (product.title or "")[:MAX_TITLE],
             "cost_cents": str(product.cost_cents),
-            "category_id": "alibaba",
+            "category_id": "aliexpress",
             "dimensions": product.dimensions or "",
             "stock": "" if product.stock is None else str(product.stock),
             "keywords": clean_keywords(product.title or "", keyword),

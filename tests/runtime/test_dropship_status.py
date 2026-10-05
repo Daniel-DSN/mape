@@ -2,8 +2,6 @@
 ds.order.tracking.get), exercised without network.
 """
 
-import pytest
-
 from mape.runtime.commands import sourcing
 
 
@@ -69,7 +67,7 @@ def _args(**overrides):
 
 
 def _run(monkeypatch, client):
-    monkeypatch.setattr(sourcing, "alibaba_client",
+    monkeypatch.setattr(sourcing, "aliexpress_client",
                         lambda require_tokens=True: client)
     return sourcing.cmd_dropship_status(_args())
 
@@ -110,7 +108,7 @@ def test_order_query_failure_exits_nonzero(monkeypatch, capsys):
 
 
 def test_missing_order_id_prints_usage(monkeypatch, capsys):
-    monkeypatch.setattr(sourcing, "alibaba_client",
+    monkeypatch.setattr(sourcing, "aliexpress_client",
                         lambda require_tokens=True: None)
     assert sourcing.cmd_dropship_status(_args(ae_order_id="")) == 1
     assert "Usage" in capsys.readouterr().out

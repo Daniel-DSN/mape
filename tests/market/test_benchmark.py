@@ -84,7 +84,7 @@ class TestBatch:
         from mape.market.benchmark import MarketBenchmark
 
         results = MarketBenchmark.batch({
-            "AE-1": ("alibaba", 400, 2000, 2200),  # perde (mercado < mínimo)
+            "AE-1": ("aliexpress", 400, 2000, 2200),  # perde (mercado < mínimo)
             "AE-2": ("csv", 1200, 4493, 5500),    # ganha, headroom 1007
             "AE-3": ("csv", 300, 2500, 7000),     # ganha, headroom 4500
         })

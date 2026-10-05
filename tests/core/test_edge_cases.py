@@ -277,7 +277,7 @@ def test_multi_supplier_price_comparison():
     """The same product from CSV (R$ 12) vs AliExpress (R$ 8):
     the core should price each differently."""
     csv_cost = 1200  # Brazilian supplier: R$ 12.00
-    alibaba_cost = 800  # AliExpress: R$ 8.00
+    aliexpress_cost = 800  # AliExpress: R$ 8.00
 
     csv_price = minimum_viable_price(PricingInputs(
         unit_cost_cents=csv_cost,
@@ -286,8 +286,8 @@ def test_multi_supplier_price_comparison():
         minimum_margin_cents=FLOORS.minimum_margin_cents,
         minimum_margin_percent=FLOORS.marketplace_percent,
     ))
-    alibaba_price = minimum_viable_price(PricingInputs(
-        unit_cost_cents=alibaba_cost,
+    aliexpress_price = minimum_viable_price(PricingInputs(
+        unit_cost_cents=aliexpress_cost,
         commission_rate=D("0.14"),
         net_shipping_cents=1990,  # AliExpress shipping similar
         minimum_margin_cents=FLOORS.minimum_margin_cents,
@@ -295,16 +295,16 @@ def test_multi_supplier_price_comparison():
     ))
 
     # AliExpress is cheaper → the minimum viable price is lower
-    assert alibaba_price < csv_price
+    assert aliexpress_price < csv_price
 
 
 def test_multi_supplier_margins():
     """Selling at the same price but different supplier costs:
     AliExpress gives higher margin."""
     breakdown_csv = compute_margin(_snapshot(unit_cost_cents=1200))
-    breakdown_alibaba = compute_margin(_snapshot(unit_cost_cents=800))
+    breakdown_aliexpress = compute_margin(_snapshot(unit_cost_cents=800))
 
-    assert breakdown_alibaba.real_margin_cents > breakdown_csv.real_margin_cents
+    assert breakdown_aliexpress.real_margin_cents > breakdown_csv.real_margin_cents
 
 
 # ============================================================================

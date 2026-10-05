@@ -247,7 +247,7 @@
                 "serviceParamName": "aeopPostCategoryList",
                 "parentId": 4047663,
                 "dataSecurityLevel": "s1",
-                "serviceParamPath": "java.util.List<com.alibaba.intl.ae.aecategory.biz.dto.AeopPostCategoryDTO>",
+                "serviceParamPath": "java.util.List<com.aliexpress.intl.ae.aecategory.biz.dto.AeopPostCategoryDTO>",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

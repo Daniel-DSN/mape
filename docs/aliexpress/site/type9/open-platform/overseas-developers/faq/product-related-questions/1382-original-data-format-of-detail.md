@@ -293,7 +293,7 @@ Attribute specification:
 
 ![](https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_2_1689598813437__0rFG.png)
 
-Please notice that the url of the image could only be the internal CDN link inside alibaba. The internal cdn link could obtained in advance by using the API: [https://developers.aliexpress.com/en/doc.htm?docId=30186&docType=2](https://developers.aliexpress.com/en/doc.htm?docId=30186&docType=2) to upload the image to our server.
+Please notice that the url of the image could only be the internal CDN link inside aliexpress. The internal cdn link could obtained in advance by using the API: [https://developers.aliexpress.com/en/doc.htm?docId=30186&docType=2](https://developers.aliexpress.com/en/doc.htm?docId=30186&docType=2) to upload the image to our server.
 
 4.when type=text,module format is as follows:
 

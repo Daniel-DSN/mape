@@ -282,7 +282,7 @@
                 "serviceParamName": "",
                 "parentId": 0,
                 "dataSecurityLevel": "C2",
-                "serviceParamPath": "com.alibaba.global.dada.result.DadaResponse",
+                "serviceParamPath": "com.aliexpress.global.dada.result.DadaResponse",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

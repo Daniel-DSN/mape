@@ -38,7 +38,7 @@ class WebhookReceiver:
     ) -> None:
         """Args:
         verifier: optional ``verify(raw_body, authorization) -> bool``
-            (see ``AliExpressWebhookVerifier``). When given, a request
+            (see ``AliexpressWebhookVerifier``). When given, a request
             with a missing/wrong Authorization header is answered 401
             and NEVER reaches the router.
         """

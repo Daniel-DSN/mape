@@ -66,10 +66,16 @@ def resolve_database_dsn(dsn: str | None = None) -> str | None:
        a dict, it never exports into ``os.environ``, so reading only
        the environment silently misses the file everyone edits.
 
+    MAPE_TEST_MODE=1 (set by tests/conftest.py) kills every ambient
+    layer — the test suite NEVER dials production, no matter what
+    .env holds on the machine running it.
+
     None/empty means "not configured" → SQLite fallback.
     """
     if dsn:
         return dsn
+    if os.environ.get("MAPE_TEST_MODE"):
+        return None
     value = os.environ.get("MAPE_DATABASE_URL", "")
     if value:
         return value

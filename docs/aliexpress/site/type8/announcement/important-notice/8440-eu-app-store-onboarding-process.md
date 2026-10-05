@@ -49,7 +49,7 @@ Except for the four questions circled in red (which are newly added), all other 
 
 **Below are sample pages of your listing on the APP STORE after it goes live.**
 
-（As it is currently in the internal beta phase, administrator access is required. Please contact: **zhangbeihai.mr@alibaba-inc.com）**
+（As it is currently in the internal beta phase, administrator access is required. Please contact: **zhangbeihai.mr@aliexpress-inc.com）**
 
 ####  STEP 6. Seller Authorization & Binding
 
@@ -71,7 +71,7 @@ Except for the four questions circled in red (which are newly added), all other 
 
 
   
-**Please feel free to feedback any questions to 「zhangbeihai.mr@alibaba-inc.com」  
+**Please feel free to feedback any questions to 「zhangbeihai.mr@aliexpress-inc.com」  
 ****APP STORE Coming Soon.**
 
 ---
@@ -113,7 +113,7 @@ In the App Console at the top-right, you can select "Service Provider Center" (o
 
 **Below are sample pages of your listing on the APP STORE after it goes live.**
 
-（As it is currently in the internal beta phase, administrator access is required. Please contact: **zhangbeihai.mr@alibaba-inc.com）**
+（As it is currently in the internal beta phase, administrator access is required. Please contact: **zhangbeihai.mr@aliexpress-inc.com）**
 
 ####  STEP 6. Seller Authorization & Binding
 
@@ -135,5 +135,5 @@ In the App Console at the top-right, you can select "Service Provider Center" (o
 
 
   
-**Please feel free to feedback any questions to 「zhangbeihai.mr@alibaba-inc.com」  
+**Please feel free to feedback any questions to 「zhangbeihai.mr@aliexpress-inc.com」  
 ****APP STORE Coming Soon.**

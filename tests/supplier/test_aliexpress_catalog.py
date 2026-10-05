@@ -1,7 +1,7 @@
 """Tests for the AliExpress catalog pipeline.
 
 Covers:
-1. FileAlibabaTokenStore: persists across instances, 0600, corrupted
+1. FileAliexpressTokenStore: persists across instances, 0600, corrupted
    file = re-login (never a crash)
 2. merge_products: the pure catalog builder — add, update, survive,
    keywords from title, stock semantics (empty = dropship)
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from mape.gateway.alibaba import AlibabaToken, FileAlibabaTokenStore
+from mape.gateway.aliexpress import AliexpressToken, FileAliexpressTokenStore
 from mape.supplier.catalog_builder import (
     FIELDNAMES, clean_keywords, merge_products,
 )
@@ -47,28 +47,28 @@ def make_token(**overrides):
         refresh_expires_in_seconds=259200, obtained_at=123.0,
     )
     base.update(overrides)
-    return AlibabaToken(**base)
+    return AliexpressToken(**base)
 
 
-class TestFileAlibabaTokenStore:
+class TestFileAliexpressTokenStore:
     def test_persists_across_instances(self, tmp_path):
-        path = tmp_path / "alibaba_tokens.json"
-        FileAlibabaTokenStore(path).save(make_token())
+        path = tmp_path / "aliexpress_tokens.json"
+        FileAliexpressTokenStore(path).save(make_token())
 
         # A NEW instance (new process) reads the same token
-        reloaded = FileAlibabaTokenStore(path).load()
+        reloaded = FileAliexpressTokenStore(path).load()
         assert reloaded.access_token == "at-123"
         assert reloaded.account_id == "100132"
 
     def test_file_permissions_0600(self, tmp_path):
-        path = tmp_path / "alibaba_tokens.json"
-        FileAlibabaTokenStore(path).save(make_token())
+        path = tmp_path / "aliexpress_tokens.json"
+        FileAliexpressTokenStore(path).save(make_token())
         mode = os.stat(path).st_mode & 0o777
         assert mode == 0o600, f"tokens must be 0600, got {oct(mode)}"
 
     def test_no_secrets_in_json_beyond_tokens(self, tmp_path):
-        path = tmp_path / "alibaba_tokens.json"
-        FileAlibabaTokenStore(path).save(make_token())
+        path = tmp_path / "aliexpress_tokens.json"
+        FileAliexpressTokenStore(path).save(make_token())
         data = json.loads(path.read_text())
         assert set(data) == {
             "access_token", "refresh_token", "account_id", "seller_id",
@@ -76,21 +76,21 @@ class TestFileAlibabaTokenStore:
         }
 
     def test_corrupted_file_never_crashes(self, tmp_path):
-        path = tmp_path / "alibaba_tokens.json"
+        path = tmp_path / "aliexpress_tokens.json"
         path.write_text("{corrupted", encoding="utf-8")
-        store = FileAlibabaTokenStore(path)
+        store = FileAliexpressTokenStore(path)
         assert store.load() is None  # re-login, not a crash
 
     def test_clear_removes_file(self, tmp_path):
-        path = tmp_path / "alibaba_tokens.json"
-        store = FileAlibabaTokenStore(path)
+        path = tmp_path / "aliexpress_tokens.json"
+        store = FileAliexpressTokenStore(path)
         store.save(make_token())
         store.clear()
         assert not path.exists()
         assert store.load() is None
 
     def test_missing_file_is_empty(self, tmp_path):
-        store = FileAlibabaTokenStore(tmp_path / "nonexistent.json")
+        store = FileAliexpressTokenStore(tmp_path / "nonexistent.json")
         assert store.load() is None
 
 
@@ -195,9 +195,9 @@ class TestMultiCsvSupplier:
              "category_id": "", "dimensions": "", "stock": "10",
              "keywords": "caneca"},
         ])
-        self._write_catalog(tmp_path / "alibaba_catalog.csv", [
+        self._write_catalog(tmp_path / "aliexpress_catalog.csv", [
             {"sku": "AE-100", "title": "Caneca AliExpress", "cost_cents": "800",
-             "category_id": "alibaba", "dimensions": "", "stock": "",
+             "category_id": "aliexpress", "dimensions": "", "stock": "",
              "keywords": "caneca"},
         ])
 
@@ -205,9 +205,9 @@ class TestMultiCsvSupplier:
         # SAME keyword in both — the router sees both SKUs
         quotes = router.quote_all("AE-100")
         assert len(quotes) == 1
-        # The cheapest (alibaba, 800) wins for the AliExpress SKU
+        # The cheapest (aliexpress, 800) wins for the AliExpress SKU
         decision = router.route("AE-100")
-        assert decision.chosen.supplier_name == "alibaba"
+        assert decision.chosen.supplier_name == "aliexpress"
 
     def test_local_wins_tie_by_shipping(self, tmp_path):
         self._write_catalog(tmp_path / "supplier.csv", [
@@ -215,9 +215,9 @@ class TestMultiCsvSupplier:
              "category_id": "", "dimensions": "", "stock": "5",
              "keywords": "tie"},
         ])
-        self._write_catalog(tmp_path / "alibaba_catalog.csv", [
+        self._write_catalog(tmp_path / "aliexpress_catalog.csv", [
             {"sku": "TIE-1", "title": "Same price", "cost_cents": "1000",
-             "category_id": "alibaba", "dimensions": "", "stock": "5",
+             "category_id": "aliexpress", "dimensions": "", "stock": "5",
              "keywords": "tie"},
         ])
         router = build_router(tmp_path)
@@ -236,10 +236,10 @@ class TestMultiCsvSupplier:
         assert router.route("X") is not None
         assert router.route("AE-999") is None
 
-    def test_alibaba_only(self, tmp_path):
-        self._write_catalog(tmp_path / "alibaba_catalog.csv", [
+    def test_aliexpress_only(self, tmp_path):
+        self._write_catalog(tmp_path / "aliexpress_catalog.csv", [
             {"sku": "AE-1", "title": "X", "cost_cents": "100",
-             "category_id": "alibaba", "dimensions": "", "stock": "",
+             "category_id": "aliexpress", "dimensions": "", "stock": "",
              "keywords": "x"},
         ])
         router = build_router(tmp_path)
@@ -252,7 +252,7 @@ class TestMultiCsvSupplier:
 
     def test_available_catalogs_report(self, tmp_path):
         assert available_catalogs(tmp_path) == {
-            "local": False, "alibaba": False,
+            "local": False, "aliexpress": False,
         }
         (tmp_path / "supplier.csv").write_text(
             ",".join(FIELDNAMES) + "\n", encoding="utf-8"

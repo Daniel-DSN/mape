@@ -1,14 +1,14 @@
-"""Alibaba gateway + translator + supplier tests — zero network."""
+"""Aliexpress gateway + translator + supplier tests — zero network."""
 
 import httpx
 import pytest
 
 from mape.core.money import to_cents
-from mape.gateway.alibaba import (
-    AlibabaClient, AlibabaToken, AlibabaTokenStore, AliExpressWebhookVerifier,
+from mape.gateway.aliexpress import (
+    AliexpressClient, AliexpressToken, AliexpressTokenStore, AliexpressWebhookVerifier,
 )
-from mape.supplier.alibaba_supplier import AlibabaSupplier
-from mape.translator.alibaba import AlibabaTranslator, AlibabaProduct
+from mape.supplier.aliexpress_supplier import AliexpressSupplier
+from mape.translator.aliexpress import AliexpressTranslator, AliexpressProduct
 
 
 APP_KEY = "test-app-key-12345"
@@ -60,8 +60,8 @@ PRODUCT_LIST_RESPONSE = {
 }
 
 
-def _client(transport_handler) -> AlibabaClient:
-    return AlibabaClient(
+def _client(transport_handler) -> AliexpressClient:
+    return AliexpressClient(
         app_key=APP_KEY,
         app_secret=APP_SECRET,
         transport=httpx.MockTransport(transport_handler),
@@ -86,7 +86,7 @@ def _full_handler(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json=PRODUCT_LIST_RESPONSE)
 
 
-def _authed_client() -> AlibabaClient:
+def _authed_client() -> AliexpressClient:
     """A client with a valid token already stored."""
     client = _client(_full_handler)
     client.create_token("test-code")
@@ -99,8 +99,8 @@ def _authed_client() -> AlibabaClient:
 
 
 def test_signing_is_correct_hmac_sha256():
-    store = AlibabaTokenStore()
-    client = AlibabaClient(
+    store = AliexpressTokenStore()
+    client = AliexpressClient(
         app_key=APP_KEY, app_secret=APP_SECRET, store=store,
         transport=httpx.MockTransport(lambda r: httpx.Response(200, json={})),
     )
@@ -111,7 +111,7 @@ def test_signing_is_correct_hmac_sha256():
         captured["body"] = request.content.decode()
         return httpx.Response(200, json=AUTH_RESPONSE)
 
-    client = AlibabaClient(
+    client = AliexpressClient(
         app_key=APP_KEY, app_secret=APP_SECRET, store=store,
         transport=httpx.MockTransport(handler),
     )
@@ -191,12 +191,12 @@ def test_auto_refresh_before_expiry():
 
 def test_translator_search_by_keyword():
     client = _authed_client()
-    translator = AlibabaTranslator(client)
+    translator = AliexpressTranslator(client)
     products = translator.search_by_keyword("gaming chair")
 
     assert len(products) == 2
     p = products[0]
-    assert isinstance(p, AlibabaProduct)
+    assert isinstance(p, AliexpressProduct)
     assert p.product_id == "123456"
     assert p.title == "Gaming Chair Ergonomic Reclining"
     assert p.cost_cents == to_cents(45.90)
@@ -232,7 +232,7 @@ LIVE_SEARCH_RESPONSE = {
 
 def test_image_urls_string_is_not_sliced_into_chars():
     """Doc types image_urls as String("url;url") — [:6] would cut 6 chars."""
-    from mape.translator.alibaba import image_tuple
+    from mape.translator.aliexpress import image_tuple
 
     one = "https://ae01.aliexpress.com/very-long-image-name.jpg"
     assert image_tuple(one) == (one,)
@@ -252,7 +252,7 @@ def test_live_text_search_payload_is_parsed():
 
     client = _client(handler)
     client.create_token("code")
-    products = AlibabaTranslator(client).search_by_keyword("caneca")
+    products = AliexpressTranslator(client).search_by_keyword("caneca")
 
     assert len(products) == 1
     p = products[0]
@@ -274,7 +274,7 @@ def test_translator_handles_empty_response():
         lambda r: httpx.Response(200, json=token_body)
     )
     empty_client.create_token("code")
-    empty_translator = AlibabaTranslator(empty_client)
+    empty_translator = AliexpressTranslator(empty_client)
     products = empty_translator.search_by_keyword("nonexistent")
     assert products == []
 
@@ -286,8 +286,8 @@ def test_translator_handles_empty_response():
 
 def test_supplier_search_and_cost():
     client = _authed_client()
-    translator = AlibabaTranslator(client)
-    supplier = AlibabaSupplier(translator)
+    translator = AliexpressTranslator(client)
+    supplier = AliexpressSupplier(translator)
 
     entries = supplier.search_by_keyword("gaming chair")
     assert len(entries) == 2
@@ -309,8 +309,8 @@ def test_supplier_caches_search():
 
     client = _client(handler)
     client.create_token("test-code")
-    translator = AlibabaTranslator(client)
-    supplier = AlibabaSupplier(translator)
+    translator = AliexpressTranslator(client)
+    supplier = AliexpressSupplier(translator)
 
     # First search: hits the API (1 auth call + 1 search call)
     initial = call_count[0]
@@ -328,22 +328,22 @@ def test_supplier_caches_search():
 
 def test_supplier_interchangeable_with_csv():
     """Both suppliers implement the same interface (SupplierCatalogPort)."""
-    from mape.supplier import AlibabaSupplier
+    from mape.supplier import AliexpressSupplier
 
     client = _authed_client()
-    translator = AlibabaTranslator(client)
-    alibaba = AlibabaSupplier(translator)
+    translator = AliexpressTranslator(client)
+    aliexpress = AliexpressSupplier(translator)
 
-    assert hasattr(alibaba, "unit_cost_cents")
-    assert hasattr(alibaba, "available_units")
-    assert hasattr(alibaba, "search_by_keyword")
+    assert hasattr(aliexpress, "unit_cost_cents")
+    assert hasattr(aliexpress, "available_units")
+    assert hasattr(aliexpress, "search_by_keyword")
 
 
 class TestTokenGuards:
     """The protocol answers HTTP 200 even when the code is bad."""
 
     def _client(self, transport):
-        return AlibabaClient("key", "secret", transport=transport)
+        return AliexpressClient("key", "secret", transport=transport)
 
     def test_empty_token_body_raises(self):
         import httpx
@@ -378,14 +378,14 @@ class TestPopularityParsing:
     """The market's vote: orders + rating from the live search."""
 
     def test_orders_thousands_plus_parsed(self):
-        translator = AlibabaTranslator(_authed_client())
+        translator = AliexpressTranslator(_authed_client())
         products = translator.search_by_keyword("gaming chair")
         # The GOP mock carries "orders": "1,000+" → 1000 (live-proven)
         assert products[0].orders_count == 1000
         assert products[0].rating == 4.8
 
     def test_orders_string_parsed(self):
-        from mape.translator.alibaba import AlibabaTranslator as T
+        from mape.translator.aliexpress import AliexpressTranslator as T
         # Direct parse: "3,000+" → 3000, score "4.9" → 4.9
         tr = T(_authed_client())
         product = tr._parse_one(
@@ -407,7 +407,7 @@ class TestPopularityParsing:
 
         client = _client(handler)
         client.create_token("code")  # the session must exist first
-        translator = AlibabaTranslator(client)
+        translator = AliexpressTranslator(client)
         product = translator.get_product_details("100")
         assert product.cost_cents == 2224  # cheapest SKU: 22.24
         assert product.stock == 1          # the WEAKEST SKU stock
@@ -483,11 +483,11 @@ class TestBuildDsOrder:
             }
             return httpx.Response(200, json={"code": "0", "result": {"is_success": True}})
 
-        store = AlibabaTokenStore()
-        store.save(AlibabaToken(
+        store = AliexpressTokenStore()
+        store.save(AliexpressToken(
             access_token="tok", refresh_token="ref", expires_in_seconds=3600,
         ))
-        client = AlibabaClient(
+        client = AliexpressClient(
             app_key=APP_KEY, app_secret=APP_SECRET, store=store,
             transport=httpx.MockTransport(capture),
         )
@@ -513,11 +513,11 @@ class TestBuildDsOrder:
             })
             return httpx.Response(200, json={"code": "0"})
 
-        store = AlibabaTokenStore()
-        store.save(AlibabaToken(
+        store = AliexpressTokenStore()
+        store.save(AliexpressToken(
             access_token="tok", refresh_token="ref", expires_in_seconds=3600,
         ))
-        client = AlibabaClient(
+        client = AliexpressClient(
             app_key=APP_KEY, app_secret=APP_SECRET, store=store,
             transport=httpx.MockTransport(capture),
         )
@@ -564,43 +564,43 @@ class TestWebhookSignature:
 
     def test_valid_signature_accepted(self):
         sig = self._sign("k", "s3cret", self.BODY)
-        assert AliExpressWebhookVerifier("k", "s3cret").verify(self.BODY, sig)
+        assert AliexpressWebhookVerifier("k", "s3cret").verify(self.BODY, sig)
 
     def test_case_insensitive_hex(self):
         sig = self._sign("k", "s3cret", self.BODY)
-        assert AliExpressWebhookVerifier("k", "s3cret").verify(self.BODY, sig.upper())
+        assert AliexpressWebhookVerifier("k", "s3cret").verify(self.BODY, sig.upper())
 
     def test_tampered_body_rejected(self):
         sig = self._sign("k", "s3cret", self.BODY)
-        verifier = AliExpressWebhookVerifier("k", "s3cret")
+        verifier = AliexpressWebhookVerifier("k", "s3cret")
         assert not verifier.verify(self.BODY + b" ", sig)
         assert not verifier.verify(b'{"message_type":2}', sig)
 
     def test_wrong_secret_rejected(self):
         sig = self._sign("k", "s3cret", self.BODY)
-        assert not AliExpressWebhookVerifier("k", "other").verify(self.BODY, sig)
+        assert not AliexpressWebhookVerifier("k", "other").verify(self.BODY, sig)
 
     def test_wrong_app_key_rejected(self):
         sig = self._sign("k", "s3cret", self.BODY)
-        assert not AliExpressWebhookVerifier("other", "s3cret").verify(self.BODY, sig)
+        assert not AliexpressWebhookVerifier("other", "s3cret").verify(self.BODY, sig)
 
     def test_missing_or_blank_header_rejected(self):
-        verifier = AliExpressWebhookVerifier("k", "s3cret")
+        verifier = AliexpressWebhookVerifier("k", "s3cret")
         assert not verifier.verify(self.BODY, "")
         assert not verifier.verify(self.BODY, "   ")
         assert not verifier.verify(self.BODY, None)
 
     def test_header_is_whitespace_tolerant(self):
         sig = self._sign("k", "s3cret", self.BODY)
-        verifier = AliExpressWebhookVerifier("k", "s3cret")
+        verifier = AliexpressWebhookVerifier("k", "s3cret")
         assert verifier.verify(self.BODY, f"  {sig}\n")
 
     def test_requires_credentials(self):
         import pytest
         with pytest.raises(ValueError):
-            AliExpressWebhookVerifier("", "s")
+            AliexpressWebhookVerifier("", "s")
         with pytest.raises(ValueError):
-            AliExpressWebhookVerifier("k", "")
+            AliexpressWebhookVerifier("k", "")
 
 
 # ---------------------------------------------------------------------------
@@ -608,7 +608,7 @@ class TestWebhookSignature:
 # ---------------------------------------------------------------------------
 
 
-def _authed(handler) -> AlibabaClient:
+def _authed(handler) -> AliexpressClient:
     """A client whose auth always works; `handler` answers the API calls."""
     def route(request: httpx.Request) -> httpx.Response:
         if "auth/token/create" in str(request.url):
@@ -624,18 +624,18 @@ class TestErrorTaxonomy:
     """Doc 1366: the envelope carries SYSTEM | ISV | ISP + request_id."""
 
     @staticmethod
-    def _client_envelope(envelope: dict) -> AlibabaClient:
+    def _client_envelope(envelope: dict) -> AliexpressClient:
         return _authed(lambda r: httpx.Response(200, json=envelope))
 
     def test_isv_error_is_classified_and_not_retryable(self):
-        from mape.gateway.alibaba import AliExpressApiError
+        from mape.gateway.aliexpress import AliexpressApiError
 
         client = self._client_envelope({
             "code": "isv.invalid-parameter", "type": "ISV",
             "message": "product_id is missing",
             "request_id": "req-42",
         })
-        with pytest.raises(AliExpressApiError) as exc:
+        with pytest.raises(AliexpressApiError) as exc:
             client.search_products("chair")
         assert exc.value.category == "ISV"
         assert exc.value.code == "isv.invalid-parameter"
@@ -643,24 +643,24 @@ class TestErrorTaxonomy:
         assert exc.value.retryable is False
 
     def test_isp_error_with_legacy_error_response(self):
-        from mape.gateway.alibaba import AliExpressApiError
+        from mape.gateway.aliexpress import AliexpressApiError
 
         client = self._client_envelope({
             "error_response": {"code": "isp.service-unavailable",
                                "msg": "Service timed out"},
         })
-        with pytest.raises(AliExpressApiError) as exc:
+        with pytest.raises(AliexpressApiError) as exc:
             client.search_products("chair")
         assert exc.value.category == "ISP"
         assert exc.value.retryable is True   # transient → sleep & retry
 
     def test_isv_prefix_without_type_field(self):
-        from mape.gateway.alibaba import AliExpressApiError
+        from mape.gateway.aliexpress import AliexpressApiError
 
         client = self._client_envelope({
             "code": "isv.insufficient-permission", "message": "no access",
         })
-        with pytest.raises(AliExpressApiError) as exc:
+        with pytest.raises(AliexpressApiError) as exc:
             client.get_order("123")
         assert exc.value.category == "ISV"
 
@@ -680,8 +680,6 @@ class TestThrottleRetry:
     """QPS doc 1687: throttle → sleep 1-2s → request again."""
 
     def test_throttled_call_retries_after_sleep(self):
-        from mape.gateway.alibaba import AliExpressApiError
-
         attempts = []
         sleeps = []
 
@@ -703,7 +701,7 @@ class TestThrottleRetry:
         assert sleeps == [1.0, 1.5]               # doc: sleep 1-2 seconds
 
     def test_isv_error_is_never_retried(self):
-        from mape.gateway.alibaba import AliExpressApiError
+        from mape.gateway.aliexpress import AliexpressApiError
 
         attempts = []
         sleeps = []
@@ -716,20 +714,20 @@ class TestThrottleRetry:
 
         client = _authed(handler)
         client._sleep = sleeps.append
-        with pytest.raises(AliExpressApiError):
+        with pytest.raises(AliexpressApiError):
             client.search_products("chair")
         assert len(attempts) == 1
         assert sleeps == []
 
     def test_http_429_retries_then_gives_up(self):
-        from mape.gateway.alibaba import AliExpressApiError
+        from mape.gateway.aliexpress import AliexpressApiError
 
         attempts = []
         client = _authed(lambda r: (
             attempts.append(1), httpx.Response(429, text="slow down"),
         )[1])
         client._sleep = lambda s: None
-        with pytest.raises(AliExpressApiError) as exc:
+        with pytest.raises(AliexpressApiError) as exc:
             client.search_products("chair")
         assert len(attempts) == 3            # 1 try + 2 retries, then raise
         assert exc.value.retryable is True
@@ -759,7 +757,7 @@ class TestRefreshPolicy:
         client._clock = lambda: client._store.load().obtained_at + 4000
         with pytest.raises(PermissionError) as exc:
             client.search_products("chair")
-        assert "auth-alibaba" in str(exc.value)
+        assert "auth-aliexpress" in str(exc.value)
         assert not any("token/refresh" in url for url in calls)  # never called
 
     def test_long_lived_token_refreshes_30_minutes_early(self):
@@ -836,11 +834,11 @@ class TestDocEndpoints:
             }
             return httpx.Response(200, json=response)
 
-        store = AlibabaTokenStore()
-        store.save(AlibabaToken(
+        store = AliexpressTokenStore()
+        store.save(AliexpressToken(
             access_token="tok", refresh_token="ref", expires_in_seconds=3600,
         ))
-        client = AlibabaClient(
+        client = AliexpressClient(
             app_key=APP_KEY, app_secret=APP_SECRET, store=store,
             transport=httpx.MockTransport(handler),
         )
@@ -894,7 +892,7 @@ class TestPopListingApis:
     """solution.product.post flow: photobank → freight template → post."""
 
     @staticmethod
-    def _client(response: dict, capture: dict | None = None) -> AlibabaClient:
+    def _client(response: dict, capture: dict | None = None) -> AliexpressClient:
         from urllib.parse import parse_qs
 
         def handler(request: httpx.Request) -> httpx.Response:
@@ -910,11 +908,11 @@ class TestPopListingApis:
                 )
             return httpx.Response(200, json=response)
 
-        store = AlibabaTokenStore()
-        store.save(AlibabaToken(
+        store = AliexpressTokenStore()
+        store.save(AliexpressToken(
             access_token="tok", refresh_token="ref", expires_in_seconds=3600,
         ))
-        return AlibabaClient(
+        return AliexpressClient(
             app_key=APP_KEY, app_secret=APP_SECRET, store=store,
             transport=httpx.MockTransport(handler),
         )
@@ -979,7 +977,7 @@ class TestPopListingApis:
         assert capture["body"] == {}
 
     def test_upload_photobank_without_url_raises(self):
-        from mape.gateway.alibaba import AliExpressApiError
+        from mape.gateway.aliexpress import AliexpressApiError
 
         client = self._client({
             "code": "0", "request_id": "rid-3",
@@ -988,7 +986,7 @@ class TestPopListingApis:
                 "error_message": "system error",
             },
         })
-        with pytest.raises(AliExpressApiError) as exc:
+        with pytest.raises(AliexpressApiError) as exc:
             client.upload_photobank(b"x", "a.jpg")
         assert exc.value.code == "16009999"
         assert "photobank" in str(exc.value).lower()
@@ -1240,7 +1238,7 @@ class TestPopListingReadApis:
     """Read side + groups: info.get / list.get / groups / qualifications."""
 
     @staticmethod
-    def _client(response: dict, capture: dict | None = None) -> AlibabaClient:
+    def _client(response: dict, capture: dict | None = None) -> AliexpressClient:
         from urllib.parse import parse_qs
 
         def handler(request: httpx.Request) -> httpx.Response:
@@ -1251,11 +1249,11 @@ class TestPopListingReadApis:
                 }
             return httpx.Response(200, json=response)
 
-        store = AlibabaTokenStore()
-        store.save(AlibabaToken(
+        store = AliexpressTokenStore()
+        store.save(AliexpressToken(
             access_token="tok", refresh_token="ref", expires_in_seconds=3600,
         ))
-        return AlibabaClient(
+        return AliexpressClient(
             app_key=APP_KEY, app_secret=APP_SECRET, store=store,
             transport=httpx.MockTransport(handler),
         )

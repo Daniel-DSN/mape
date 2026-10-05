@@ -247,7 +247,7 @@
                 "serviceParamName": "",
                 "parentId": 0,
                 "dataSecurityLevel": "S2",
-                "serviceParamPath": "com.alibaba.global.finance.taxation.api.mtop.CommonResponse",
+                "serviceParamPath": "com.aliexpress.global.finance.taxation.api.mtop.CommonResponse",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

@@ -31,6 +31,8 @@ def test_resolve_dsn_argument_beats_environment(monkeypatch):
 
 
 def test_resolve_dsn_environment_beats_env_file(monkeypatch):
+    # The layers only exist OUTSIDE test mode — disarm the guard.
+    monkeypatch.delenv("MAPE_TEST_MODE", raising=False)
     monkeypatch.setenv("MAPE_DATABASE_URL", "postgresql://from-env")
     monkeypatch.setattr(
         "mape.runtime.env.load_env",
@@ -40,12 +42,25 @@ def test_resolve_dsn_environment_beats_env_file(monkeypatch):
 
 
 def test_resolve_dsn_env_file_layer(monkeypatch):
+    # The layers only exist OUTSIDE test mode — disarm the guard.
+    monkeypatch.delenv("MAPE_TEST_MODE", raising=False)
     monkeypatch.delenv("MAPE_DATABASE_URL", raising=False)
     monkeypatch.setattr(
         "mape.runtime.env.load_env",
         lambda: {"MAPE_DATABASE_URL": "postgresql://from-file"},
     )
     assert resolve_database_dsn() == "postgresql://from-file"
+
+
+def test_resolve_dsn_test_mode_kills_ambient_layers(monkeypatch):
+    """The guard: with MAPE_TEST_MODE, even a loaded .env DSN resolves
+    to None — the suite can NEVER dial the production database."""
+    monkeypatch.setenv("MAPE_DATABASE_URL", "postgresql://ambient-prod")
+    monkeypatch.setattr(
+        "mape.runtime.env.load_env",
+        lambda: {"MAPE_DATABASE_URL": "postgresql://ambient-prod"},
+    )
+    assert resolve_database_dsn() is None
 
 
 def test_resolve_dsn_none_when_unconfigured(monkeypatch):

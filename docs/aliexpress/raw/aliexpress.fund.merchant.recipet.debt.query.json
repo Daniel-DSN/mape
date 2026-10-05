@@ -193,7 +193,7 @@
                     "serviceParamName": "data",
                     "parentId": 4113442,
                     "dataSecurityLevel": "C2",
-                    "serviceParamPath": "java.util.List<com.alibaba.global.money.Money>",
+                    "serviceParamPath": "java.util.List<com.aliexpress.global.money.Money>",
                     "mappingType": "1",
                     "regexExpression": "",
                     "constantValue": "",

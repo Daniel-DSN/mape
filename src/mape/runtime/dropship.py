@@ -76,7 +76,7 @@ class DropshipOrchestrator:
     ) -> None:
         """Args:
         order_placer: places the supplier order. Production:
-            AlibabaClient.place_order(); tests: a lambda/mock.
+            AliexpressClient.place_order(); tests: a lambda/mock.
         product_info: optional (product_id) → {"sku_attr", "sku_id",
             "available_stock"} — the ds.product.get truth AT ORDER TIME.
         freight_quoter: optional (product_id, quantity, province,

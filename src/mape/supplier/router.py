@@ -104,7 +104,7 @@ class SupplierRouter:
     def _shipping_days(name: str) -> int:
         """Default shipping time estimates per supplier type."""
         name_lower = name.lower()
-        if "aliexpress" in name_lower or "alibaba" in name_lower:
+        if "aliexpress" in name_lower or "aliexpress" in name_lower:
             return 20  # international dropship
         if "csv" in name_lower or "local" in name_lower:
             return 3   # national supplier

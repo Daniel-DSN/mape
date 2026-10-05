@@ -75,7 +75,7 @@ def aliexpress_client():
     are an HTTP problem here (the CLI prints to a terminal nobody
     watches), so the frontend gets a message it can render.
     """
-    from ..gateway.alibaba import AlibabaClient, FileAlibabaTokenStore
+    from ..gateway.aliexpress import AliexpressClient, FileAliexpressTokenStore
     from ..runtime.env import data_dir, load_env
 
     env = load_env()
@@ -87,10 +87,10 @@ def aliexpress_client():
             detail="AliExpress app not configured — set MAPE_AE_APP_KEY "
                    "and MAPE_AE_APP_SECRET in .env",
         )
-    store = FileAlibabaTokenStore(data_dir() / "alibaba_tokens.json")
+    store = FileAliexpressTokenStore(data_dir() / "aliexpress_tokens.json")
     if store.load() is None:
         raise HTTPException(
             status_code=503,
-            detail="AliExpress not connected — run: python -m mape auth-alibaba",
+            detail="AliExpress not connected — run: python -m mape auth-aliexpress",
         )
-    return AlibabaClient(app_key, app_secret, store=store)
+    return AliexpressClient(app_key, app_secret, store=store)

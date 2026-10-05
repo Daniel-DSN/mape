@@ -1,4 +1,4 @@
-"""Alibaba/AliExpress gateway — GOP protocol (HMAC-SHA256 REST).
+"""Aliexpress/AliExpress gateway — GOP protocol (HMAC-SHA256 REST).
 
 Mirrors the ML gateway pattern: the ONLY code that talks to AliExpress.
 Implements the GOP protocol of the AliExpress Open Platform (research:
@@ -99,7 +99,7 @@ def _is_throttle(code: str, message: str) -> bool:
     )
 
 
-class AliExpressApiError(RuntimeError):
+class AliexpressApiError(RuntimeError):
     """Classified AliExpress API failure (doc 1366 error taxonomy).
 
     The envelope reports a category next to the code:
@@ -126,7 +126,7 @@ class AliExpressApiError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class AlibabaToken:
+class AliexpressToken:
     """The AliExpress token set (short-lived)."""
 
     access_token: str
@@ -138,25 +138,25 @@ class AlibabaToken:
     obtained_at: float = 0.0  # time.monotonic()
 
 
-class AlibabaTokenStore:
+class AliexpressTokenStore:
     """Simple token cache (same injection pattern as the Vault)."""
 
     def __init__(self) -> None:
-        self._token: AlibabaToken | None = None
+        self._token: AliexpressToken | None = None
 
-    def save(self, token: AlibabaToken) -> None:
-        self._token = AlibabaToken(
+    def save(self, token: AliexpressToken) -> None:
+        self._token = AliexpressToken(
             **{**token.__dict__, "obtained_at": time.monotonic()}
         )
 
-    def load(self) -> AlibabaToken | None:
+    def load(self) -> AliexpressToken | None:
         return self._token
 
     def clear(self) -> None:
         self._token = None
 
 
-class FileAlibabaTokenStore(AlibabaTokenStore):
+class FileAliexpressTokenStore(AliexpressTokenStore):
     """Persistent token store — 0600 JSON, survives restarts.
 
     Same interface as the in-memory store; the tokens land on disk
@@ -174,11 +174,11 @@ class FileAlibabaTokenStore(AlibabaTokenStore):
         if self._path.exists():
             try:
                 data = self._json.loads(self._path.read_text(encoding="utf-8"))
-                self._token = AlibabaToken(**data)
+                self._token = AliexpressToken(**data)
             except (ValueError, OSError, TypeError):
                 self._token = None  # corrupted file = re-login, never crash
 
-    def save(self, token: AlibabaToken) -> None:
+    def save(self, token: AliexpressToken) -> None:
         super().save(token)
         self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
@@ -203,7 +203,7 @@ class FileAlibabaTokenStore(AlibabaTokenStore):
             self._path.unlink()
 
 
-class AlibabaClient:
+class AliexpressClient:
     """Signed HTTP client for the AliExpress Open Platform.
 
     GOP signing (sha256 — the platform's current protocol):
@@ -220,14 +220,14 @@ class AlibabaClient:
         self,
         app_key: str,
         app_secret: str,
-        store: AlibabaTokenStore | None = None,
+        store: AliexpressTokenStore | None = None,
         transport: httpx.BaseTransport | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._app_key = app_key
         self._app_secret = app_secret
-        self._store = store or AlibabaTokenStore()
+        self._store = store or AliexpressTokenStore()
         self._transport = transport
         self._clock = clock
         self._sleep = sleep  # injected: the throttle retry must be testable
@@ -236,7 +236,7 @@ class AlibabaClient:
     # Auth
     # ------------------------------------------------------------------
 
-    def create_token(self, code: str, uuid: str = "") -> AlibabaToken:
+    def create_token(self, code: str, uuid: str = "") -> AliexpressToken:
         """Exchange an auth code for tokens (POST /auth/token/create).
 
         The uuid is optional and MUST equal the one used when
@@ -254,7 +254,7 @@ class AlibabaClient:
         # fields of the token response — some builds nest them under
         # user_info, so accept both (the old shape silently lost the id).
         user_info = raw.get("user_info") or {}
-        token = AlibabaToken(
+        token = AliexpressToken(
             access_token=raw.get("access_token", ""),
             refresh_token=raw.get("refresh_token", ""),
             account_id=raw.get("account_id") or user_info.get("account_id", ""),
@@ -272,7 +272,7 @@ class AlibabaClient:
         self._store.save(token)
         return token
 
-    def refresh(self) -> AlibabaToken:
+    def refresh(self) -> AliexpressToken:
         """Refresh the access token (must happen before every expiry).
 
         Doc (authtokenrefresh): the answer carries expires_in /
@@ -286,7 +286,7 @@ class AlibabaClient:
             method="/auth/token/refresh",
             api_params={"refresh_token": current.refresh_token},
         )
-        token = AlibabaToken(
+        token = AliexpressToken(
             access_token=raw.get("access_token", ""),
             refresh_token=raw.get("refresh_token", current.refresh_token),
             account_id=current.account_id,
@@ -436,7 +436,7 @@ class AlibabaClient:
         result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
         url = str(result.get("photobank_url") or "")
         if not url:
-            raise AliExpressApiError(
+            raise AliexpressApiError(
                 "AliExpress photobank upload failed: "
                 + str(result.get("error_message") or "no photobank_url"),
                 code=str(result.get("error_code") or ""),
@@ -963,11 +963,11 @@ class AlibabaClient:
 
     def _retry(self, op: Callable[[], dict]) -> dict:
         """Doc throttle policy: up to 2 extra attempts, sleeping 1-2s."""
-        last: AliExpressApiError | None = None
+        last: AliexpressApiError | None = None
         for attempt in range(3):  # 1 shot + 2 retries
             try:
                 return op()
-            except AliExpressApiError as exc:
+            except AliexpressApiError as exc:
                 if not exc.retryable or attempt == 2:
                     raise
                 last = exc
@@ -1024,7 +1024,7 @@ class AlibabaClient:
             # 429/5xx: transient. Everything else (401/403/404...) won't
             # fix itself — raise it as ISV-adjacent, never retry.
             transient = response.status_code in (429, 500, 502, 503, 504)
-            raise AliExpressApiError(
+            raise AliexpressApiError(
                 f"AliExpress HTTP {response.status_code}: {response.text[:300]}",
                 code=str(response.status_code),
                 category="ISP" if transient else "ISV",
@@ -1033,7 +1033,7 @@ class AlibabaClient:
             )
 
         if not isinstance(raw, dict):
-            raise AliExpressApiError(
+            raise AliexpressApiError(
                 "AliExpress answered a non-JSON body",
                 category="SYSTEM",
                 retryable=False,
@@ -1053,7 +1053,7 @@ class AlibabaClient:
             code = str(error.get("code", ""))
             message = str(error.get("message") or error.get("msg") or "unknown")
             category = _category(code, str(error.get("type", "")))
-            raise AliExpressApiError(
+            raise AliexpressApiError(
                 f"AliExpress API error {code}: {message}",
                 code=code,
                 category=category,
@@ -1081,7 +1081,7 @@ class AlibabaClient:
             if token.refresh_expires_in_seconds <= 0:
                 raise PermissionError(
                     "AliExpress refresh token expired (refresh_expires_in=0) "
-                    "— run 'mape auth-alibaba' to authorize again"
+                    "— run 'mape auth-aliexpress' to authorize again"
                 )
             self.refresh()
             token = self._store.load()
@@ -1105,7 +1105,7 @@ class AlibabaClient:
 # ---------------------------------------------------------------------------
 
 
-class AliExpressWebhookVerifier:
+class AliexpressWebhookVerifier:
     """Verify callback signatures from the AE Message Push service.
 
     The doc (MESSAGE_PUSH.md): the Authorization header carries

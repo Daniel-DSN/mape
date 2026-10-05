@@ -319,7 +319,7 @@
                 "serviceParamName": "",
                 "parentId": 0,
                 "dataSecurityLevel": "C2",
-                "serviceParamPath": "com.alibaba.intl.tpopen.request.SellerVerifyCodeRequest",
+                "serviceParamPath": "com.aliexpress.intl.tpopen.request.SellerVerifyCodeRequest",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

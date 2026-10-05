@@ -27,7 +27,7 @@ already supports it:
 4. WHAT BLOCKS COMMERCIALIZATION (TODO list)
    - User authentication (Google OAuth, single tenant for now)
    - Web interface (the front-end plan exists from the Stitch prototype)
-   - Production ML/Alibaba credentials (sandbox-only for development)
+   - Production ML/Aliexpress credentials (sandbox-only for development)
    - Fiscal module (NF-e requires CNPJ)
    - Multi-marketplace adapters (Amazon, Shopee — profiles defined)
 

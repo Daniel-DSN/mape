@@ -317,7 +317,7 @@
                 "serviceParamName": "sellerRelationList",
                 "parentId": 4138337,
                 "dataSecurityLevel": "C2",
-                "serviceParamPath": "java.util.List<com.alibaba.csp.api.client.account.dto.SellerRelationApiDTO>",
+                "serviceParamPath": "java.util.List<com.aliexpress.csp.api.client.account.dto.SellerRelationApiDTO>",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

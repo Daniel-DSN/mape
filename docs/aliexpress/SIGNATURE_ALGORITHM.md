@@ -19,7 +19,7 @@
     `/restaliexpress.ds.text.search`)
   - Sign: **{api_path} + sorted(params)** (prefixo, igual system)
   - Resposta no envelope MODERNO: `{"code":"0","data":{"products":[...]}}`
-    — é esse que `AlibabaTranslator._extract_result` lê.
+    — é esse que `AliexpressTranslator._extract_result` lê.
   - `partner_id` é opcional (funciona com e sem).
 
 ## Regras do sign (as EXATAS):
@@ -50,7 +50,7 @@ Nós enviávamos: 'param_place_order_request4_open_api_dto' → "not supplied"
 - Assinatura: HMAC-SHA256 CONFIRMADA contra o valor da doc 1366
   (`hmac(helloworld, ...)` = `35607762342831B6...` ✓ e
   `F7F7926B67316C9D...` ✓) — o prefixo é só para api_path com "/".
-- `AlibabaClient` real: search + product.get retornando dados de produção.
+- `AliexpressClient` real: search + product.get retornando dados de produção.
 
 ## URL Base: https://api-sg.aliexpress.com (Singapura — a global)
 Produção = o mesmo endereço; dados reais (a doc avisa: cuidado com escrita).

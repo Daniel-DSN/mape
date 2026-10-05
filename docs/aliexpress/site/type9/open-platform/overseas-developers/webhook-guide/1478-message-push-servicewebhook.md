@@ -416,7 +416,7 @@ There are several important data points to pay attention to in the callback data
 
   1. The callback URL must be using HTTPS.
   2. Please verify your CA certificate. You need a certificate issued by a Certificate Authority (self-signed certificates are not accepted). OV/EV level certificates are required, DV level certificates are not accepted. 
-  3. AOP currently provides request signature verification to prevent callback interfaces from being flooded with fake data. If you still need to filter traffic by IP or other means, please contact Alibaba Cloud Singapore to find domain names/IP addresses. The platform does not provide support for this.
+  3. AOP currently provides request signature verification to prevent callback interfaces from being flooded with fake data. If you still need to filter traffic by IP or other means, please contact Aliexpress Cloud Singapore to find domain names/IP addresses. The platform does not provide support for this.
   4. Message types and their corresponding business references: Developers can refer to the message type reference table to identify and process the subscribed business message types.
 
 
@@ -1114,7 +1114,7 @@ There are several important data points to pay attention to in the callback data
 
   1. The callback URL must be using HTTPS.
   2. Please verify your CA certificate. You need a certificate issued by a Certificate Authority (self-signed certificates are not accepted). OV/EV level certificates are required, DV level certificates are not accepted. 
-  3. AOP currently provides request signature verification to prevent callback interfaces from being flooded with fake data. If you still need to filter traffic by IP or other means, please contact Alibaba Cloud Singapore to find domain names/IP addresses. The platform does not provide support for this.
+  3. AOP currently provides request signature verification to prevent callback interfaces from being flooded with fake data. If you still need to filter traffic by IP or other means, please contact Aliexpress Cloud Singapore to find domain names/IP addresses. The platform does not provide support for this.
   4. Message types and their corresponding business references: Developers can refer to the message type reference table to identify and process the subscribed business message types.
 
 

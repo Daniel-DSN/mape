@@ -1,24 +1,24 @@
-"""Alibaba supplier — implements SupplierCatalogPort via the AliExpress API.
+"""Aliexpress supplier — implements SupplierCatalogPort via the AliExpress API.
 
 This is the REAL dropship supplier: when a trend says "cadeira gamer"
 is hot on Mercado Livre, this supplier searches AliExpress, finds the
 product at wholesale cost, and provides it to the core for pricing.
 
 Architecture (mirrors the ML side):
-    AlibabaClient (gateway) → AlibabaTranslator (normalizes) → AlibabaSupplier (Port)
+    AliexpressClient (gateway) → AliexpressTranslator (normalizes) → AliexpressSupplier (Port)
 """
 
 from __future__ import annotations
 
 from ..core.contracts import SupplierCatalogPort
-from ..translator.alibaba import AlibabaTranslator
+from ..translator.aliexpress import AliexpressTranslator
 
 
-class AlibabaProductEntry:
+class AliexpressProductEntry:
     """A supplier entry that matches the CSV supplier's interface.
 
     The orchestrator uses the same search interface for both
-    CSV supplier (manual) and Alibaba supplier (API) — the Port
+    CSV supplier (manual) and Aliexpress supplier (API) — the Port
     makes them interchangeable.
     """
 
@@ -38,7 +38,7 @@ class AlibabaProductEntry:
         self.shipping_days = shipping_days
 
 
-class AlibabaSupplier(SupplierCatalogPort):
+class AliexpressSupplier(SupplierCatalogPort):
     """The AliExpress dropship supplier.
 
     Implements SupplierCatalogPort:
@@ -50,9 +50,9 @@ class AlibabaSupplier(SupplierCatalogPort):
     (the same principle as the gateway's ResponseCache).
     """
 
-    def __init__(self, translator: AlibabaTranslator) -> None:
+    def __init__(self, translator: AliexpressTranslator) -> None:
         self._translator = translator
-        self._cache: dict[str, list[AlibabaProductEntry]] = {}
+        self._cache: dict[str, list[AliexpressProductEntry]] = {}
 
     def unit_cost_cents(self, sku: str) -> int:
         entry = self._lookup(sku)
@@ -62,7 +62,7 @@ class AlibabaSupplier(SupplierCatalogPort):
         entry = self._lookup(sku)
         return entry.stock if entry else None
 
-    def search_by_keyword(self, keyword: str) -> list[AlibabaProductEntry]:
+    def search_by_keyword(self, keyword: str) -> list[AliexpressProductEntry]:
         """Search AliExpress for products matching a trending keyword.
 
         Results are cached per keyword — repeated calls for the same
@@ -77,7 +77,7 @@ class AlibabaSupplier(SupplierCatalogPort):
 
         products = self._translator.search_by_keyword(term)
         entries = [
-            AlibabaProductEntry(
+            AliexpressProductEntry(
                 product_id=p.product_id,
                 title=p.title,
                 cost_cents=p.cost_cents,
@@ -96,7 +96,7 @@ class AlibabaSupplier(SupplierCatalogPort):
 
     # ------------------------------------------------------------------
 
-    def _lookup(self, sku: str) -> AlibabaProductEntry | None:
+    def _lookup(self, sku: str) -> AliexpressProductEntry | None:
         """Find a cached entry by product_id."""
         for entries in self._cache.values():
             for entry in entries:

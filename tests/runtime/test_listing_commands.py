@@ -98,7 +98,7 @@ class TestListingQualificationsGuards:
 
 
 class _FakeClient:
-    """Stands in for AlibabaClient — only the read paths under test."""
+    """Stands in for AliexpressClient — only the read paths under test."""
 
     def __init__(self, quals=None, info=None, error=None):
         self.quals = quals if quals is not None else {}

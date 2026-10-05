@@ -30,7 +30,7 @@ FAKE_SEARCH = {
 
 
 class FakeAliExpress:
-    """AlibabaClient stand-in at both seams the panel uses."""
+    """AliexpressClient stand-in at both seams the panel uses."""
 
     def __init__(self, products=None, product_get=None):
         self.products = products if products is not None else []

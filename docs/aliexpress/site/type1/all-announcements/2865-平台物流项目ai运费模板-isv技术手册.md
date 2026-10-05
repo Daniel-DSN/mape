@@ -304,7 +304,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "ownerId": 0,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.SellerWideFreightRuleRspDTO",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.SellerWideFreightRuleRspDTO",
 
 "blockCountries": [
 
@@ -354,7 +354,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "tempId": 220001,
 
-"class": "com.alibaba.global.merchant.freight.model.web.vo.CategoryIntentionTempVO"
+"class": "com.aliexpress.global.merchant.freight.model.web.vo.CategoryIntentionTempVO"
 
 },
 
@@ -388,7 +388,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "tempId": 242055,
 
-"class": "com.alibaba.global.merchant.freight.model.web.vo.CategoryIntentionTempVO"
+"class": "com.aliexpress.global.merchant.freight.model.web.vo.CategoryIntentionTempVO"
 
 }
 
@@ -400,7 +400,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 ],
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.SellerIntentionRspDTO",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.SellerIntentionRspDTO",
 
 "recommendOptionList": [
 
@@ -412,7 +412,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 },
 
-"class": "com.alibaba.global.merchant.freight.isv.model.response.SellerIntentionISVRspDTO"
+"class": "com.aliexpress.global.merchant.freight.isv.model.response.SellerIntentionISVRspDTO"
 
 },
 
@@ -424,7 +424,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "type": null,
 
-"class": "com.alibaba.global.dada.result.DadaResponse"
+"class": "com.aliexpress.global.dada.result.DadaResponse"
 
 }
 
@@ -444,7 +444,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "type": null,
 
-"class": "com.alibaba.global.dada.result.DadaResponse"
+"class": "com.aliexpress.global.dada.result.DadaResponse"
 
 }
 

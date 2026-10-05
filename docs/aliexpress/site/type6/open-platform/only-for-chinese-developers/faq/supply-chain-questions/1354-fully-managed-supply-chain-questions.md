@@ -333,7 +333,7 @@ JIT备货单，商家不接单，如果交易单后续被取消了，JIT备货�
   
 
 
-## com.alibaba.aidc.settlement.facada.fcbill.query.order（跨店揽收费用分摊查询接口），问题：仓发单，接口揽收单费用查不出来，店铺后台可以。
+## com.aliexpress.aidc.settlement.facada.fcbill.query.order（跨店揽收费用分摊查询接口），问题：仓发单，接口揽收单费用查不出来，店铺后台可以。
 
 解答：
 

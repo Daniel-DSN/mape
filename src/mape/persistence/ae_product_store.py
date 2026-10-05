@@ -1,6 +1,6 @@
 """AeProductStore — the persistent product cache (our DB for fast access).
 
-Today: catalog-alibaba fetches products from the API every turn. After
+Today: catalog-aliexpress fetches products from the API every turn. After
 this store, those products PERSIST: search results stay usable for
 24 hours, product details stay usable for 7 days (prices don't change
 hourly, so we read fresh values without extra API cost).

@@ -282,7 +282,7 @@
                 "serviceParamName": "aeopFreightTemplateDTOList",
                 "parentId": 4094090,
                 "dataSecurityLevel": "s2",
-                "serviceParamPath": "java.util.List<com.alibaba.intl.ae.biz.aeop.share.dataobject.freight.AeopFreightTemplateDTO>",
+                "serviceParamPath": "java.util.List<com.aliexpress.intl.ae.biz.aeop.share.dataobject.freight.AeopFreightTemplateDTO>",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

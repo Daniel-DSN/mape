@@ -11,7 +11,7 @@
 
 # 一、Background
 
-Alibaba Cloud has completely banned the use of the alicdn.com domain and will no longer issue certificates for it. The existing AE CDN domains ae01-ae05.alicdn.com will be decommissioned on 30 September, and you must switch entirely to the new domain ae-pic-a1.aliexpress-media.com. After 30 September, the ae01-ae05.alicdn.com domains will no longer be accessible.
+Aliexpress Cloud has completely banned the use of the alicdn.com domain and will no longer issue certificates for it. The existing AE CDN domains ae01-ae05.alicdn.com will be decommissioned on 30 September, and you must switch entirely to the new domain ae-pic-a1.aliexpress-media.com. After 30 September, the ae01-ae05.alicdn.com domains will no longer be accessible.
 
 Domains to be decommissioned:
 

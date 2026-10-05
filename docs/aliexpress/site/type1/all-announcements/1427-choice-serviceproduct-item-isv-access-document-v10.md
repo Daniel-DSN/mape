@@ -123,7 +123,7 @@ API名称| path| url| 改动点| API-类目|
   
 
 
-AE商家升级到CSP后或者商家新注册CSP账号后，新购买ISV服务，可应用于AE、CSP、Miravia、全托管店铺多个店铺，数据授权仍按原AE[服务市场](https://iopadmin-ae.alibaba-inc.com/admin/index.htm#)授权链路。
+AE商家升级到CSP后或者商家新注册CSP账号后，新购买ISV服务，可应用于AE、CSP、Miravia、全托管店铺多个店铺，数据授权仍按原AE[服务市场](https://iopadmin-ae.aliexpress-inc.com/admin/index.htm#)授权链路。
 
   
 

@@ -1,9 +1,9 @@
-"""Sourcing commands — run, catalog-alibaba, opportunities, benchmark, dropship."""
+"""Sourcing commands — run, catalog-aliexpress, opportunities, benchmark, dropship."""
 
 import re
 from decimal import Decimal as D
 
-from ..env import alibaba_client, load_env, project_root
+from ..env import aliexpress_client, load_env, project_root
 
 def cmd_run(args) -> int:
     """END-TO-END: trend → source → price → publish → order → settle."""
@@ -129,7 +129,7 @@ def cmd_run(args) -> int:
     return 0
 
 
-def cmd_source_alibaba(args) -> int:
+def cmd_source_aliexpress(args) -> int:
     """Search AliExpress for products matching a keyword.
 
     The atravessador flow: show trending products, their AliExpress cost,
@@ -140,9 +140,9 @@ def cmd_source_alibaba(args) -> int:
     from ...core.money import format_brl
     from ...core.formula import PricingInputs, minimum_viable_price
     from ...core.laws import MarginFloors
-    from ...gateway.alibaba import AlibabaClient
-    from ...translator.alibaba import AlibabaTranslator
-    from ...supplier.alibaba_supplier import AlibabaSupplier
+    from ...gateway.aliexpress import AliexpressClient
+    from ...translator.aliexpress import AliexpressTranslator
+    from ...supplier.aliexpress_supplier import AliexpressSupplier
 
     env = load_env()
 
@@ -155,9 +155,9 @@ def cmd_source_alibaba(args) -> int:
         print("  2. Or pass: --app-key KEY --app-secret SECRET")
         return 1
 
-    client = AlibabaClient(app_key, app_secret)
-    translator = AlibabaTranslator(client)
-    supplier = AlibabaSupplier(translator)
+    client = AliexpressClient(app_key, app_secret)
+    translator = AliexpressTranslator(client)
+    supplier = AliexpressSupplier(translator)
 
     # First time: exchange auth code
     auth_code = args.auth_code or env.get("MAPE_AE_AUTH_CODE", "")
@@ -171,7 +171,7 @@ def cmd_source_alibaba(args) -> int:
 
     keyword = args.keyword
     if not keyword:
-        print("Usage: python -m mape source-alibaba --keyword 'gaming chair'")
+        print("Usage: python -m mape source-aliexpress --keyword 'gaming chair'")
         return 1
 
     print(f"\n=== Searching AliExpress for: {keyword} ===\n")
@@ -211,24 +211,24 @@ def cmd_source_alibaba(args) -> int:
     return 0
 
 
-def cmd_catalog_alibaba(args) -> int:
+def cmd_catalog_aliexpress(args) -> int:
     """Build the REAL catalog from AliExpress searches.
 
     Searches the Dropshipping API by keyword and merges the results
-    into data/alibaba_catalog.csv — the same format the local
+    into data/aliexpress_catalog.csv — the same format the local
     supplier.csv uses, so the router/opportunities/PDV see it.
 
     Usage:
-        python -m mape catalog-alibaba --keyword "caneca personalizada"
+        python -m mape catalog-aliexpress --keyword "caneca personalizada"
     """
     from ...core.money import format_brl
-    from ...translator.alibaba import AlibabaTranslator
+    from ...translator.aliexpress import AliexpressTranslator
 
     if not args.keyword:
-        print("Usage: python -m mape catalog-alibaba --keyword \"caneca personalizada\"")
+        print("Usage: python -m mape catalog-aliexpress --keyword \"caneca personalizada\"")
         return 1
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -246,7 +246,7 @@ def cmd_catalog_alibaba(args) -> int:
     # garante mil threads do cliente não repintem o mesmo request.
     from ...persistence import (create_engine_from_config, run_migrations)
 
-    translator = AlibabaTranslator(client)
+    translator = AliexpressTranslator(client)
     products = translator.search_by_keyword(
         args.keyword, page_size=args.limit or 20
     )
@@ -275,7 +275,7 @@ def cmd_catalog_alibaba(args) -> int:
     ], keyword=args.keyword)
     print(f"  → {persisted} produtos persistidos no DB (rápido acesso)")
 
-    catalog_path = project_root() / "data" / "alibaba_catalog.csv"
+    catalog_path = project_root() / "data" / "aliexpress_catalog.csv"
     catalog_path.parent.mkdir(parents=True, exist_ok=True)
 
     existing_rows: list[dict] = []
@@ -323,8 +323,8 @@ def cmd_opportunities(args) -> int:
 
     data = project_root() / "data"
     if not (data / "supplier.csv").exists() and \
-       not (data / "alibaba_catalog.csv").exists():
-        print("ERROR: no catalog — run catalog-alibaba or create supplier.csv")
+       not (data / "aliexpress_catalog.csv").exists():
+        print("ERROR: no catalog — run catalog-aliexpress or create supplier.csv")
         return 1
 
     router = build_router(data)
@@ -497,21 +497,21 @@ def cmd_arbitrage(args) -> int:
     from ...core.money import format_brl
     from ...market.arbitrage import scan_products
 
-    from ..env import alibaba_client
-    client = alibaba_client(require_tokens=True)
+    from ..env import aliexpress_client
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
     # 1. Busca produtos no catálogo (país BARATO primeiro)
     if args.keyword:
-        from ...translator.alibaba import AlibabaTranslator
-        translator = AlibabaTranslator(client)
+        from ...translator.aliexpress import AliexpressTranslator
+        translator = AliexpressTranslator(client)
         products = translator.search_by_keyword(args.keyword, page_size=args.limit or 10)
         candidates = [(p.product_id, p.title) for p in products]
     else:
         # Usa o catálogo salvo
         from ...supplier.csv_supplier import CsvSupplier
-        supplier = CsvSupplier(project_root() / "data" / "alibaba_catalog.csv")
+        supplier = CsvSupplier(project_root() / "data" / "aliexpress_catalog.csv")
         candidates = []
         for sku in supplier.all_skus()[:args.limit or 20]:
             entry = supplier.get_entry(sku)
@@ -585,8 +585,8 @@ def cmd_cheapest(args) -> int:
     from ...core.money import format_brl
     from ...market.cheapest_source import cluster_products
 
-    from ..env import alibaba_client
-    client = alibaba_client(require_tokens=True)
+    from ..env import aliexpress_client
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -653,7 +653,7 @@ def cmd_dropship(args) -> int:
     product_repo = SqliteProductRepository(engine)
 
     if getattr(args, "real", False):
-        from ...gateway.alibaba import AlibabaClient, FileAlibabaTokenStore
+        from ...gateway.aliexpress import AliexpressClient, FileAliexpressTokenStore
         from ..env import load_env
 
         env = load_env()
@@ -663,8 +663,8 @@ def cmd_dropship(args) -> int:
             print("ERROR: MAPE_AE_APP_KEY/SECRET missing in .env")
             return 1
 
-        store = FileAlibabaTokenStore(data_dir / "alibaba_tokens.json")
-        client = AlibabaClient(app_key, app_secret, store=store)
+        store = FileAliexpressTokenStore(data_dir / "aliexpress_tokens.json")
+        client = AliexpressClient(app_key, app_secret, store=store)
 
         country = (getattr(args, "country", "") or "BR").upper()
         birthday = getattr(args, "birthday", "") or ""
@@ -866,8 +866,8 @@ def cmd_listing_factory(args) -> int:
     from ...designer.listing_factory import ListingFactory
     from ...designer.llm_translator import NVIDIA_NIM
 
-    from ..env import alibaba_client, load_env, project_root
-    client = alibaba_client(require_tokens=True)
+    from ..env import aliexpress_client, load_env, project_root
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -906,14 +906,14 @@ def cmd_listing_factory(args) -> int:
     if args.sku:
         product_ids = [args.sku.replace("AE-", "")]
     elif args.keyword:
-        from ...translator.alibaba import AlibabaTranslator
-        translator = AlibabaTranslator(client)
+        from ...translator.aliexpress import AliexpressTranslator
+        translator = AliexpressTranslator(client)
         products = translator.search_by_keyword(args.keyword, page_size=args.limit or 5)
         product_ids = [p.product_id for p in products]
     else:
         # Use catalog
         from ...supplier.csv_supplier import CsvSupplier
-        supplier = CsvSupplier(project_root() / "data" / "alibaba_catalog.csv")
+        supplier = CsvSupplier(project_root() / "data" / "aliexpress_catalog.csv")
         for sku in supplier.all_skus()[:args.limit or 5]:
             product_ids.append(sku.replace("AE-", ""))
 
@@ -999,7 +999,7 @@ def cmd_listing_categories(args) -> int:
     drill down with --parent until you find the right one, then put its
     id in MAPE_AE_CATEGORY_ID.
     """
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -1032,7 +1032,7 @@ def cmd_listing_attributes(args) -> int:
       [{"aliexpress_attribute_name_id": 14,
         "aliexpress_attribute_value_id": 593}]
     """
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -1122,7 +1122,7 @@ def cmd_listing_update(args) -> int:
         print("  ✗ nothing to update (listing has no sku_code?)")
         return 1
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -1186,7 +1186,7 @@ def cmd_listing_edit(args) -> int:
         return 1
     payload["product_id"] = product_id
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
     try:
@@ -1214,7 +1214,7 @@ def cmd_listing_delete(args) -> int:
               "(doc: no way to retrieve it) — repeat with --yes")
         return 1
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
     try:
@@ -1242,7 +1242,7 @@ def cmd_listing_status(args) -> int:
         print(f"  ✗ status must be one of {', '.join(statuses)}")
         return 1
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -1302,7 +1302,7 @@ def cmd_listing_groups(args) -> int:
               "listing-groups --product-id ID --set 1,2")
         return 1
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 
@@ -1349,7 +1349,7 @@ def cmd_listing_qualifications(args) -> int:
     local = (getattr(args, "local", "") or "").strip()
     item = bool(getattr(args, "item", False))
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
     call = (
@@ -1401,7 +1401,7 @@ def cmd_dropship_status(args) -> int:
         print("Usage: python -m mape dropship-status --ae-order-id 500123456789")
         return 1
 
-    client = alibaba_client(require_tokens=True)
+    client = aliexpress_client(require_tokens=True)
     if client is None:
         return 1
 

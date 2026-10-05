@@ -318,7 +318,7 @@
                 "serviceParamName": "",
                 "parentId": 0,
                 "dataSecurityLevel": "S2",
-                "serviceParamPath": "com.alibaba.ae.merchant.profile.authorize.api.response.SellerAuthResponse",
+                "serviceParamPath": "com.aliexpress.ae.merchant.profile.authorize.api.response.SellerAuthResponse",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

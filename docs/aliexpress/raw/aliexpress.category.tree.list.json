@@ -297,7 +297,7 @@
                 "serviceParamName": "aeopPostCategoryList",
                 "parentId": 4138878,
                 "dataSecurityLevel": "C2",
-                "serviceParamPath": "java.util.List<com.alibaba.intl.ae.biz.aeop.share.dataobject.category.AeopPostCategoryDTO>",
+                "serviceParamPath": "java.util.List<com.aliexpress.intl.ae.biz.aeop.share.dataobject.category.AeopPostCategoryDTO>",
                 "mappingType": "1",
                 "regexExpression": "",
                 "constantValue": "",

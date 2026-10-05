@@ -11,7 +11,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from mape.api import create_app, resolve_alibaba_webhook_verifier
+from mape.api import create_app, resolve_aliexpress_webhook_verifier
 
 APP_KEY = "ae-push-key"
 APP_SECRET = "ae-push-secret"
@@ -28,8 +28,8 @@ def ae_client(tmp_path):
     app = create_app(
         data_dir=data_dir,
         google_client_id="test-app",
-        alibaba_app_key=APP_KEY,
-        alibaba_app_secret=APP_SECRET,
+        aliexpress_app_key=APP_KEY,
+        aliexpress_app_secret=APP_SECRET,
     )
     return TestClient(app)
 
@@ -128,7 +128,7 @@ class TestPayloadHandling:
 
 class TestResolver:
     def test_explicit_pair_builds_the_verifier(self):
-        verifier = resolve_alibaba_webhook_verifier(APP_KEY, APP_SECRET)
+        verifier = resolve_aliexpress_webhook_verifier(APP_KEY, APP_SECRET)
         assert verifier is not None
         body = b'{"message_type": 53}'
         assert verifier.verify(body, sign(body))
@@ -142,7 +142,7 @@ class TestResolver:
         monkeypatch.setattr(runtime_env, "load_env",
                             lambda: {"MAPE_AE_APP_KEY": "env-key",
                                      "MAPE_AE_APP_SECRET": "env-secret"})
-        verifier = resolve_alibaba_webhook_verifier()
+        verifier = resolve_aliexpress_webhook_verifier()
         assert verifier is not None
         body = b"{}"
         assert verifier.verify(
@@ -156,4 +156,4 @@ class TestResolver:
         monkeypatch.delenv("MAPE_AE_APP_KEY", raising=False)
         monkeypatch.delenv("MAPE_AE_APP_SECRET", raising=False)
         monkeypatch.setattr(runtime_env, "load_env", lambda: {})
-        assert resolve_alibaba_webhook_verifier() is None
+        assert resolve_aliexpress_webhook_verifier() is None

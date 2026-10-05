@@ -719,7 +719,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "currency": "USD",
 
-"class": "com.alibaba.global.merchant.freight.model.web.request.CreateFreightTemplateRequest",
+"class": "com.aliexpress.global.merchant.freight.model.web.request.CreateFreightTemplateRequest",
 
 "taxType": "4pl",
 
@@ -771,7 +771,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "freightId": 50176520030,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
 
 "skuUniqueKeyForISV": "0_200012118"
 
@@ -783,7 +783,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "freightId": 50176520030,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
 
 "skuUniqueKeyForISV": "0_200012121"
 
@@ -795,7 +795,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "freightId": 50176520030,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
 
 "skuUniqueKeyForISV": "0_200012124"
 
@@ -803,7 +803,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 ],
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse",
 
 "freightName": "智能运费模板_商品1005011590138530_1780278682383"
 
@@ -817,7 +817,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "type": null,
 
-"class": "com.alibaba.global.dada.result.DadaResponse"
+"class": "com.aliexpress.global.dada.result.DadaResponse"
 
 }
 
@@ -1597,7 +1597,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "currency": "USD",
 
-"class": "com.alibaba.global.merchant.freight.model.web.request.CreateFreightTemplateRequest",
+"class": "com.aliexpress.global.merchant.freight.model.web.request.CreateFreightTemplateRequest",
 
 "taxType": "4pl",
 
@@ -1649,7 +1649,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "freightId": 50176520030,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
 
 "skuUniqueKeyForISV": "0_200012118"
 
@@ -1661,7 +1661,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "freightId": 50176520030,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
 
 "skuUniqueKeyForISV": "0_200012121"
 
@@ -1673,7 +1673,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "freightId": 50176520030,
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse$SkuFreightResponse",
 
 "skuUniqueKeyForISV": "0_200012124"
 
@@ -1681,7 +1681,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 ],
 
-"class": "com.alibaba.global.merchant.freight.model.web.response.CreateFreightTemplateResponse",
+"class": "com.aliexpress.global.merchant.freight.model.web.response.CreateFreightTemplateResponse",
 
 "freightName": "智能运费模板_商品1005011590138530_1780278682383"
 
@@ -1695,7 +1695,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "type": null,
 
-"class": "com.alibaba.global.dada.result.DadaResponse"
+"class": "com.aliexpress.global.dada.result.DadaResponse"
 
 }
 

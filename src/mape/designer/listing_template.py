@@ -134,7 +134,7 @@ class ListingTemplateStore:
 
 
 def template_from_product(product) -> ListingTemplate:
-    """Generate the template from an AlibabaProduct (AliExpress detail).
+    """Generate the template from an AliexpressProduct (AliExpress detail).
 
     We keep the AliExpress branding assets (images, descriptions) as
     the DEFAULT, and let the user customize at will.

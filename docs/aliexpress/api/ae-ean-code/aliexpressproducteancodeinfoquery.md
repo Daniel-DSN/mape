@@ -112,7 +112,7 @@ print(response.body)
  "text": "PLATINUM Starterbatterie 020E"
  }
  ],
- "white_image": "https://fbprivacy-ae.alibaba-inc.com/kf/S41472db179c34e09a6b812a15ca6ed2ce.png",
+ "white_image": "https://fbprivacy-ae.aliexpress-inc.com/kf/S41472db179c34e09a6b812a15ca6ed2ce.png",
  "main_images": [],
  "af_id": [],
  "description_list": [
@@ -122,7 +122,7 @@ print(response.body)
  }
  ],
  "success": "true",
- "scene_image": "https://fbprivacy-ae.alibaba-inc.com/kf/S5bbc0cdfaebf4ac693c524f540c19b22h.png",
+ "scene_image": "https://fbprivacy-ae.aliexpress-inc.com/kf/S5bbc0cdfaebf4ac693c524f540c19b22h.png",
  "width": "18",
  "error_code": "null",
  "product_properties": [

@@ -839,7 +839,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "key": "Impact",
 
-"url": "https://xxx.cdn.com/fonts/Alibaba-PuHuiTi-Heavy.ttf"
+"url": "https://xxx.cdn.com/fonts/Aliexpress-PuHuiTi-Heavy.ttf"
 
 }
 
@@ -1256,7 +1256,7 @@ PlainBashC++C#CSSDiffHTML/XMLJavaJavascriptMarkdownPHPPythonRubySQL
 
 "key": "Impact",
 
-"url": "https://xxx.cdn.com/xxx/Alibaba-PuHuiTi-Heavy.ttf"
+"url": "https://xxx.cdn.com/xxx/Aliexpress-PuHuiTi-Heavy.ttf"
 
 }
 

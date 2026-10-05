@@ -84,7 +84,7 @@ ERRO: B_DROPSHIPPER_DELIVERY_ADDRESS_CPF_BIRTHDAY_NO_MATCH
 
 ## 5. Verificação final hard (a prova de que está tudo pronto):
 ```bash
-mape auth-alibaba           → tokens da CONTA DO DANIEL (BR)
-mape catalog-alibaba --keyword X
+mape auth-aliexpress           → tokens da CONTA DO DANIEL (BR)
+mape catalog-aliexpress --keyword X
 mape dropship --order-id ML-XXX --real
 ```

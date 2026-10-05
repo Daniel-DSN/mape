@@ -142,7 +142,7 @@ def arbitrage_search(
     viability. 503 when AliExpress is not connected.
     """
     from ...market.arbitrage import scan_products
-    from ...translator.alibaba import AlibabaTranslator
+    from ...translator.aliexpress import AliexpressTranslator
     from ..deps import aliexpress_client
 
     buy = body.buy.upper().strip()
@@ -160,7 +160,7 @@ def arbitrage_search(
         )
 
     client = aliexpress_client()
-    translator = AlibabaTranslator(client)
+    translator = AliexpressTranslator(client)
     products = translator.search_by_keyword(body.keyword, page_size=10)
     candidates = [(p.product_id, p.title) for p in products]
     if not candidates:

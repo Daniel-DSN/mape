@@ -1,20 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm --prefix frontend install && npm --prefix frontend run build",
-  "outputDirectory": "frontend/dist",
   "functions": {
     "src/main.py": {
       "maxDuration": 60,
-      "excludeFiles": "{tests/**,docs/**,data/**,frontend/**,api/**}"
+      "includeFiles": "frontend/dist/**",
+      "excludeFiles": "{tests/**,docs/**,data/**,api/**}"
     }
-  },
-  "rewrites": [
-    { "source": "/trends", "destination": "/index.html" },
-    { "source": "/orders", "destination": "/index.html" },
-    { "source": "/products/:sku", "destination": "/index.html" },
-    { "source": "/pdv", "destination": "/index.html" },
-    { "source": "/stock", "destination": "/index.html" },
-    { "source": "/reports", "destination": "/index.html" },
-    { "source": "/system", "destination": "/index.html" }
-  ]
+  }
 }

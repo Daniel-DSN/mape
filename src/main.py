@@ -36,3 +36,26 @@ app = create_app(
     # Vercel terminates TLS for us — cookies ride HTTPS only.
     cookie_secure=True,
 )
+
+# ── The SPA, served by the same function ─────────────────────────
+# In backend-framework mode Vercel routes EVERY request to this app —
+# so the built frontend (frontend/dist, pulled into the bundle via
+# `includeFiles`) is served right here: assets via StaticFiles, every
+# other GET falls back to index.html (the SPA's router takes over).
+_DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+if _DIST.is_dir():
+    from fastapi.responses import FileResponse  # noqa: E402
+    from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+    if (_DIST / "assets").is_dir():
+        app.mount(
+            "/assets", StaticFiles(directory=_DIST / "assets"), name="assets"
+        )
+
+    @app.get("/{spa_path:path}", include_in_schema=False)
+    def spa(spa_path: str):
+        """Exact files (favicon, icons) or index.html — the SPA decides."""
+        target = _DIST / spa_path
+        if spa_path and target.is_file():
+            return FileResponse(target)
+        return FileResponse(_DIST / "index.html")

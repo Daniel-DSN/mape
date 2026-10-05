@@ -365,7 +365,7 @@ def cmd_db_migrate(args) -> int:
     tables = [
         "products", "orders", "postings", "pipeline_states",
         "pdv_sessions", "pdv_movements", "users", "user_sessions",
-        "aliexpress_products",
+        "user_apis", "aliexpress_products",
     ]
 
     # ── The plan: what does the source hold? ─────────────────────

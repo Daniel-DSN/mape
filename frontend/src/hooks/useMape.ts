@@ -464,3 +464,91 @@ export function useCacheStats() {
     invalidateAll: () => qc.invalidateQueries(),
   }
 }
+
+// ═══════════════════════════════════════════════════════════════
+// API HUB — the user's own supplier API connection (AliExpress first)
+// ═══════════════════════════════════════════════════════════════
+
+export function useAliexpressApi() {
+  return useQuery({
+    queryKey: ['ae-api'],
+    queryFn: () => api.aliexpressApiStatus(),
+    staleTime: 15_000,
+  })
+}
+
+export function useSaveAliexpressKeys() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { app_key: string; app_secret: string }) =>
+      api.saveAliexpressKeys(data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['ae-api'] }),
+  })
+}
+
+export function useTestAliexpressKeys() {
+  return useMutation({
+    mutationFn: (data: { app_key: string; app_secret: string }) =>
+      api.testAliexpressKeys(data),
+  })
+}
+
+export function useCheckAliexpressApi() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.aliexpressApiCheck(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['ae-api'] }),
+  })
+}
+
+export function useDisconnectAliexpress() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.disconnectAliexpress(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['ae-api'] }),
+  })
+}
+
+export function useAliexpressAuthorizeUrl() {
+  return useMutation({
+    mutationFn: () => api.aliexpressAuthorizeUrl(),
+  })
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ALIEXPRESS LIVE SEARCH — products, suppliers, categories
+// ═══════════════════════════════════════════════════════════════
+
+export function useAliexpressSearch(filters: {
+  keyword: string
+  sort?: string
+  min_price_cents?: number
+  max_price_cents?: number
+  min_orders?: number
+  min_rating?: number
+  max_ship_days?: number
+  page_size?: number
+}) {
+  return useQuery({
+    queryKey: ['ae-search', filters],
+    queryFn: () => api.aliexpressSearch(filters),
+    enabled: filters.keyword.trim().length >= 2,
+    staleTime: 60_000,
+  })
+}
+
+export function useAliexpressSuppliers(keyword: string) {
+  return useQuery({
+    queryKey: ['ae-suppliers', keyword],
+    queryFn: () => api.aliexpressSuppliers(keyword),
+    enabled: keyword.trim().length >= 2,
+    staleTime: 60_000,
+  })
+}
+
+export function useAliexpressCategories(parentId = 0) {
+  return useQuery({
+    queryKey: ['ae-categories', parentId],
+    queryFn: () => api.aliexpressCategories(parentId),
+  })
+}

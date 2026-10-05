@@ -4,6 +4,8 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { AuthGuard } from './components/AuthGuard'
 import { AppShell } from './components/AppShell'
 import { CatalogPage } from './pages/CatalogPage'
+import { SearchPage } from './pages/SearchPage'
+import { APIsPage } from './pages/APIsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
@@ -25,6 +27,8 @@ export default function App() {
             <Routes>
               <Route element={<AppShell />}>
                 <Route path="/" element={<CatalogPage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/apis" element={<APIsPage />} />
                 <Route path="/trends" element={<TrendsPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/products/:sku" element={<ProductDetailPage />} />

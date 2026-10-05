@@ -20,7 +20,9 @@ from fastapi import FastAPI, Request
 from ..security.google_auth import GoogleTokenVerifier
 from .rate_limit import RateLimiter, rate_limit_middleware
 from ..security.sanitize import InjectionDetected, InputSanitizer
-from .routers import auth, catalog, market, orders_reports, pdv, users, webhook
+from .routers import (
+    ae_search, apis, auth, catalog, market, orders_reports, pdv, users, webhook,
+)
 from .state import AppState
 
 
@@ -204,6 +206,8 @@ def create_app(
     app.include_router(pdv.router)
     app.include_router(webhook.router)
     app.include_router(market.router)
+    app.include_router(apis.router)
+    app.include_router(ae_search.router)
 
     @app.get("/health", tags=["system"])
     def health():

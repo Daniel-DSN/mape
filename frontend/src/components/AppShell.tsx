@@ -9,6 +9,8 @@ type Role = 'admin' | 'operador' | 'contador'
 
 const NAV: Array<{ to: string; label: string; end?: boolean; roles: Role[] }> = [
   { to: '/', label: 'Catalog', end: true, roles: ['admin'] },
+  { to: '/search', label: 'Buscar', roles: ['admin', 'operador', 'contador'] },
+  { to: '/apis', label: 'APIs', roles: ['admin', 'operador', 'contador'] },
   { to: '/trends', label: 'Trends', roles: ['admin'] },
   { to: '/orders', label: 'Orders', roles: ['admin', 'contador'] },
   { to: '/pdv', label: 'Counter', roles: ['admin', 'operador'] },

@@ -321,3 +321,73 @@ export interface CacheStats {
   size: number
   hit_rate: number
 }
+
+// ─── API Hub (per-user supplier APIs) ───────────────────────────
+
+export interface AliexpressApiStatus {
+  provider: string
+  configured: boolean
+  source: string
+  authorized: boolean
+  status: string
+  app_key: string
+  app_secret_hint: string
+  account_id: string
+  seller_id: string
+  access_expires_in_seconds: number
+  refresh_expires_in_seconds: number
+  last_error: string
+  last_check_at: string
+}
+
+export interface AliexpressCheckResult extends AliexpressApiStatus {
+  live: boolean
+  verdict: string
+  keys_valid?: boolean
+}
+
+export interface AliexpressTestResult {
+  keys_valid: boolean
+  verdict: string
+  code: string
+  reachable: boolean
+}
+
+// ─── AliExpress live search ─────────────────────────────────────
+
+export interface AliexpressProductHit {
+  product_id: string
+  sku: string
+  title: string
+  cost_cents: number
+  currency: string
+  images: string[]
+  orders_count: number | null
+  rating: number | null
+  shipping_days_min: number
+  shipping_days_max: number
+  moq: number
+  stock: number | null
+}
+
+export interface AliexpressSearchResult {
+  keyword: string
+  total: number
+  filtered: number
+  products: AliexpressProductHit[]
+}
+
+export interface AliexpressSupplier {
+  supplier_id: string
+  name: string
+  products_count: number
+  total_orders: number
+  best_rating: number | null
+  cheapest_cents: number | null
+  sample_product_ids: string[]
+}
+
+export interface AliexpressCategoriesResult {
+  parent_id: number
+  children: Array<Record<string, unknown>>
+}

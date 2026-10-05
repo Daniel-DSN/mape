@@ -251,6 +251,23 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
             created_at REAL NOT NULL DEFAULT 0
         )
     """
+    user_apis = f"""
+        CREATE TABLE IF NOT EXISTS user_apis (
+            id {d['PK']},
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            tenant_id TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            app_key TEXT NOT NULL,
+            app_secret_enc TEXT NOT NULL DEFAULT '',
+            tokens_enc TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'keys_saved',
+            last_error TEXT NOT NULL DEFAULT '',
+            last_check_at TEXT NOT NULL DEFAULT '',
+            created_at {d['NOW']},
+            updated_at TEXT NOT NULL DEFAULT '',
+            UNIQUE(user_id, provider)
+        )
+    """
     aliexpress_products = """
         CREATE TABLE IF NOT EXISTS aliexpress_products (
             product_id TEXT PRIMARY KEY,
@@ -281,7 +298,7 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
     return [
         products, orders, postings, pipeline_states,
         pdv_sessions, pdv_movements, users, user_sessions,
-        aliexpress_products, *indexes,
+        user_apis, aliexpress_products, *indexes,
     ]
 
 
@@ -328,6 +345,7 @@ def reset_identity_sequences(engine: Engine) -> None:
     tables = (
         "products", "orders", "postings", "pipeline_states",
         "pdv_sessions", "pdv_movements", "users", "user_sessions",
+        "user_apis",
     )
     with engine.begin() as conn:
         for table in tables:

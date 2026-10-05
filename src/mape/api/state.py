@@ -16,6 +16,7 @@ from ..core.stock import StockManager, StockPolicy
 from ..persistence import (
     SqliteOrderRepository, SqlitePdvSessionRepository,
     SqlitePostingRepository, SqliteProductRepository,
+    UserApiStore,
     create_engine_from_config, run_migrations,
 )
 from ..runtime.pdv import PdvCart, PaymentFees
@@ -68,6 +69,7 @@ class AppState:
         run_migrations(self.engine)
         self.users = UserManager(self.engine)
         self.sessions = SessionManager(self.engine)
+        self.user_apis = UserApiStore(self.engine, self.data_dir)
         self.verifier = verifier
         self.cookie_secure = cookie_secure
 

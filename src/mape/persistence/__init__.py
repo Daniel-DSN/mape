@@ -25,6 +25,7 @@ from .repositories import (
     SqlitePostingRepository,
     SqliteProductRepository,
 )
+from .user_api_store import DbAliexpressTokenStore, UserApi, UserApiStore
 
 __all__ = [
     "create_engine_from_config",
@@ -37,4 +38,7 @@ __all__ = [
     "SqlitePostingRepository",
     "SqlitePdvSessionRepository",
     "AeProductStore",
+    "DbAliexpressTokenStore",
+    "UserApi",
+    "UserApiStore",
 ]

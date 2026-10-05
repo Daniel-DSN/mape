@@ -2,6 +2,12 @@
 
 import { http } from './client'
 import type {
+  AliexpressApiStatus,
+  AliexpressCategoriesResult,
+  AliexpressCheckResult,
+  AliexpressSearchResult,
+  AliexpressSupplier,
+  AliexpressTestResult,
   ArbitrageOpportunity,
   AuditTrail,
   BenchmarkResult,
@@ -233,6 +239,64 @@ export const api = {
       supplier_cost_cents: supplierCostCents,
       ...(channel && { channel }),
     }),
+
+  // ─── API Hub (per-user supplier APIs) ──────────────────────────
+
+  aliexpressApiStatus: () =>
+    http.get<AliexpressApiStatus>('/v1/apis/aliexpress/status'),
+
+  aliexpressApiCheck: () =>
+    http.post<AliexpressCheckResult>('/v1/apis/aliexpress/check'),
+
+  saveAliexpressKeys: (data: { app_key: string; app_secret: string }) =>
+    http.put<AliexpressCheckResult>('/v1/apis/aliexpress/keys', data),
+
+  testAliexpressKeys: (data: { app_key: string; app_secret: string }) =>
+    http.post<AliexpressTestResult>('/v1/apis/aliexpress/test', data),
+
+  aliexpressAuthorizeUrl: () =>
+    http.get<{ url: string; redirect_uri: string }>(
+      '/v1/apis/aliexpress/authorize-url',
+    ),
+
+  disconnectAliexpress: () =>
+    http.delete<{ disconnected: boolean }>('/v1/apis/aliexpress'),
+
+  // ─── AliExpress live search (through the user's own API) ─────
+
+  aliexpressSearch: (filters: {
+    keyword: string
+    sort?: string
+    min_price_cents?: number
+    max_price_cents?: number
+    min_orders?: number
+    min_rating?: number
+    max_ship_days?: number
+    page_size?: number
+  }) => {
+    const q = new URLSearchParams({ keyword: filters.keyword })
+    if (filters.sort) q.set('sort', filters.sort)
+    if (filters.min_price_cents) q.set('min_price_cents', String(filters.min_price_cents))
+    if (filters.max_price_cents) q.set('max_price_cents', String(filters.max_price_cents))
+    if (filters.min_orders) q.set('min_orders', String(filters.min_orders))
+    if (filters.min_rating) q.set('min_rating', String(filters.min_rating))
+    if (filters.max_ship_days) q.set('max_ship_days', String(filters.max_ship_days))
+    if (filters.page_size) q.set('page_size', String(filters.page_size))
+    return http.get<AliexpressSearchResult>(`/v1/aliexpress/search?${q}`)
+  },
+
+  aliexpressSuppliers: (keyword: string, pageSize = 40) =>
+    http.get<AliexpressSupplier[]>(
+      `/v1/aliexpress/suppliers?${new URLSearchParams({
+        keyword,
+        page_size: String(pageSize),
+      })}`,
+    ),
+
+  aliexpressCategories: (parentId = 0) =>
+    http.get<AliexpressCategoriesResult>(
+      `/v1/aliexpress/categories?parent_id=${parentId}`,
+    ),
 }
 
 interface CartItemResponse {

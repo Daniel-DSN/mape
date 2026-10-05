@@ -122,6 +122,7 @@ class UserManager:
                     (tenant_id, google_sub, email, display_name, role)
                 VALUES
                     (:tenant_id, :google_sub, :email, :display_name, :role)
+                RETURNING id
             """), {
                 "tenant_id": tenant_id,
                 "google_sub": google_sub,
@@ -129,7 +130,7 @@ class UserManager:
                 "display_name": display_name or email,
                 "role": role,
             })
-            user_id = cursor.lastrowid
+            user_id = cursor.scalar_one()
         return User(
             id=user_id,
             tenant_id=tenant_id,
@@ -231,6 +232,7 @@ class SessionManager:
                     (user_id, tenant_id, token_hash, expires_at, created_at)
                 VALUES
                     (:user_id, :tenant_id, :token_hash, :expires_at, :created_at)
+                RETURNING id
             """), {
                 "user_id": user.id,
                 "tenant_id": user.tenant_id,
@@ -238,7 +240,7 @@ class SessionManager:
                 "expires_at": now + self._hours * 3600,
                 "created_at": now,
             })
-            session_id = cursor.lastrowid
+            session_id = cursor.scalar_one()
         session = UserSession(
             id=session_id,
             user_id=user.id,

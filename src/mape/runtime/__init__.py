@@ -303,6 +303,26 @@ def main(argv: list[str] | None = None) -> int:
     report_arch_parser.add_argument("--show", default=None,
                                      help="Show a specific report (search by name)")
 
+    db_migrate_parser = sub.add_parser(
+        "db-migrate",
+        help="SQLite → PostgreSQL (Supabase): copy every row, keep every id",
+    )
+    db_migrate_parser.add_argument(
+        "--source", default=None, help="SQLite file (default: data/mape.db)"
+    )
+    db_migrate_parser.add_argument(
+        "--target", default=None,
+        help="Target DSN (default: MAPE_DATABASE_URL from env/.env)",
+    )
+    db_migrate_parser.add_argument(
+        "--force", action="store_true",
+        help="Wipe the target tables before copying",
+    )
+    db_migrate_parser.add_argument(
+        "--dry-run", action="store_true",
+        help="Show the plan, touch nothing",
+    )
+
     catalog_ae_parser = sub.add_parser(
         "catalog-alibaba",
         help="Build the catalog from AliExpress searches (champions-first)",
@@ -337,6 +357,7 @@ def main(argv: list[str] | None = None) -> int:
         "control": _admin.cmd_control,
         "report-pdv": _admin.cmd_report_pdv,
         "report-archive": _admin.cmd_report_archive,
+        "db-migrate": _admin.cmd_db_migrate,
         "listing-factory": _sourcing.cmd_listing_factory,
         "listing-categories": _sourcing.cmd_listing_categories,
         "listing-attributes": _sourcing.cmd_listing_attributes,

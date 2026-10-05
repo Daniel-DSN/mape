@@ -370,15 +370,18 @@ class SqlitePdvSessionRepository(_BaseRepo):
         if opening_cents < 0:
             raise ValueError("opening fund cannot be negative")
         with self._begin() as conn:
+            # RETURNING: works on SQLite (3.35+) AND PostgreSQL —
+            # cursor.lastrowid is a SQLite/MySQL-only luxury.
             cursor = conn.execute(text("""
                 INSERT INTO pdv_sessions (opening_cents, operator, tenant_id)
                 VALUES (:opening, :operator, :tenant_id)
+                RETURNING id
             """), {
                 "opening": opening_cents,
                 "operator": operator,
                 "tenant_id": self._tenant_id or "default",
             })
-            session_id = cursor.lastrowid
+            session_id = cursor.scalar_one()
         return PdvSession(
             id=session_id,
             opened_at=self._now(),
@@ -421,6 +424,7 @@ class SqlitePdvSessionRepository(_BaseRepo):
                     (session_id, kind, sale_id, method, cents, note, tenant_id)
                 VALUES
                     (:session_id, :kind, :sale_id, :method, :cents, :note, :tenant_id)
+                RETURNING id
             """), {
                 "session_id": session.id,
                 "kind": kind,
@@ -430,7 +434,7 @@ class SqlitePdvSessionRepository(_BaseRepo):
                 "note": note,
                 "tenant_id": self._tenant_id or "default",
             })
-            movement_id = cursor.lastrowid
+            movement_id = cursor.scalar_one()
         return PdvMovement(
             id=movement_id,
             session_id=session.id,

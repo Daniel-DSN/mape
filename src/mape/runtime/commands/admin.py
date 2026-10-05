@@ -307,6 +307,137 @@ def cmd_panel(args) -> int:
     return 0
 
 
+def cmd_db_migrate(args) -> int:
+    """SQLite → PostgreSQL (Supabase): copy every row, keep every id.
+
+    Usage:
+        mape db-migrate                    # target = MAPE_DATABASE_URL (.env)
+        mape db-migrate --dry-run          # the plan, nothing touched
+        mape db-migrate --force            # wipe the target tables first
+        mape db-migrate --target postgresql://... --source data/mape.db
+
+    The copy preserves every id and resets the identity sequences on
+    PostgreSQL (setval) so the next INSERT doesn't collide.
+    """
+    import re
+    from pathlib import Path
+
+    from sqlalchemy import create_engine, text
+
+    from ...persistence import (
+        create_engine_from_config,
+        reset_identity_sequences,
+        resolve_database_dsn,
+        run_migrations,
+    )
+    from ..env import data_dir
+
+    source_path = Path(args.source) if args.source else data_dir() / "mape.db"
+    if not source_path.exists():
+        print(f"ERROR: source database not found: {source_path}")
+        return 1
+
+    target_dsn = resolve_database_dsn(args.target)
+    if not target_dsn:
+        print("ERROR: no target. Set MAPE_DATABASE_URL in .env — Supabase:")
+        print("       Project Settings → Database → Connection string (URI)")
+        return 1
+
+    if target_dsn.startswith(("postgresql://", "postgresql+")):
+        import importlib.util
+
+        has_driver = any(
+            importlib.util.find_spec(name) is not None
+            # SQLAlchemy 2.1 dials psycopg (v3) by default;
+            # psycopg2 is the battle-tested fallback.
+            for name in ("psycopg", "psycopg2")
+        )
+        if not has_driver:
+            print("ERROR: no PostgreSQL driver installed. Run:")
+            print('       uv pip install "psycopg[binary]"')
+            return 1
+
+    def _mask(dsn: str) -> str:
+        return re.sub(r"(//[^:/]+:)[^@]+@", r"\1***@", dsn)
+
+    # Parents before children — the FK order both for inserting and
+    # (reversed) for wiping.
+    tables = [
+        "products", "orders", "postings", "pipeline_states",
+        "pdv_sessions", "pdv_movements", "users", "user_sessions",
+        "aliexpress_products",
+    ]
+
+    # ── The plan: what does the source hold? ─────────────────────
+    source = create_engine(f"sqlite:///{source_path}", future=True)
+    counts: dict[str, int | None] = {}
+    with source.connect() as conn:
+        for table in tables:
+            try:
+                counts[table] = int(
+                    conn.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one()
+                )
+            except Exception:
+                counts[table] = None  # table not in the source yet
+
+    print("=== MAPE DB-MIGRATE ===")
+    print(f"  source: sqlite://{source_path}")
+    print(f"  target: {_mask(target_dsn)}")
+    print()
+    for table in tables:
+        n = counts[table]
+        label = f"{n}" if n is not None else "— (empty source: table skipped)"
+        print(f"    {table:22} {label}")
+    print()
+
+    if args.dry_run:
+        print("dry-run: nothing was written.")
+        return 0
+
+    # ── The target: schema + safety ─────────────────────────────
+    target = create_engine_from_config(dsn=target_dsn)
+    run_migrations(target)
+
+    if args.force:
+        with target.begin() as conn:
+            for table in reversed(tables):
+                conn.execute(text(f"DELETE FROM {table}"))
+    else:
+        with target.begin() as conn:
+            for table in tables:
+                n = conn.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one()
+                if n:
+                    print(f"ERROR: target table '{table}' already has {n} rows.")
+                    print("       Use --force to wipe the target first.")
+                    return 1
+
+    # ── The copy: id-preserving, column-driven (dialect-blind) ──
+    total = 0
+    for table in tables:
+        if counts[table] is None:
+            continue
+        with source.connect() as conn:
+            rows = conn.execute(text(f"SELECT * FROM {table}")).mappings().all()
+        if not rows:
+            continue
+        cols = list(rows[0].keys())
+        col_list = ", ".join(cols)
+        param_list = ", ".join(f":{c}" for c in cols)
+        with target.begin() as conn:
+            conn.execute(
+                text(f"INSERT INTO {table} ({col_list}) VALUES ({param_list})"),
+                [dict(r) for r in rows],
+            )
+        total += len(rows)
+        print(f"  ✓ {table}: {len(rows)} rows")
+
+    reset_identity_sequences(target)
+    print()
+    print(f"Done — {total} rows migrated. Point MAPE_DATABASE_URL at the")
+    print("target and restart the backend; the app switches databases.")
+    return 0
+
+
 def cmd_report_pdv(args) -> int:
     """Daily PDV report with comparison vs yesterday.
 

@@ -11,7 +11,13 @@ works on both databases.
 The core NEVER imports SQLAlchemy. Only this package does.
 """
 
-from .engine import create_engine_from_config, run_migrations
+from .engine import (
+    create_engine_from_config,
+    ddl_statements,
+    reset_identity_sequences,
+    resolve_database_dsn,
+    run_migrations,
+)
 from .ae_product_store import AeProductStore
 from .repositories import (
     SqliteOrderRepository,
@@ -22,6 +28,9 @@ from .repositories import (
 
 __all__ = [
     "create_engine_from_config",
+    "ddl_statements",
+    "reset_identity_sequences",
+    "resolve_database_dsn",
     "run_migrations",
     "SqliteProductRepository",
     "SqliteOrderRepository",

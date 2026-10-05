@@ -27,3 +27,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+
+# Vercel FastAPI backend: where the ASGI app lives (the catch-all
+# function serving every /v1/* path). Suggested by the Vercel builder.
+[tool.vercel]
+entrypoint = "api.v1.[[...path]]:app"

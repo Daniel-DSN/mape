@@ -13,13 +13,11 @@ dependencies = [
     "uvicorn>=0.30",
     "PyJWT[crypto]>=2.9",
     "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.1",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
-# Supabase/PostgreSQL: uv pip install -e ".[postgres]"
-# SQLAlchemy 2.1 dials psycopg (v3) by default; psycopg2 is the fallback.
-postgres = ["psycopg[binary]>=3.1", "psycopg2-binary>=2.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -27,8 +25,3 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-
-# Vercel FastAPI backend: where the ASGI app lives (the catch-all
-# function serving every /v1/* path). Suggested by the Vercel builder.
-[tool.vercel]
-entrypoint = "api.v1.[[...path]]:app"

@@ -110,11 +110,23 @@ def create_app(
             "revocable sessions, tenant-isolated data."
         ),
     )
-    # CORS for the Vite frontend (localhost:5173)
+    # CORS: localhost for dev + MAPE_CORS_ORIGINS for custom domains
+    # (comma-separated). Same-origin production (Vercel rewrites)
+    # never triggers CORS — this is belt AND suspenders.
     from fastapi.middleware.cors import CORSMiddleware
+
+    extra_origins = [
+        origin.strip()
+        for origin in os.environ.get("MAPE_CORS_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=[
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            *extra_origins,
+        ],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

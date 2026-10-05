@@ -214,4 +214,8 @@ def create_app(
             "supplier_catalog": state.has_supplier,
         }
 
+    # Same probe under /v1: on Vercel the API is a catch-all function
+    # serving ONLY /v1/* (no rewrites), so the check lives inside.
+    app.router.add_api_route("/v1/health", health, methods=["GET"], tags=["system"])
+
     return app

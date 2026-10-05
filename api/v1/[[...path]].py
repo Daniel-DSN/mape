@@ -1,8 +1,9 @@
-"""Vercel serverless entry — the whole Mape API as one ASGI function.
+"""Vercel serverless entry — the whole Mape API as one catch-all function.
 
-Vercel's Python runtime speaks ASGI (FastAPI natively). The rewrites
-in ``vercel.json`` route ``/v1/*`` and ``/health`` here; every other
-path serves the built SPA (frontend/dist).
+``api/v1/[[...path]].py`` natively serves EVERY ``/v1/*`` path — no
+rewrites, no path translation: the ASGI scope carries the ORIGINAL
+request URI, so FastAPI's routes match verbatim. The only rewrite left
+in ``vercel.json`` is the SPA fallback for the frontend.
 
 Serverless realities, handled:
 
@@ -23,7 +24,8 @@ import sys
 from pathlib import Path
 
 # The repo uses a src/ layout: make `mape` importable from the function.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+# api/v1/[[...path]].py → parents[2] = repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from mape.api import create_app  # noqa: E402
 

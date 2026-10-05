@@ -28,7 +28,7 @@ import type {
 export const api = {
   // ─── System ───────────────────────────────────────────────────
 
-  health: () => http.get<HealthStatus>('/health'),
+  health: () => http.get<HealthStatus>('/v1/health'),
 
   // ─── Auth ─────────────────────────────────────────────────────
 

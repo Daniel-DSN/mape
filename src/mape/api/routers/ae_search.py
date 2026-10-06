@@ -18,6 +18,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from ...gateway.aliexpress import AliexpressApiError
 from ...security.auth import User
 from ...security.rbac import Action
 from ..deps import action_user, get_state
@@ -25,6 +26,18 @@ from ..hub import ApiNotConfigured, aliexpress_client_for
 from ..state import AppState
 
 router = APIRouter(prefix="/v1/aliexpress", tags=["aliexpress"])
+
+
+def _call_platform(fn):
+    """Dial the platform — its refusal surfaces as 502 with the code,
+    never as a silent '0 results'."""
+    try:
+        return fn()
+    except AliexpressApiError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"AliExpress {exc.code or 'error'}: {exc}"[:300],
+        )
 
 SORTS = {
     "orders": "orders,desc",
@@ -85,7 +98,7 @@ def _fetch(state: AppState, client, keyword: str, limit: int) -> list:
     """Live search → cached rows (AeProductStore keeps 24h TTL)."""
     from ...persistence import AeProductStore
 
-    raw = client.search_products(keyword, page_size=limit)
+    raw = _call_platform(lambda: client.search_products(keyword, page_size=limit))
     from ...translator.aliexpress import AliexpressTranslator
 
     products = AliexpressTranslator(client)._parse_product_list(raw, keyword)
@@ -178,7 +191,9 @@ def suppliers(
     products, how many orders, best rating, cheapest cost.
     """
     connection = _client(user, state)
-    raw = connection.client.search_products(keyword, page_size=page_size)
+    raw = _call_platform(
+        lambda: connection.client.search_products(keyword, page_size=page_size)
+    )
     from ...translator.aliexpress import AliexpressTranslator
 
     items = AliexpressTranslator._extract_result(
@@ -261,8 +276,10 @@ def categories(
     try:
         return {
             "parent_id": parent_id,
-            "children": connection.client.query_seller_categories(
-                category_id=parent_id,
+            "children": _call_platform(
+                lambda: connection.client.query_seller_categories(
+                    category_id=parent_id,
+                )
             ),
         }
     except Exception as exc:

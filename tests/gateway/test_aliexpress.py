@@ -5,7 +5,8 @@ import pytest
 
 from mape.core.money import to_cents
 from mape.gateway.aliexpress import (
-    AliexpressClient, AliexpressToken, AliexpressTokenStore, AliexpressWebhookVerifier,
+    AliexpressApiError, AliexpressClient, AliexpressToken,
+    AliexpressTokenStore, AliexpressWebhookVerifier,
 )
 from mape.supplier.aliexpress_supplier import AliexpressSupplier
 from mape.translator.aliexpress import AliexpressTranslator, AliexpressProduct
@@ -1414,3 +1415,26 @@ class TestPopListingReadApis:
             assert "category_id" in str(exc)
         else:
             raise AssertionError("category_id=0 accepted")
+
+
+class TestSwallowedEnvelopeHole:
+    """A platform refusal riding HTTP 200 with an EMPTY 'data' must
+    raise — swallowing it turned refusals into '0 results' lies."""
+
+    def test_error_code_with_empty_data_raises(self):
+        client = _authed(lambda r: httpx.Response(200, json={
+            "code": "isv.session-expired",
+            "message": "access token expired",
+            "data": None,
+        }))
+        with pytest.raises(AliexpressApiError) as exc:
+            client.search_products("copo")
+        assert "session-expired" in str(exc.value)
+
+    def test_success_code_zero_with_data_still_passes(self):
+        client = _authed(lambda r: httpx.Response(200, json={
+            "code": "0",
+            "data": {"products": [{"itemId": "7", "subject": "ok"}]},
+        }))
+        raw = client.search_products("copo")
+        assert raw["data"]["products"][0]["itemId"] == "7"

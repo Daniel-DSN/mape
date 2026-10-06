@@ -1042,12 +1042,15 @@ class AliexpressClient:
         # Error envelope (GOP rides HTTP 200 — same honesty as the old
         # protocol): {code, type: SYSTEM|ISV|ISP, message, request_id},
         # or the legacy {"error_response": {...}} wrapper.
+        # ANY non-zero code is an error — even when a (empty) "data"
+        # rides along; swallowing it turns platform refusals into
+        # silent "0 results" lies. The platform answers code as int 0
+        # OR "0" — normalize before comparing.
         error = None
+        code_str = "" if raw.get("code") is None else str(raw.get("code"))
         if isinstance(raw.get("error_response"), dict):
             error = raw["error_response"]
-        elif raw.get("code") not in (None, "", "0") and (
-            "type" in raw or "message" in raw
-        ) and not any(key in raw for key in ("result", "data")):
+        elif code_str not in ("", "0"):
             error = raw
         if error is not None:
             code = str(error.get("code", ""))

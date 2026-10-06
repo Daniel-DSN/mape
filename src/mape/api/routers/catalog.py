@@ -221,6 +221,15 @@ def search_cheapest_suppliers(
                    "PUT /v1/apis/aliexpress/keys",
         )
     client = connection.client
+    from ...gateway.aliexpress import AliexpressApiError
+
+    try:
+        raw = client.search_products(body.keyword, page_size=50)
+    except AliexpressApiError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"AliExpress {exc.code or 'error'}: {exc}"[:300],
+        )
     raw = client.search_products(body.keyword, page_size=50)
     products = (raw.get("data") or {}).get("products") or []
     clusters = cluster_products(products, similarity_threshold=0.40)

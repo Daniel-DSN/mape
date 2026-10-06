@@ -6,7 +6,7 @@
   "functions": {
     "src/main.py": {
       "maxDuration": 60,
-      "includeFiles": "frontend/dist/**",
+      "includeFiles": ["frontend/dist/**", "pyproject.toml", "uv.lock"],
       "excludeFiles": "{tests/**,docs/**,data/**,api/**}"
     }
   }

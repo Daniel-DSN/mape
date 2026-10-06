@@ -23,6 +23,13 @@ export function LoginComponent() {
   const googleBtnRef = useRef<HTMLDivElement>(null)
   const [googleReady, setGoogleReady] = useState(false)
 
+  // The latest mutate — the GIS effect runs ONCE ([]) and must not
+  // re-initialize on every render: multiple initialize() calls make
+  // GIS instances compete ("only the last initialized instance will
+  // be used") and the button click can land on a DEAD one.
+  const loginRef = useRef(login.mutate)
+  loginRef.current = login.mutate
+
   // ─── Google Identity Services setup ─────────────────────────────
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return
@@ -34,11 +41,13 @@ export function LoginComponent() {
         client_id: GOOGLE_CLIENT_ID,
         callback: (response: { credential: string }) => {
           // Google returned the JWT → send to backend
-          login.mutate(response.credential, {
+          loginRef.current(response.credential, {
             onError: (e) => setError(e.message),
           })
         },
-        auto_select: true, // auto-pick if one account is logged in
+        // NO auto_select: with a Google session in the browser it
+        // fires silent FedCM flows (NotAllowedError races) that can
+        // swallow the button click. The click is the contract.
         use_fedcm_for_prompt: false,
       })
 
@@ -72,7 +81,9 @@ export function LoginComponent() {
       }, 200)
       return () => clearInterval(timer)
     }
-  }, [login])
+    // ONE initialization — see loginRef above for why.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleDevLogin = () => {
     setError('')

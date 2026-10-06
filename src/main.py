@@ -59,14 +59,33 @@ if _DIST.is_dir():
     @app.get("/", include_in_schema=False)
     def landing():
         page = _DIST / "landing.html"
-        if page.is_file():
-            return FileResponse(page, media_type="text/html")
-        return FileResponse(_DIST / "index.html")
+        if not page.is_file():
+            page = _DIST / "index.html"
+        # no-store: the html references the hashed bundle — a cached
+        # html boots yesterday's (possibly broken) JS.
+        return FileResponse(
+            page, media_type="text/html",
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/{spa_path:path}", include_in_schema=False)
     def spa(spa_path: str):
-        """Exact files (favicon, icons) or index.html — the SPA decides."""
+        """Exact files (favicon, icons) or index.html — the SPA decides.
+
+        The HTML shell is ALWAYS fresh (no-store): the assets it
+        points to are content-hashed and immutable, but a stale shell
+        means a stale bundle — the "site bugado" that only a hard
+        refresh cures. Assets keep default caching.
+        """
         target = _DIST / spa_path
         if spa_path and target.is_file():
+            if spa_path.endswith(".html"):
+                return FileResponse(
+                    target, media_type="text/html",
+                    headers={"Cache-Control": "no-store"},
+                )
             return FileResponse(target)
-        return FileResponse(_DIST / "index.html")
+        return FileResponse(
+            _DIST / "index.html", media_type="text/html",
+            headers={"Cache-Control": "no-store"},
+        )

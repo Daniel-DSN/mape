@@ -1,12 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm --prefix frontend install && npm --prefix frontend run build",
-  "installCommand": "npm --prefix frontend install",
-  "buildCommand": "npm --prefix frontend run build",
   "functions": {
     "src/main.py": {
       "maxDuration": 60,
-      "includeFiles": ["frontend/dist/**", "pyproject.toml", "requirements.txt"],
+      "includeFiles": "frontend/dist/**",
       "excludeFiles": "{tests/**,docs/**,data/**,api/**}"
     }
   }

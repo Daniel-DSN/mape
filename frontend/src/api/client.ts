@@ -12,7 +12,6 @@ Features:
 const BASE_URL = import.meta.env.VITE_API_URL || ''
 const MAX_RETRIES = 3
 const RETRY_DELAY = 1000 // ms, doubles each retry
-const COOKIE_NAME = 'mape_session'
 
 // ─── Error types ─────────────────────────────────────────────────
 
@@ -90,14 +89,11 @@ async function request<T>(
               )
             : response.statusText
 
-      // Auto-logout on 401 — clear cookie and redirect to login
-      if (response.status === 401) {
-        document.cookie = `${COOKIE_NAME}=; Max-Age=0; path=/; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
-        // Only redirect if not already on login page
-        if (!window.location.pathname.includes('/login')) {
-          window.location.href = '/'
-        }
-      }
+      // NOTE on 401: NO redirect here. The session check (GET
+      // /v1/auth/me) 401s on every page load of a logged-out visitor
+      // — that is the NORMAL signal the AuthGuard turns into the
+      // login screen. Redirecting here would fight the AuthGuard
+      // and loop the visitor back to the landing page.
 
       // Extract field from 422 validation errors
       let field: string | undefined

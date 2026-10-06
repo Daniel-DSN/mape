@@ -104,6 +104,10 @@ export function LoginComponent() {
           </div>
         )}
 
+        {error && (
+          <p className="mb-4 text-xs text-red-400">{error}</p>
+        )}
+
         {/* Divider when both are shown */}
         {hasGoogle && <div className="mb-4 flex items-center gap-3 text-xs text-zinc-600">
           <hr className="flex-1 border-zinc-800" />
@@ -111,7 +115,10 @@ export function LoginComponent() {
           <hr className="flex-1 border-zinc-800" />
         </div>}
 
-        {/* Dev-mode login (always available) */}
+        {/* Dev-mode login — ONLY when Google is not configured: with a
+            real verifier the backend rejects dev: credentials, so the
+            form would be a dead end pretending to be a door. */}
+        {!GOOGLE_CLIENT_ID && (
         <div className="space-y-3">
           <input
             type="email"
@@ -122,9 +129,6 @@ export function LoginComponent() {
             className="w-full rounded-lg border border-zinc-800 bg-zinc-800/50 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition-colors focus:border-amber-500/50"
             autoFocus
           />
-          {error && (
-            <p className="text-xs text-red-400">{error}</p>
-          )}
           <button
             onClick={handleDevLogin}
             disabled={login.isPending}
@@ -133,6 +137,7 @@ export function LoginComponent() {
             {login.isPending ? 'Entrando...' : 'Entrar'}
           </button>
         </div>
+        )}
 
         {/* Footer */}
         <div className="mt-8 border-t border-zinc-800 pt-4 text-center">

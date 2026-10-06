@@ -98,3 +98,24 @@ class TestTokenHygiene:
         raw = str(events)
         cookie_value = operator_client.cookies.get("mape_session", "")
         assert cookie_value not in raw
+
+
+class TestDocsBehindTheAdminWall:
+    """The API's own map — /docs, /redoc, /openapi.json — is nobody's
+    map: 401 without an ADMIN session, invisible to whoever probes.
+    (The test suite walks the schema headlessly via MAPE_TEST_MODE;
+    these tests disarm that guard to prove the wall is real.)"""
+
+    def test_docs_401_without_session(self, client, monkeypatch):
+        monkeypatch.delenv("MAPE_TEST_MODE", raising=False)
+        assert client.get("/openapi.json").status_code == 401
+        assert client.get("/docs").status_code == 401
+        assert client.get("/redoc").status_code == 401
+
+    def test_docs_200_for_the_admin(self, admin_client, monkeypatch):
+        monkeypatch.delenv("MAPE_TEST_MODE", raising=False)
+        assert admin_client.get("/openapi.json").status_code == 200
+
+    def test_docs_401_for_operator(self, operator_client, monkeypatch):
+        monkeypatch.delenv("MAPE_TEST_MODE", raising=False)
+        assert operator_client.get("/openapi.json").status_code == 401

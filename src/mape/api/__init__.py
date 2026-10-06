@@ -160,6 +160,19 @@ def create_app(
     # The rate limit + security headers wrap every request
     @app.middleware("http")
     async def _sanitize_and_rate_limit(request: Request, call_next):
+        # Gate −1: the API's own map is nobody's map. /docs, /redoc and
+        # /openapi.json expose every endpoint's shape — a gift to
+        # whoever is probing. Behind an ADMIN session, invisible to
+        # the rest of the world (401, same as any /v1 route).
+        if request.url.path in ("/docs", "/redoc", "/openapi.json"):
+            if not _docs_authorized(request):
+                from fastapi.responses import JSONResponse
+
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "docs are for the logged-in admin"},
+                )
+
         # Gate 0: tudo seu (o atacante nunca intimida nosso código)
         try:
             await _normalize_json_body(request)
@@ -177,6 +190,18 @@ def create_app(
             # Binário, multipart, form-urlencoded: OK por agora
             pass
         return await rate_limit_middleware(request, call_next)
+
+    def _docs_authorized(request: Request) -> bool:
+        """An active ADMIN session — or the test suite (its OpenAPI
+        contract tests walk the schema headlessly)."""
+        if os.environ.get("MAPE_TEST_MODE"):
+            return True
+        raw = request.cookies.get("mape_session", "")
+        session = state.sessions.resolve(raw)
+        if session is None:
+            return False
+        user = state.users.get_by_id(session.tenant_id, session.user_id)
+        return user is not None and user.role == "admin"
 
     async def _normalize_json_body(request: Request) -> None:
         """Cucas devem passar pela normalização antes dos manipuladores."""

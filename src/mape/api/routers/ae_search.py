@@ -291,10 +291,12 @@ def suppliers(
             item.get("storeName") or item.get("store_name")
             or item.get("shopName") or item.get("seller_name") or ""
         )
-        pid = str(item.get("product_id") or item.get("productId") or "")
-        if not sid:
-            if not pid:
-                continue
+        pid = str(
+            item.get("product_id") or item.get("productId")
+            or item.get("itemId") or ""
+        )
+        if not pid:
+            continue
             sid = f"p:{pid}"  # product-level supplier identity
             name = name or (item.get("subject") or item.get("title") or "")[:40]
         bucket = agg.setdefault(sid, {

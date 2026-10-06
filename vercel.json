@@ -6,7 +6,7 @@
   "functions": {
     "src/main.py": {
       "maxDuration": 60,
-      "includeFiles": "frontend/dist/**,pyproject.toml",
+      "includeFiles": ["frontend/dist/**", "pyproject.toml", "requirements.txt"],
       "excludeFiles": "{tests/**,docs/**,data/**,api/**}"
     }
   }

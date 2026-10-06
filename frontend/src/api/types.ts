@@ -391,3 +391,35 @@ export interface AliexpressCategoriesResult {
   parent_id: number
   children: Array<Record<string, unknown>>
 }
+
+// ─── Country selection & global compare ────────────────────────
+
+export interface AliexpressCountry {
+  code: string
+  name: string
+  home: boolean
+}
+
+export interface AliexpressCompareOffer {
+  cost_cents: number
+  shipping_days_max: number
+  available: boolean
+}
+
+export interface AliexpressCompareRow {
+  product_id: string
+  title: string
+  image: string
+  offers: Record<string, AliexpressCompareOffer>
+  countries_found: number
+  cheapest_country: string
+  cheapest_cents: number
+  priciest_cents: number
+  spread_percent: number
+}
+
+export interface AliexpressCompareResult {
+  keyword: string
+  countries: string[]
+  rows: AliexpressCompareRow[]
+}

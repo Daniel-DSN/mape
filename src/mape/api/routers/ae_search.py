@@ -1,16 +1,22 @@
 """AliExpress search router — live search through the USER's connection.
 
-Multi-filter, three views (all per-user clients — /v1/apis/hub rules):
+Multi-filter, four views (all per-user clients — /v1/apis/hub rules):
 
-    GET /v1/aliexpress/search       products: keyword + price + orders
-                                    + rating + ship days + sort + page
+    GET /v1/aliexpress/countries    the selectable ship-to markets
+    GET /v1/aliexpress/search       products: keyword + country + price
+                                    + orders + rating + ship days + sort
     GET /v1/aliexpress/suppliers    suppliers aggregated from the search
-                                    (every store behind the results)
+                                    (every store behind the results,
+                                    in the selected market)
+    GET /v1/aliexpress/compare      GLOBAL: one keyword, N countries —
+                                    the same product priced per market
     GET /v1/aliexpress/categories   the seller's category tree (POP)
 
-Filters compose: `?keyword=caneca&max_price_cents=5000&min_orders=100`
-Searches are ALSO persisted (AeProductStore cache, 24h TTL) so the
-second user asking the same keyword reads OUR database, not the API.
+Filters compose: `?keyword=caneca&country=US&max_price_cents=5000`
+Prices always come back in BRL (one honest comparable unit — the
+compare grid never juggles FX). Searches in the HOME market (BR) are
+also persisted (AeProductStore cache, 24h TTL); other markets stay
+live-only so the cache keeps meaning "what BR pays".
 """
 
 from __future__ import annotations
@@ -26,6 +32,32 @@ from ..hub import ApiNotConfigured, aliexpress_client_for
 from ..state import AppState
 
 router = APIRouter(prefix="/v1/aliexpress", tags=["aliexpress"])
+
+# The selectable markets — ISO-2 → name (pt-BR). The platform accepts
+# the full ISO list; these are the ones a BR store actually serves.
+SHIP_TO_COUNTRIES: dict[str, str] = {
+    "BR": "Brasil",
+    "US": "Estados Unidos",
+    "PT": "Portugal",
+    "ES": "Espanha",
+    "DE": "Alemanha",
+    "FR": "França",
+    "IT": "Itália",
+    "GB": "Reino Unido",
+    "CA": "Canadá",
+    "MX": "México",
+    "AR": "Argentina",
+    "CL": "Chile",
+    "CO": "Colômbia",
+    "PE": "Peru",
+    "AU": "Austrália",
+    "JP": "Japão",
+    "NL": "Holanda",
+    "BE": "Bélgica",
+    "CH": "Suíça",
+    "SE": "Suécia",
+}
+HOME_MARKET = "BR"
 
 
 def _call_platform(fn):
@@ -91,18 +123,55 @@ class SearchResponse(BaseModel):
 
 
 # ----------------------------------------------------------------------
+# The markets menu + shared helpers
+# ----------------------------------------------------------------------
+
+def _country_or_422(country: str) -> str:
+    code = (country or HOME_MARKET).upper().strip()
+    if code not in SHIP_TO_COUNTRIES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"mercado desconhecido: {code} — "
+                   f"conhecidos: {', '.join(sorted(SHIP_TO_COUNTRIES))}",
+        )
+    return code
+
+
+@router.get("/countries")
+def countries(
+    user: User = Depends(action_user(Action.VIEW_PRODUCTS)),
+) -> list[dict]:
+    """The selectable ship-to markets — drives the dropdown."""
+    return [
+        {"code": code, "name": name, "home": code == HOME_MARKET}
+        for code, name in sorted(SHIP_TO_COUNTRIES.items())
+    ]
+
+
+# ----------------------------------------------------------------------
 # Live search with filters
 # ----------------------------------------------------------------------
 
-def _fetch(state: AppState, client, keyword: str, limit: int) -> list:
-    """Live search → cached rows (AeProductStore keeps 24h TTL)."""
-    from ...persistence import AeProductStore
+def _fetch(
+    state: AppState, client, keyword: str, limit: int,
+    ship_to: str = HOME_MARKET,
+) -> list:
+    """Live search → parsed products; cached ONLY for the home market.
 
-    raw = _call_platform(lambda: client.search_products(keyword, page_size=limit))
+    The AeProductStore is keyed by product_id — a US price written as
+    if it were THE price would lie to the BR catalog. So: BR writes
+    the cache (the catalog's truth), every other market stays
+    live-only.
+    """
     from ...translator.aliexpress import AliexpressTranslator
 
+    raw = _call_platform(
+        lambda: client.search_products(keyword, page_size=limit, ship_to=ship_to)
+    )
     products = AliexpressTranslator(client)._parse_product_list(raw, keyword)
-    if products:
+    if products and ship_to == HOME_MARKET:
+        from ...persistence import AeProductStore
+
         AeProductStore(state.engine).upsert_many(
             [{
                 "product_id": p.product_id, "title": p.title,
@@ -123,6 +192,7 @@ def _fetch(state: AppState, client, keyword: str, limit: int) -> list:
 @router.get("/search", response_model=SearchResponse)
 def search(
     keyword: str = Query(min_length=2, max_length=64),
+    country: str = Query(HOME_MARKET, max_length=2),
     sort: str = Query("orders", pattern="^(orders|price_asc|price_desc|rating)$"),
     min_price_cents: int = Query(0, ge=0),
     max_price_cents: int = Query(0, ge=0),
@@ -133,9 +203,10 @@ def search(
     user: User = Depends(action_user(Action.VIEW_PRODUCTS)),
     state: AppState = Depends(get_state),
 ) -> dict:
-    """Products by keyword + every filter composing."""
+    """Products by keyword in the SELECTED market + every filter."""
+    market = _country_or_422(country)
     connection = _client(user, state)
-    products = _fetch(state, connection.client, keyword, page_size)
+    products = _fetch(state, connection.client, keyword, page_size, ship_to=market)
 
     def keep(p) -> bool:
         if min_price_cents and p.cost_cents < min_price_cents:
@@ -179,20 +250,24 @@ def search(
 @router.get("/suppliers", response_model=list[SupplierHit])
 def suppliers(
     keyword: str = Query(min_length=2, max_length=64),
+    country: str = Query(HOME_MARKET, max_length=2),
     page_size: int = Query(40, ge=1, le=50),
     user: User = Depends(action_user(Action.VIEW_PRODUCTS)),
     state: AppState = Depends(get_state),
 ) -> list[dict]:
-    """Every supplier behind a keyword — the API's store list.
+    """Every supplier behind a keyword, in the SELECTED market.
 
     The raw search carries store identity when the platform sends it
     (store/storeId/seller key spellings); when it doesn't, each
     product still maps to its supplier by id. Aggregated: how many
     products, how many orders, best rating, cheapest cost.
     """
+    market = _country_or_422(country)
     connection = _client(user, state)
     raw = _call_platform(
-        lambda: connection.client.search_products(keyword, page_size=page_size)
+        lambda: connection.client.search_products(
+            keyword, page_size=page_size, ship_to=market,
+        )
     )
     from ...translator.aliexpress import AliexpressTranslator
 
@@ -259,6 +334,117 @@ def suppliers(
         agg.values(),
         key=lambda s: (-s["total_orders"], -s["products_count"]),
     )
+
+
+# ----------------------------------------------------------------------
+# Compare — one keyword, N countries, the same product everywhere
+# ----------------------------------------------------------------------
+
+class CompareOffer(BaseModel):
+    cost_cents: int
+    shipping_days_max: int = 0
+    available: bool = True
+
+
+class CompareRow(BaseModel):
+    product_id: str
+    title: str
+    image: str = ""
+    offers: dict[str, CompareOffer]
+    countries_found: int
+    cheapest_country: str
+    cheapest_cents: int
+    priciest_cents: int
+    spread_percent: float = 0.0
+
+
+class CompareResponse(BaseModel):
+    keyword: str
+    countries: list[str]
+    rows: list[CompareRow]
+
+
+@router.get("/compare", response_model=CompareResponse)
+def compare(
+    keyword: str = Query(min_length=2, max_length=64),
+    countries: str = Query(
+        f"{HOME_MARKET},US,DE", max_length=40,
+        description="comma-separated ISO-2 codes, e.g. BR,US,DE",
+    ),
+    page_size: int = Query(10, ge=1, le=20),
+    user: User = Depends(action_user(Action.VIEW_PRODUCTS)),
+    state: AppState = Depends(get_state),
+) -> dict:
+    """The GLOBAL view: the same product priced in every market.
+
+    One keyword, up to five selected countries, one live search per
+    market (throttled by the client's own pacing). Joined by
+    product_id: each row is a product with its price/delivery per
+    country, the cheapest market highlighted and the spread — the
+    seed of every arbitrage decision.
+    """
+    codes = [c.strip().upper() for c in countries.split(",") if c.strip()]
+    codes = [c for c in codes if c][:5]
+    if not codes:
+        raise HTTPException(status_code=422, detail="nenhum país selecionado")
+    for code in codes:
+        _country_or_422(code)
+
+    connection = _client(user, state)
+    from ...translator.aliexpress import AliexpressTranslator
+
+    translator = AliexpressTranslator(connection.client)
+    by_product: dict[str, dict] = {}
+    for code in codes:
+        raw = _call_platform(
+            lambda c=code: connection.client.search_products(
+                keyword, page_size=page_size, ship_to=c,
+            )
+        )
+        products = translator._parse_product_list(raw, keyword)
+        for p in products:
+            row = by_product.setdefault(p.product_id, {
+                "product_id": p.product_id,
+                "title": p.title,
+                "image": next(iter(p.images), ""),
+                "offers": {},
+            })
+            row["offers"][code] = CompareOffer(
+                cost_cents=p.cost_cents,
+                shipping_days_max=p.shipping_days_max,
+            )
+
+    rows = []
+    for row in by_product.values():
+        offers = row["offers"]
+        if len(offers) < 2:
+            continue  # one market alone is not a comparison
+        prices = {c: o.cost_cents for c, o in offers.items()}
+        cheapest = min(prices, key=prices.get)
+        priciest = max(prices.values())
+        cheapest_cents = prices[cheapest]
+        spread = (
+            round((priciest - cheapest_cents) / cheapest_cents * 100, 1)
+            if cheapest_cents else 0.0
+        )
+        rows.append(CompareRow(
+            product_id=row["product_id"],
+            title=row["title"],
+            image=row["image"],
+            offers=offers,
+            countries_found=len(offers),
+            cheapest_country=cheapest,
+            cheapest_cents=cheapest_cents,
+            priciest_cents=priciest,
+            spread_percent=spread,
+        ))
+
+    rows.sort(key=lambda r: (-r.countries_found, -r.spread_percent))
+    return {
+        "keyword": keyword,
+        "countries": codes,
+        "rows": [r.model_dump() for r in rows],
+    }
 
 
 # ----------------------------------------------------------------------

@@ -309,6 +309,7 @@ class AliexpressClient:
         page_size: int = 20,
         sort: str = "orders,desc",
         page_index: int = 1,
+        ship_to: str = "BR",
     ) -> dict:
         """Search AliExpress products (aliexpress.ds.text.search).
 
@@ -320,15 +321,25 @@ class AliexpressClient:
         local=pt_BR makes PT keywords search natively (research:
         en_US translated "caneca" into watering cans).
 
+        `ship_to` (ISO-2) localizes the hunt: prices, delivery
+        estimates and availability for THAT market. The ds family
+        spells it `shipToCountry` (see get_product) while this call
+        has always sent `countryCode` — we send both, the platform
+        honors the one it knows. `currency` stays BRL: ONE honest
+        comparable unit across every country (the compare grid never
+        juggles FX).
+
         Doc (text search for ds): the answer carries data.totalCount /
         data.pageIndex / data.pageSize — `page_index` walks it.
         """
+        market = (ship_to or "BR").upper().strip()[:2]
         return self._post(
             method="aliexpress.ds.text.search",
             api_params={
                 "keyWord": keywords,
                 "local": "pt_BR",
-                "countryCode": "BR",
+                "countryCode": market,
+                "shipToCountry": market,
                 "currency": "BRL",
                 "pageSize": str(page_size),
                 "pageIndex": str(page_index),

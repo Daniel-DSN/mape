@@ -521,6 +521,7 @@ export function useAliexpressAuthorizeUrl() {
 
 export function useAliexpressSearch(filters: {
   keyword: string
+  country?: string
   sort?: string
   min_price_cents?: number
   max_price_cents?: number
@@ -537,10 +538,10 @@ export function useAliexpressSearch(filters: {
   })
 }
 
-export function useAliexpressSuppliers(keyword: string) {
+export function useAliexpressSuppliers(keyword: string, country = 'BR') {
   return useQuery({
-    queryKey: ['ae-suppliers', keyword],
-    queryFn: () => api.aliexpressSuppliers(keyword),
+    queryKey: ['ae-suppliers', keyword, country],
+    queryFn: () => api.aliexpressSuppliers(keyword, 40, country),
     enabled: keyword.trim().length >= 2,
     staleTime: 60_000,
   })
@@ -550,5 +551,27 @@ export function useAliexpressCategories(parentId = 0) {
   return useQuery({
     queryKey: ['ae-categories', parentId],
     queryFn: () => api.aliexpressCategories(parentId),
+  })
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COUNTRY SELECTION + GLOBAL COMPARE
+// ═══════════════════════════════════════════════════════════════
+
+export function useAliexpressCountries() {
+  return useQuery({
+    queryKey: ['ae-countries'],
+    queryFn: () => api.aliexpressCountries(),
+    staleTime: 24 * 60 * 60_000, // the menu of markets changes rarely
+  })
+}
+
+export function useAliexpressCompare(keyword: string, countries: string[]) {
+  return useQuery({
+    queryKey: ['ae-compare', keyword, [...countries].sort().join(',')],
+    queryFn: () => api.aliexpressCompare(keyword, countries),
+    enabled:
+      keyword.trim().length >= 2 && countries.length >= 2,
+    staleTime: 5 * 60_000,
   })
 }

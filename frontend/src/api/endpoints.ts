@@ -2,6 +2,8 @@
 
 import { http } from './client'
 import type {
+  AliexpressCompareResult,
+  AliexpressCountry,
   AliexpressApiStatus,
   AliexpressCategoriesResult,
   AliexpressCheckResult,
@@ -265,8 +267,12 @@ export const api = {
 
   // ─── AliExpress live search (through the user's own API) ─────
 
+  aliexpressCountries: () =>
+    http.get<AliexpressCountry[]>('/v1/aliexpress/countries'),
+
   aliexpressSearch: (filters: {
     keyword: string
+    country?: string
     sort?: string
     min_price_cents?: number
     max_price_cents?: number
@@ -276,6 +282,7 @@ export const api = {
     page_size?: number
   }) => {
     const q = new URLSearchParams({ keyword: filters.keyword })
+    if (filters.country) q.set('country', filters.country)
     if (filters.sort) q.set('sort', filters.sort)
     if (filters.min_price_cents) q.set('min_price_cents', String(filters.min_price_cents))
     if (filters.max_price_cents) q.set('max_price_cents', String(filters.max_price_cents))
@@ -286,11 +293,21 @@ export const api = {
     return http.get<AliexpressSearchResult>(`/v1/aliexpress/search?${q}`)
   },
 
-  aliexpressSuppliers: (keyword: string, pageSize = 40) =>
+  aliexpressCompare: (keyword: string, countries: string[], pageSize = 10) =>
+    http.get<AliexpressCompareResult>(
+      `/v1/aliexpress/compare?${new URLSearchParams({
+        keyword,
+        countries: countries.join(','),
+        page_size: String(pageSize),
+      })}`,
+    ),
+
+  aliexpressSuppliers: (keyword: string, pageSize = 40, country = 'BR') =>
     http.get<AliexpressSupplier[]>(
       `/v1/aliexpress/suppliers?${new URLSearchParams({
         keyword,
         page_size: String(pageSize),
+        country,
       })}`,
     ),
 

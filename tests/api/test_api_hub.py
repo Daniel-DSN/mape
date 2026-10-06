@@ -66,7 +66,7 @@ class FakeConnection:
 
 
 class FakeSearchClient:
-    def __init__(self, payload=None, error=None):
+    def __init__(self, payload=None, error=None, by_country=None):
         self.payload = payload or fake_search_response([
             {"product_id": "100", "subject": "Caneca Preta",
              "targetSalePrice": "25.90", "orders": "3,000+", "score": 4.9,
@@ -77,14 +77,17 @@ class FakeSearchClient:
              "targetSalePrice": "18.00", "orders": "500", "score": 4.5,
              "delivery_days_max": 40},
         ])
+        # ship_to → payload: the compare tests give each market its
+        # own price truth.
+        self.by_country = by_country or {}
         self.error = error
         self.calls = []
 
-    def search_products(self, keywords, page_size=20, **kw):
-        self.calls.append(keywords)
+    def search_products(self, keywords, page_size=20, ship_to="BR", **kw):
+        self.calls.append((keywords, ship_to))
         if self.error:
             raise self.error
-        return self.payload
+        return self.by_country.get(ship_to, self.payload)
 
     def query_seller_categories(self, category_id=0, **kw):
         return [{"category_id": 3, "name": "Casa & Jardim"}]
@@ -497,3 +500,150 @@ class TestHubHealth:
         providers = r.json()
         assert providers[0]["provider"] == "aliexpress"
         assert providers[0]["configured"] is True
+
+
+# ═══════════════════════════════════════════════════════════════════
+# Countries & the global compare
+# ═══════════════════════════════════════════════════════════════════
+
+class TestCountrySelection:
+    def test_countries_menu_drives_the_dropdown(self, admin_client):
+        r = admin_client.get("/v1/aliexpress/countries")
+        assert r.status_code == 200
+        menu = r.json()
+        codes = {c["code"] for c in menu}
+        assert {"BR", "US", "DE", "PT"} <= codes
+        br = next(c for c in menu if c["code"] == "BR")
+        assert br["name"] == "Brasil" and br["home"] is True
+
+    def test_search_forwards_the_market_to_the_platform(
+        self, admin_client, monkeypatch,
+    ):
+        save_keys_directly(admin_client)
+        fake = FakeSearchClient()
+        monkeypatch.setattr(
+            "mape.api.routers.ae_search.aliexpress_client_for",
+            lambda user, store, data_dir: FakeConnection(fake),
+        )
+        r = admin_client.get("/v1/aliexpress/search", params={
+            "keyword": "caneca", "country": "US",
+        })
+        assert r.status_code == 200, r.text
+        # the platform saw the selected market, not a hardcoded BR
+        assert fake.calls and fake.calls[0] == ("caneca", "US")
+
+    def test_search_rejects_unknown_market(self, admin_client):
+        r = admin_client.get("/v1/aliexpress/search", params={
+            "keyword": "caneca", "country": "XX",
+        })
+        assert r.status_code == 422
+        assert "mercado desconhecido" in r.json()["detail"]
+
+    def test_suppliers_forwards_the_market(self, admin_client, monkeypatch):
+        save_keys_directly(admin_client)
+        fake = FakeSearchClient()
+        monkeypatch.setattr(
+            "mape.api.routers.ae_search.aliexpress_client_for",
+            lambda user, store, data_dir: FakeConnection(fake),
+        )
+        r = admin_client.get("/v1/aliexpress/suppliers", params={
+            "keyword": "caneca", "country": "DE",
+        })
+        assert r.status_code == 200
+        assert fake.calls and fake.calls[0] == ("caneca", "DE")
+
+
+class TestGlobalCompare:
+    @staticmethod
+    def _two_market_payloads():
+        """The same product, two price truths: cheap in DE, dear in BR.
+        Product 900 exists ONLY in BR — one market, no comparison."""
+        def priced(price, days, only_br=False):
+            products = [
+                {"product_id": "100", "subject": "Caneca Global",
+                 "targetSalePrice": price, "orders": "1,000",
+                 "score": 4.7, "delivery_days_max": days,
+                 "image_urls": ["http://img/g.jpg"]},
+            ]
+            if only_br:
+                products.append({
+                    "product_id": "900", "subject": "Só no Brasil",
+                    "targetSalePrice": "30.00", "orders": "10",
+                })
+            return fake_search_response(products)
+        return {
+            "BR": priced("25.90", 20, only_br=True),
+            "DE": priced("18.00", 12),
+            "US": priced("32.00", 9),
+        }
+
+    def test_grid_joins_prices_per_country(self, admin_client, monkeypatch):
+        save_keys_directly(admin_client)
+        fake = FakeSearchClient(by_country=self._two_market_payloads())
+        monkeypatch.setattr(
+            "mape.api.routers.ae_search.aliexpress_client_for",
+            lambda user, store, data_dir: FakeConnection(fake),
+        )
+        r = admin_client.get("/v1/aliexpress/compare", params={
+            "keyword": "caneca", "countries": "BR,DE,US",
+        })
+        assert r.status_code == 200, r.text
+        body = r.json()
+
+        # every selected market was dialed exactly once
+        assert sorted(c for _, c in fake.calls) == ["BR", "DE", "US"]
+        assert body["countries"] == ["BR", "DE", "US"]
+
+        rows = {row["product_id"]: row for row in body["rows"]}
+        # the product present in ALL three markets carries the grid
+        grid = rows["100"]
+        assert grid["countries_found"] == 3
+        assert grid["offers"]["BR"]["cost_cents"] == 2590
+        assert grid["offers"]["DE"]["cost_cents"] == 1800
+        assert grid["offers"]["US"]["cost_cents"] == 3200
+        # the cheapest market and the honest spread
+        assert grid["cheapest_country"] == "DE"
+        assert grid["cheapest_cents"] == 1800
+        assert grid["priciest_cents"] == 3200
+        assert grid["spread_percent"] == 77.8  # (3200-1800)/1800
+
+        # one-market products are NOT a comparison — excluded
+        assert "900" not in rows
+
+    def test_compare_sorts_by_breadth_then_spread(
+        self, admin_client, monkeypatch,
+    ):
+        save_keys_directly(admin_client)
+        fake = FakeSearchClient(by_country=self._two_market_payloads())
+        monkeypatch.setattr(
+            "mape.api.routers.ae_search.aliexpress_client_for",
+            lambda user, store, data_dir: FakeConnection(fake),
+        )
+        r = admin_client.get("/v1/aliexpress/compare", params={
+            "keyword": "caneca", "countries": "BR,DE",
+        })
+        rows = r.json()["rows"]
+        # only products in BOTH markets survive, sorted by spread
+        assert all(row["countries_found"] >= 2 for row in rows)
+        spreads = [row["spread_percent"] for row in rows]
+        assert spreads == sorted(spreads, reverse=True)
+
+    def test_compare_caps_at_five_markets(self, admin_client, monkeypatch):
+        save_keys_directly(admin_client)
+        fake = FakeSearchClient()
+        monkeypatch.setattr(
+            "mape.api.routers.ae_search.aliexpress_client_for",
+            lambda user, store, data_dir: FakeConnection(fake),
+        )
+        r = admin_client.get("/v1/aliexpress/compare", params={
+            "keyword": "caneca",
+            "countries": "BR,US,DE,PT,ES,FR,IT",  # 7 sent, 5 honored
+        })
+        assert r.status_code == 200
+        assert len(r.json()["countries"]) == 5
+
+    def test_compare_rejects_unknown_market(self, admin_client):
+        r = admin_client.get("/v1/aliexpress/compare", params={
+            "keyword": "caneca", "countries": "BR,ZZ",
+        })
+        assert r.status_code == 422

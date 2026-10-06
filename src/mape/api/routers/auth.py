@@ -131,23 +131,54 @@ def logout(
     """Revoke the session — the cookie dies with it."""
     raw_token = request.cookies.get(COOKIE_NAME, "")
     state.sessions.logout(raw_token)
-    response.delete_cookie(key=COOKIE_NAME, path="/")
+    _clear_session_cookie(response, state)
     state.audit.record("logout", user=user.email, tenant=user.tenant_id)
     return {"logged_out": True}
 
 
+@router.post("/logout-all")
+def logout_all(
+    request: Request,
+    response: Response,
+    state: AppState = Depends(get_state),
+):
+    """Logout without requiring a valid session — clears any cookie."""
+    raw_token = request.cookies.get(COOKIE_NAME, "")
+    state.sessions.logout(raw_token)
+    _clear_session_cookie(response, state)
+    return {"logged_out": True}
+
+
+def _clear_session_cookie(response: Response, state: AppState) -> None:
+    """Clear the session cookie with the same attributes it was set with."""
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        path="/",
+        secure=state.cookie_secure,
+        samesite="lax",
+        httponly=True,
+    )
+
+
+@router.get("/me", response_model=UserResponse)
 @router.get("/me", response_model=UserResponse)
 def whoami(
-    user: User = Depends(get_current_user),
-    request: Request = None,
+    request: Request,
     state: AppState = Depends(get_state),
 ):
     """Who am I — the panel's first call after load."""
     raw_token = request.cookies.get(COOKIE_NAME, "")
     session = state.sessions.resolve(raw_token)
-    hours_left = (session.expires_at - __import__("time").time()) / 3600 if session else 0
-    response = UserResponse.from_user(user, hours_left)
-    return response
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="no active session — POST /v1/auth/google first",
+        )
+    user = state.users.get_by_id(session.tenant_id, session.user_id)
+    if user is None:
+        raise HTTPException(status_code=401, detail="session user is gone")
+    hours_left = (session.expires_at - __import__("time").time()) / 3600
+    return UserResponse.from_user(user, hours_left)
 
 
 @router.post("/renew", response_model=UserResponse)

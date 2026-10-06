@@ -12,6 +12,7 @@ Features:
 const BASE_URL = import.meta.env.VITE_API_URL || ''
 const MAX_RETRIES = 3
 const RETRY_DELAY = 1000 // ms, doubles each retry
+const COOKIE_NAME = 'mape_session'
 
 // ─── Error types ─────────────────────────────────────────────────
 
@@ -88,6 +89,15 @@ async function request<T>(
                   JSON.stringify(rawDetail),
               )
             : response.statusText
+
+      // Auto-logout on 401 — clear cookie and redirect to login
+      if (response.status === 401) {
+        document.cookie = `${COOKIE_NAME}=; Max-Age=0; path=/; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+        // Only redirect if not already on login page
+        if (!window.location.pathname.includes('/login')) {
+          window.location.href = '/'
+        }
+      }
 
       // Extract field from 422 validation errors
       let field: string | undefined

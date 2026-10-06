@@ -42,6 +42,7 @@ export const api = {
     http.post<UserSession>('/v1/auth/google', { credential }),
 
   logout: () => http.post<{ logged_out: boolean }>('/v1/auth/logout'),
+  logoutAll: () => http.post<{ logged_out: boolean }>('/v1/auth/logout-all'),
 
   me: () => http.get<UserSession>('/v1/auth/me'),
 

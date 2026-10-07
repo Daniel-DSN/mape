@@ -22,9 +22,8 @@ from ..state import AppState
 
 router = APIRouter(prefix="/v1", tags=["market"])
 
-from ...market.cash_flow import (
-    COUNTRY_CURRENCIES, ML_COMMISSION_RATE, ML_PLANNING_SHIPPING_CENTS,
-)
+from ...market.cash_flow import COUNTRY_CURRENCIES, ML_COMMISSION_RATE
+from ...market.seller_freight import planning_shipping_cents
 
 CURRENCIES = {code: currency for code, (currency, _lang) in COUNTRY_CURRENCIES.items()}
 """Markets the scanner knows — the CENTRAL map (cash_flow), never a
@@ -270,10 +269,17 @@ def benchmark(
         if decision is None:
             continue
         quote = decision.chosen
+        # A quoted freight decides the floor; without one the NAMED
+        # estimate is used and stays marked as an estimate, so the
+        # benchmark never presents R$ 19,90 of fiction as a quote.
+        shipping = planning_shipping_cents(
+            quote.freight_cents if quote.freight_cents else None,
+            source="supplier_quote",
+        )
         minimum = minimum_viable_price(PricingInputs(
             unit_cost_cents=quote.unit_cost_cents,
             commission_rate=ML_COMMISSION_RATE,
-            net_shipping_cents=ML_PLANNING_SHIPPING_CENTS,
+            net_shipping_cents=shipping.cents,
             minimum_margin_cents=floors.minimum_margin_cents,
             minimum_margin_percent=floors.marketplace_percent,
         ))

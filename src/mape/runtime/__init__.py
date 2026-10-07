@@ -12,6 +12,7 @@ from .commands import admin as _admin
 from .commands import probe as _probe
 from .commands import promo as _promo
 from .commands import quality as _quality
+from .commands import order_risk as _order_risk
 from .commands import auth as _auth
 from .commands import sales as _sales
 from .commands import sourcing as _sourcing
@@ -158,6 +159,31 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
     )
+
+    risk_parser = sub.add_parser(
+        "order-risk",
+        help="Confere o livro do vendedor (pagamento, disputa, retenção) "
+             "e grava na linha do pedido",
+    )
+    risk_parser.add_argument("--external-id", required=True,
+                             help="Nosso id de pedido")
+
+    cancel_parser = sub.add_parser(
+        "order-cancel",
+        help="Aceitar ou recusar cancelamento do comprador (dry-run "
+             "sem --apply)",
+    )
+    cancel_parser.add_argument("--order-id", required=True,
+                               help="Order id da AliExpress")
+    cancel_parser.add_argument("--action", required=True,
+                               choices=["accept", "refuse"])
+    cancel_parser.add_argument("--buyer", default="",
+                               help="buyer_login_id (opcional)")
+    cancel_parser.add_argument("--memo", default="",
+                               help="Motivo da recusa (obrigatório em "
+                                    "refuse — é o que o comprador vê)")
+    cancel_parser.add_argument("--apply", action="store_true",
+                               help="Executa de verdade")
 
     quality_parser = sub.add_parser(
         "quality",
@@ -475,6 +501,8 @@ def main(argv: list[str] | None = None) -> int:
         "probe-api": _probe.cmd_probe_api,
         "promo": _promo.cmd_promo,
         "quality": _quality.cmd_quality,
+        "order-risk": _order_risk.cmd_order_risk,
+        "order-cancel": _order_risk.cmd_order_cancel,
     }
     args = parser.parse_args(argv)
     if args.command in handlers:

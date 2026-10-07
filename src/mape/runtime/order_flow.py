@@ -198,6 +198,7 @@ class OrderFlow:
         afterpay=None,
         tracking_get=None,
         order_get=None,
+        risk_get=None,
         tracer: Tracer | None = None,
     ) -> None:
         """Args:
@@ -209,11 +210,16 @@ class OrderFlow:
             the SCENARIO C reconciler: before re-paying a
             locally-unpaid order, the platform's own order_status is
             the truth (≥ 6 = paid → no afterpay call, ever).
+        risk_get: (ae_order_id) → the trade.redefining
+            .findorderbaseinfo answer. The seller-side books: a dispute
+            in IN_ISSUE means the money can come back, and that is not
+            anywhere in the row until this runs.
         """
         self._orders = order_store
         self._afterpay = afterpay
         self._tracking = tracking_get
         self._order_get = order_get
+        self._risk_get = risk_get
         self._tracer = tracer or Tracer()
 
     # ------------------------------------------------------------------
@@ -392,6 +398,82 @@ class OrderFlow:
         )
 
     # ------------------------------------------------------------------
+
+    # ------------------------------------------------------------------
+    # RISK — the seller-side books
+    # ------------------------------------------------------------------
+
+    def sync_risk(self, external_order_id: str) -> FlowVerdict | None:
+        """Reconcile the order against the platform's seller-side books.
+
+        The DS endpoints know whether we shipped. Only
+        `trade.redefining.findorderbaseinfo` knows whether the money is
+        there and whether a dispute can take it back. So this writes
+        three facts the order row cannot derive on its own:
+
+          issue_status  — IN_ISSUE means the recorded margin is not yet
+                          the seller's
+          frozen_status — funds held by the platform
+          fund_status   — whether the payment actually arrived
+
+        Idempotent: it reads the platform and writes the state, so
+        running it twice costs one extra call and changes nothing.
+        A query that cannot be answered leaves the row UNTOUCHED and
+        reports unknown — never writes an empty string, which would
+        read as "no dispute" when the truth is "we did not ask".
+        """
+        if self._orders is None or self._risk_get is None:
+            return None
+        order = self._orders.find_by_external_id(external_order_id)
+        if order is None:
+            return None
+        if not order.supplier_order_id:
+            return FlowVerdict(
+                False, FulfillmentState.FAILED,
+                "no AE order to check — create first",
+            )
+
+        from ..market.order_risk import assess, parse_order_risk
+
+        try:
+            raw = self._risk_get(order.supplier_order_id)
+        except Exception as exc:
+            # An unknown state is not a safe state: report, change nothing.
+            self._tracer.step("order_flow", "risk_unknown",
+                              order=external_order_id, error=str(exc)[:120])
+            return FlowVerdict(
+                False, order.fulfillment_state,
+                f"risco não verificado: {str(exc)[:120]}",
+            )
+
+        risk = parse_order_risk(raw, order_id=order.supplier_order_id)
+        if not risk.known:
+            self._tracer.step("order_flow", "risk_unknown",
+                              order=external_order_id)
+            return FlowVerdict(
+                False, order.fulfillment_state,
+                "estado do pedido ilegível — margem não confirmada",
+            )
+
+        self._persist(
+            external_order_id,
+            issue_status=risk.issue_status,
+            frozen_status=risk.frozen_status,
+            fund_status=risk.fund_status,
+        )
+        verdict = assess(risk, order.realized_margin_cents)
+        self._tracer.step(
+            "order_flow", "risk",
+            order=external_order_id, kind=verdict.kind,
+            issue=risk.issue_status, fund=risk.fund_status,
+        )
+        # A dispute does not change the ORDER's fulfillment state — it
+        # changes whether the margin holds. Reporting it as a flow
+        # failure would be a category error the reader cannot act on.
+        return FlowVerdict(
+            verdict.margin_holds, order.fulfillment_state,
+            f"{risk.summary} | {verdict.reason}",
+        )
 
     def _persist(self, external_order_id: str, **fields) -> None:
         """The same anchor as the orchestrator: the real repo's

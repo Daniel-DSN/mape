@@ -668,7 +668,287 @@ class AliexpressClient:
             "aliexpress.solution.batch.product.inventory.update", products
         )
 
-    # ── product quality (aliexpress.product.diagnosis.*) ─────────────
+    # ── seller-side freight diagnosis (2026-03-06) ─────────────────────
+    # The freshest APIs in the whole corpus, and they replace our NAMED
+    # shipping ESTIMATE with the platform's own per-SKU model. The flow
+    # the doc describes is task → detail → finish, and the detail
+    # returns an md5hash that must be passed back verbatim.
+
+    def product_tasks(
+        self, task_type: str = "", product_id: str = "", page_no: int = 1,
+        page_size: int = 20, lang: str = "pt_BR",
+    ) -> dict:
+        """The product task queue (product.task.product.list).
+
+        Answers carry `task_id` — the handle the detail/finish calls
+        require. Asking with no `task_type` lists everything, which is
+        how you discover the vocabulary (product.task.type.query).
+        """
+        params: dict = {
+            "page_no": str(int(page_no)),
+            "page_size": str(int(page_size)),
+            "lang": lang,
+        }
+        if task_type:
+            params["task_type"] = task_type
+        if product_id:
+            params["product_id"] = str(product_id)
+        return self._post("aliexpress.product.task.product.list", params)
+
+    def product_task_types(self, lang: str = "pt_BR") -> dict:
+        """The task_type vocabulary (product.task.type.query)."""
+        return self._post("aliexpress.product.task.type.query",
+                          {"lang": lang})
+
+    def price_task_detail(
+        self, item_id, task_id, currency: str = "USD"
+    ) -> dict:
+        """The price diagnosis (product.price.task.detail).
+
+        The interesting fields: `md5hash` (pass back VERBATIM to
+        finish), `suggestion_list[]`, `percent` (how much the suggested
+        change would improve), `price_diagnosis_problem_desc[]`,
+        `new_logistics_template` (the old/new template shapes are
+        completely different, per the doc).
+        """
+        return self._post("aliexpress.product.price.task.detail", {
+            "item_id": str(item_id),
+            "task_id": str(task_id),
+            "currency": currency,
+        })
+
+    def finish_price_task(
+        self, item_id, task_id, md5hash, product_price_diagnosis_task_id,
+        currency: str = "USD", sku_list: list | None = None,
+        postage_id: str = "",
+    ) -> dict:
+        """ADOPT the price task (product.price.task.finish).
+
+        `md5hash` is the doc's "原封不动" — the hash the detail call
+        returned, passed back unaltered. Sending anything else means
+        adopting a diagnosis for a state that no longer exists.
+        """
+        params: dict = {
+            "item_id": str(item_id),
+            "task_id": str(task_id),
+            "product_price_diagnosis_task_id": str(
+                product_price_diagnosis_task_id),
+            "md5hash": str(md5hash),
+            "currency": currency,
+        }
+        if sku_list is not None:
+            params["sku_list"] = json.dumps(sku_list, ensure_ascii=False)
+        if postage_id:
+            params["postage_id"] = str(postage_id)
+        return self._post("aliexpress.product.price.task.finish", params)
+
+    def freight_price_detail(
+        self, item_id, sku_list: list, currency: str = "USD",
+        cat_id_list: list | None = None, postage_id: str = "",
+        task_id: str = "", is_edit: bool = False,
+    ) -> dict:
+        """The FREIGHT diagnosis, per SKU (product.freight.price.detail).
+
+        `sku_list` entries carry the SKU's own `postage_id`, its
+        `global_price`, and optionally `suggest_country_list` (the
+        per-country prices), `special_type` (pure-electric, weak-magnetic
+        — goods that travel differently), and the dimensions.
+
+        Answer: `suggestion_list[]`, `percent` (improvement),
+        `error_message` (why it failed), `new_logistics_template`.
+        """
+        params: dict = {
+            "item_id": str(item_id),
+            "currency": currency,
+            "sku_list": json.dumps(sku_list, ensure_ascii=False),
+        }
+        if cat_id_list:
+            params["cat_id_list"] = json.dumps(
+                list(cat_id_list), ensure_ascii=False)
+        if postage_id:
+            params["postage_id"] = str(postage_id)
+        if task_id:
+            params["task_id"] = str(task_id)
+        if is_edit:
+            params["is_edit"] = "true"
+        return self._post("aliexpress.product.freight.price.detail", params)
+
+    def save_freight_price(
+        self, item_id, sku_list: list, currency: str = "USD",
+        postage_id: str = "",
+    ) -> dict:
+        """APPLY the suggested freight (product.freight.price.save).
+
+        `sku_list[].suggest_country_list` is the answer being written
+        back. Answer: `sku_freight_mapping_list[]`.
+        """
+        params: dict = {
+            "item_id": str(item_id),
+            "currency": currency,
+            "sku_list": json.dumps(sku_list, ensure_ascii=False),
+        }
+        if postage_id:
+            params["postage_id"] = str(postage_id)
+        return self._post("aliexpress.product.freight.price.save", params)
+
+    def recommend_freight_template(
+        self, compressed_data: str, compress_flag: str = "true"
+    ) -> dict:
+        """AI freight-template recommendation (recommendFreightTemplate).
+
+        Both params are doc-fixed (`compressFlag` "写死传true") and the
+        payload arrives compressed, so this is a thin wrapper on purpose.
+
+        Known gate: ISV_GRAY_CHECK_FAILED — the seller id must pass the
+        gray list, so this can be unavailable for an account that is
+        otherwise perfectly valid. That is an account decision, not a
+        bug in the call.
+        """
+        return self._post("aliexpress.freight.redefining.recommendFreightTemplate",
+                          {"compressFlag": str(compress_flag),
+                           "compressedData": str(compressed_data)})
+
+    def calculate_freight(
+        self, *, country: str, weight, height, width, length, count: int,
+        freight_template_id, is_custom_pack_weight: bool = False,
+        product_price=None, pack_base_unit=None, pack_add_unit=None,
+        pack_add_weight=None,
+    ) -> dict:
+        """Simulate freight by weight/size (freight.redefining.calculatefreight).
+
+        Every dimension is REQUIRED by the doc — there is no "ask
+        without knowing the package", which is exactly why the dropship
+        flow quotes via `ds.freight.query` instead (it takes the SKU and
+        reads the dimensions itself).
+
+        Answer: `service_name`, `freight` and `standard_freight`.
+        """
+        params: dict = {
+            "country": str(country),
+            "weight": str(weight),
+            "height": str(height),
+            "width": str(width),
+            "length": str(length),
+            "count": str(int(count)),
+            "freight_template_id": str(freight_template_id),
+            "is_custom_pack_weight": "Y" if is_custom_pack_weight else "N",
+        }
+        if product_price is not None:
+            params["product_price"] = json.dumps(
+                product_price if isinstance(product_price, dict)
+                else {"amount": str(product_price), "currency_code": "USD"},
+                ensure_ascii=False,
+            )
+        if pack_base_unit is not None:
+            params["pack_base_unit"] = str(pack_base_unit)
+        if pack_add_unit is not None:
+            params["pack_add_unit"] = str(pack_add_unit)
+        if pack_add_weight is not None:
+            params["pack_add_weight"] = str(pack_add_weight)
+        return self._post("aliexpress.freight.redefining.calculatefreight",
+                          params)
+
+    def freight_template(self, template_id) -> dict:
+        """One freight template's contents
+        (getfreightsettingbytemplatequery).
+
+        The seller-side twin of what `ds.freight.query` reports for a
+        dropship order: what WE charge, per template.
+        """
+        return self._post(
+            "aliexpress.freight.redefining.getfreightsettingbytemplatequery",
+            {"template_id": str(template_id)},
+        )
+
+    # ── seller-side order risk + cancellation ──────────────────────────
+    # The DS endpoints answer "did we ship it". These answer whether the
+    # money is actually there — and whether a dispute can take it back.
+
+    def order_base_info(self, order_id, seller_channel_id: str = "") -> dict:
+        """One order's books (trade.redefining.findorderbaseinfo).
+
+        The three fields that move money, all in one call:
+          fund_status   NOT_PAY | PAY_SUCCESS | WAIT_SELLER_CHECK
+          issue_status  NO_ISSUE | IN_ISSUE | END_ISSUE
+          frozen_status NO_FROZEN | IN_FROZEN   (plus loan_status)
+
+        A dispute in IN_ISSUE means the platform may take the money
+        back — a fact the margin Mape recorded does not contain.
+        """
+        params: dict = {
+            "param1": json.dumps(
+                {"order_id": str(order_id)}, ensure_ascii=False)
+        }
+        if seller_channel_id:
+            params["seller_channel_id"] = str(seller_channel_id)
+        return self._post("aliexpress.trade.redefining.findorderbaseinfo",
+                          params)
+
+    def order_list(
+        self, page: int = 1, page_size: int = 50,
+        order_status: str = "", create_date_start: str = "",
+        create_date_end: str = "", seller_channel_id: str = "",
+    ) -> dict:
+        """Orders in a window (trade.redefining.findorderlistsimplequery).
+
+        Doc: max 50 per page; the date strings are `yyyy-MM-dd HH:mm:ss`
+        in US PACIFIC time, and a range that is not precise to the
+        second does not filter — worth knowing before trusting a filter
+        that looks like it applied.
+        """
+        query: dict = {"page": str(int(page)), "page_size": str(int(page_size))}
+        if order_status:
+            query["order_status"] = order_status
+        if create_date_start:
+            query["create_date_start"] = create_date_start
+        if create_date_end:
+            query["create_date_end"] = create_date_end
+        params: dict = {"param1": json.dumps(query, ensure_ascii=False)}
+        if seller_channel_id:
+            params["seller_channel_id"] = str(seller_channel_id)
+        return self._post("aliexpress.trade.redefining.findorderlistsimplequery",
+                          params)
+
+    def accept_order_cancel(self, order_id, buyer_login_id: str = "") -> dict:
+        """Accept the buyer's cancellation (trade.seller.order.acceptcancel).
+
+        Returns result.target. Accepting hands the money back, so the
+        recorded margin on that order is void — the caller must decide
+        what to do about the stock it was holding.
+        """
+        params: dict = {
+            "param_order_cancel_request": json.dumps(
+                {"order_id": str(order_id),
+                 "buyer_login_id": str(buyer_login_id or "")},
+                ensure_ascii=False),
+        }
+        return self._post("aliexpress.trade.seller.order.acceptcancel",
+                          params)
+
+    def refuse_order_cancel(
+        self, order_id, buyer_login_id: str, memo: str
+    ) -> dict:
+        """Refuse the buyer's cancellation (…refusecancel).
+
+        All three fields are REQUIRED by the doc — `memo` is the reason
+        shown to the buyer, so an empty string is a refusal the buyer
+        cannot answer.
+        """
+        if not memo:
+            raise ValueError(
+                "memo é obrigatório (doc: REQ) — é o motivo mostrado ao "
+                "comprador; recusar sem motivo é recusar sem justificativa"
+            )
+        return self._post(
+            "aliexpress.trade.seller.order.refusecancel",
+            {"param_order_cancel_request": json.dumps({
+                "order_id": str(order_id),
+                "buyer_login_id": str(buyer_login_id or ""),
+                "memo": str(memo),
+            }, ensure_ascii=False)},
+        )
+
+    # ── quality (aliexpress.product.diagnosis.*) ─────────────────────────
     # The one input whose author is the marketplace itself: not "is
     # this buyable" but "does AliExpress think THIS listing is good",
     # with an optimization_suggestion attached.

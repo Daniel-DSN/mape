@@ -354,6 +354,29 @@ e o motor de margem precisa saber. Hoje a linha do pedido guarda
 `landed_cost_cents` e `realized_margin_cents` (`core/contracts.py`) mas
 não tem um campo de disputa.
 
+### B4.1b O que a disputa faz com a margem (implementado)
+
+`issue_status = IN_ISSUE` significa que a plataforma pode reter o
+valor. A margem que Mape registra (`realized_margin_cents`) **deixa de
+ser do vendedor** — e isso não estava em lugar nenhum: a linha do
+pedido tinha custo e margem, não o estado de risco. Uma disputa
+aparecia como nada até virar reembolso.
+
+`OrderFlow.sync_risk` grava três fatos que a linha não deduz sozinha:
+`issue_status`, `frozen_status`, `fund_status`. Duas regras que os
+testes fixam:
+
+- **Query que falha não escreve string vazia.** Vazio é como se
+  escreve "sem disputa"; escrever depois de uma falha fabrica
+  segurança. A linha fica intacta e o veredito é `unknown`.
+- **Disputa não muda o `fulfillment_state`.** O pedido FOI entregue;
+  o que está em dúvida é a margem. Reportar disputa como falha de fluxo
+  seria um erro de categoria que o leitor não sabe como usar.
+
+`assess()` é deliberadamente estreito: não decide o que fazer com a
+disputa (isso é operação/humano), responde só *"o número que guardamos
+é o número que o vendedor fica?"*
+
 ### B4.2 Cancelamento
 
 `trade.seller.order.acceptcancel` / `refusecancel` (REQ `order_id`, opt
@@ -423,7 +446,8 @@ involvida agora — é por aí que vale investir.
 | **2** ✅ | Promoções: semântica do `discount`, gate por `cash_flow`, `max_safe_discount_percent`, `conflict_products` — **feito** (domain + gateway + `python -m mape promo`, dry-run por padrão) | baixo | margem direta |
 | **3** | Gate `product.diagnosis` antes de publicar/editar | baixo | para de才是最em produto ruim |
 | **4** ✅ | IA de listing: `designer/ai_copy.py` + `--ai-copy`/`--ai-languages` no `listing-factory` (opt-in, cacheado). Transporte GOP verificado ao vivo | médio (`chargeable`) | conversão |
-| **5** | Frete real via `product.freight.price.*` no piso do anúncio | médio (gray-list) | freight deixa de ser estimativa |
+| **5** ✅ | Frete seller-side por SKU (`product.freight.price.*` / `product.price.*`, 2026-03-06) — `market/seller_freight.py` + 9 métodos no gateway; o benchmark passa a usar a COTA quando ela existe | médio (`recommendFreightTemplate` tem gray-list) | o piso deixa de usar uma estimativa fixa |
+| **6** ✅ | Risco do pedido: `findorderbaseinfo` + `acceptcancel`/`refusecancel` — `market/order_risk.py`, `OrderFlow.sync_risk`, colunas `issue_status`/`frozen_status`/`fund_status`, `mape order-risk` / `mape order-cancel` | baixo | disputa deixa de ser invisível |
 | **6** | `issue_status`/`frozen_status` no pedido; `acceptcancel`; `action_code` no tracking | médio | blindar margem |
 
 Cada onda: método no `gateway/aliexpress.py` → teste com mock no formato

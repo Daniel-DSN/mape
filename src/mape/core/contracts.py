@@ -304,6 +304,16 @@ class StoredOrder:
     """The expected margin CORRECTED when the acquisition closed:
     real_margin + catalog cost − landed cost. 0 until an order is
     actually placed (the expected margin still rules before that)."""
+    issue_status: str = ""
+    """The platform's dispute state (NO_ISSUE | IN_ISSUE | END_ISSUE) as
+    of the last seller-side check. Empty = never checked, NOT 'no
+    dispute' — a dispute in IN_ISSUE means the money can come back, so
+    `realized_margin_cents` is not yet the seller's."""
+    frozen_status: str = ""
+    """NO_FROZEN | IN_FROZEN — funds held by the platform."""
+    fund_status: str = ""
+    """NOT_PAY | PAY_SUCCESS | WAIT_SELLER_CHECK — whether the money
+    actually arrived."""
     fulfillment_state: str = ""
     """ready → quote_confirmed → order_creating → order_created →
     payment_pending → paid → fulfilling → shipped → delivered

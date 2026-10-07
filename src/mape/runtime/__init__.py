@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from .commands import admin as _admin
 from .commands import probe as _probe
+from .commands import promo as _promo
 from .commands import auth as _auth
 from .commands import sales as _sales
 from .commands import sourcing as _sourcing
@@ -156,6 +157,37 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
     )
+
+    promo_parser = sub.add_parser(
+        "promo",
+        help="Precifica uma promoção (gate de margem) e, com --apply, "
+             "cria na plataforma. Sem --apply é dry-run.",
+    )
+    promo_parser.add_argument("--product-id", required=True,
+                              help="POP product_id")
+    promo_parser.add_argument("--list-price", required=True,
+                              help="Preço de lista (ex.: 19.99)")
+    promo_parser.add_argument("--supplier-cost", required=True,
+                              help="Custo do produto (ex.: 7.50)")
+    promo_parser.add_argument("--freight", default="0",
+                              help="Frete real cotado (ex.: 3.00 = R$ 3,00). "
+                                   "Sem ele a margem ignora o frete.")
+    promo_parser.add_argument("--discount", default=None,
+                              help="discount = o que o comprador PAGA "
+                                   "(90 = 10%% off). Opcional: sem ele "
+                                   "usa o máximo seguro.")
+    promo_parser.add_argument("--days", type=int, default=3,
+                              help="Duração da promoção (padrão 3)")
+    promo_parser.add_argument("--name", default="",
+                              help="Nome da promoção (padrão gerado)")
+    promo_parser.add_argument("--terminal", default="ALL",
+                              help="MOBILE ou ALL (a doc aceita só estes)")
+    promo_parser.add_argument("--fans-discount", default=None,
+                              help="store_club_discount_rate (desconto de "
+                                   "fãs do store club)")
+    promo_parser.add_argument("--apply", action="store_true",
+                              help="Executa de verdade. Sem isto, só "
+                                   "imprime o veredito.")
 
     probe_parser = sub.add_parser(
         "probe-api",
@@ -411,6 +443,7 @@ def main(argv: list[str] | None = None) -> int:
         "auth-aliexpress": _auth.cmd_auth_aliexpress,
         "catalog-aliexpress": _sourcing.cmd_catalog_aliexpress,
         "probe-api": _probe.cmd_probe_api,
+        "promo": _promo.cmd_promo,
     }
     args = parser.parse_args(argv)
     if args.command in handlers:

@@ -57,6 +57,8 @@ Comandos principais (`python -m mape <comando>`):
 | `run` | ponta a ponta: tendência → source → preço → pedido |
 | `source-alibaba` | busca produtos na AliExpress |
 | `pdv` | venda de balcão (interativa ou one-shot) |
+| `probe-api` | sonda quais APIs o app key pode chamar (corpo vazio, read-only) → `ACCESS_MATRIX.csv` |
+| `promo` | precifica uma promoção (portão de margem, dry-run) e com `--apply` cria na plataforma |
 | `dropship` | fulfillment: pedido ML → pedido AliExpress |
 | `dropship-status` | status/tracking de um pedido na AliExpress (com `--external-id`, persiste o tracking) |
 | `dropship-pay` | paga um pedido AE já criado (`ds.order.afterpay`; nunca paga duas vezes) |

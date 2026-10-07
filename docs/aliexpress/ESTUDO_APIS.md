@@ -201,6 +201,42 @@ Por isso a conversão mora em **uma** função nomeada (`pay_percent`), e
 "deu certo" pode ter deixado o produto fora da promoção — e silêncio ali
 é margem que se perde sem ninguém ver.
 
+### Executando (`python -m mape promo`)
+
+A sequência é a documentada — criar a promoção, **depois** adicionar os
+produtos (promoção sem produto não é desconto) — e cada etapa tem uma
+garantia:
+
+```bash
+python -m mape promo --product-id 1000005237852 \
+    --list-price 19.99 --supplier-cost 7.50 --freight 3.00      # dry-run
+python -m mape promo --product-id 1000005237852 \
+    --list-price 19.99 --supplier-cost 7.50 --freight 3.00 --apply
+```
+
+1. **Dry-run por padrão.** O comando gasta margem; `--apply` é ato
+   deliberado. Sem ele, só imprime o veredito.
+2. **O portão roda ANTES da rede.** Uma recusa nunca chega à
+   AliExpress — criar a promoção e só então descobrir que a margem não
+   fecha deixaria uma promoção viva que ninguém pode bancar.
+3. **A confirmação é uma releitura.** Após adicionar, o comando chama
+   `product_promotions` e confere que a plataforma agora lista o
+   produto. Confiar na própria标志 de sucesso da escrita é exatamente
+   a suposição que perdeu margem antes.
+
+Saída típica:
+
+```
+  Produto 1000005237852 | lista 19.99 | custo 7.50 | frete 3.00
+  desconto máximo seguro: 75% (o comprador paga 75%, ou seja 25% off)
+  ✓ 14.99 (−5.00) | net 2.26 (20.28%) | sobra 2.26 acima do piso
+```
+
+⚠️ **O `discount` ainda não foi validado ao vivo.** A conversão vem do
+exemplo da doc, não de uma chamada real. Antes de `--apply` em
+produção, criar uma promoção de teste com `--apply` e conferir o preço
+na plataforma.
+
 ---
 
 ## B3. Listing e conversão
@@ -344,7 +380,7 @@ involvida agora — é por aí que vale investir.
 | **0** | `probe-api` + `ACCESS_MATRIX.csv` | zero (read-only) | destrava a decisão de todo o resto |
 | **0** ✅ | `probe-api` + `ACCESS_MATRIX.csv` — **feito** (falta rodar: token expirado) | zero | destrava a decisão |
 | **1** ✅ | Preço/estoque unitário por SKU (`SkuWriteOutcome`); `sku_price` separado de `sale_price` — **feito** | baixo | para de perder preço rejeitado |
-| **2** ✅ | Promoções: semântica do `discount`, gate por `cash_flow`, `max_safe_discount_percent`, `conflict_products` — **feito** (domain + gateway) | baixo | margem direta |
+| **2** ✅ | Promoções: semântica do `discount`, gate por `cash_flow`, `max_safe_discount_percent`, `conflict_products` — **feito** (domain + gateway + `python -m mape promo`, dry-run por padrão) | baixo | margem direta |
 | **3** | Gate `product.diagnosis` antes de publicar/editar | baixo | para de才是最em produto ruim |
 | **4** | IA de listing (título/descrição/imagem) + extração multimodal de atributos | médio (transporte novo, `chargeable`) | conversão |
 | **5** | Frete real via `product.freight.price.*` no piso do anúncio | médio (gray-list) | freight deixa de ser estimativa |

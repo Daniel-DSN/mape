@@ -93,8 +93,14 @@ def generate_daily_report(
             if s.closed_at:
                 sessions_closed += 1
                 cash_counted += s.counted_cents or 0
-    except Exception:
-        pass
+    except Exception as exc:
+        # REPORTED: a cash-report half-read is a counting problem —
+        # the operator must see WHICH part failed, never a silent 0.
+        import logging
+
+        logging.getLogger("mape.reporting").error(
+            "pdv session scan failed — %s: %s", type(exc).__name__, exc,
+        )
 
     # Build the frozen metrics (single source of truth, no mutation)
     return DailyMetrics(

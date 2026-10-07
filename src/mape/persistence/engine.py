@@ -136,6 +136,29 @@ def create_engine_from_config(db_path: Path | None = None, dsn: str | None = Non
     return engine
 
 
+
+#: The order-flow columns — every DB born before the full-flow
+#: persistence gains them via ALTER (in-place evolution, the same
+#: doctrine that added tenant_id). Adding a column here → add its
+#: (table, column, ddl) and the migration below evolves old DBs.
+ORDER_FLOW_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("orders", "sku_id", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "destination_country", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "destination_currency", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "supplier_name", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "supplier_order_id", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "supplier_cost_cents", "INTEGER NOT NULL DEFAULT 0"),
+    ("orders", "freight_cents", "INTEGER NOT NULL DEFAULT 0"),
+    ("orders", "logistics_code", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "fulfillment_state", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "payment_state", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "tracking_number", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "tracking_carrier", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "tracking_status", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "tracked_at", "TEXT NOT NULL DEFAULT ''"),
+)
+
+
 def ddl_statements(dialect: str = "sqlite") -> list[str]:
     """The schema DDL, per dialect — pure function, testable headless.
 
@@ -181,7 +204,21 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
             real_margin_cents INTEGER NOT NULL DEFAULT 0,
             fraud_flagged INTEGER NOT NULL DEFAULT 0,
             tenant_id TEXT NOT NULL DEFAULT 'default',
-            created_at {d['NOW']}
+            created_at {d['NOW']},
+            sku_id TEXT NOT NULL DEFAULT '',
+            destination_country TEXT NOT NULL DEFAULT '',
+            destination_currency TEXT NOT NULL DEFAULT '',
+            supplier_name TEXT NOT NULL DEFAULT '',
+            supplier_order_id TEXT NOT NULL DEFAULT '',
+            supplier_cost_cents INTEGER NOT NULL DEFAULT 0,
+            freight_cents INTEGER NOT NULL DEFAULT 0,
+            logistics_code TEXT NOT NULL DEFAULT '',
+            fulfillment_state TEXT NOT NULL DEFAULT '',
+            payment_state TEXT NOT NULL DEFAULT '',
+            tracking_number TEXT NOT NULL DEFAULT '',
+            tracking_carrier TEXT NOT NULL DEFAULT '',
+            tracking_status TEXT NOT NULL DEFAULT '',
+            tracked_at TEXT NOT NULL DEFAULT ''
         )
     """
     postings = f"""
@@ -305,10 +342,14 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
 def run_migrations(engine: Engine) -> None:
     """Create the schema (idempotent) and evolve in place.
 
-    Every dialect gets its own DDL (see ``ddl_statements``). The
-    in-place tenant_id evolution is SQLite-only — PostgreSQL databases
-    are born with the column in the CREATE, and PRAGMA simply doesn't
-    exist there.
+    Every dialect gets its own DDL (see ``ddl_statements``). Two
+    evolution layers for databases born before a column existed
+    (CREATE IF NOT EXISTS never alters a live table):
+
+    - tenant_id (SQLite PRAGMA check; PG databases were born with it)
+    - the ORDER FLOW columns (sku_id, destination, supplier order,
+      freight, states, tracking): SQLite via PRAGMA; PostgreSQL via
+      ``ADD COLUMN IF NOT EXISTS`` — the production DB evolves too.
     """
     dialect = engine.dialect.name
     with engine.begin() as conn:
@@ -316,8 +357,7 @@ def run_migrations(engine: Engine) -> None:
             conn.execute(text(statement))
 
         # In-place evolution: databases created BEFORE multi-tenancy
-        # gain the tenant_id column now (CREATE IF NOT EXISTS never
-        # alters a table that already exists). PRAGMA = SQLite only.
+        # gain the tenant_id column now. PRAGMA = SQLite only.
         if dialect == "sqlite":
             for table_name in (
                 "products", "orders", "postings", "pdv_sessions", "pdv_movements",
@@ -330,6 +370,26 @@ def run_migrations(engine: Engine) -> None:
                         f"ALTER TABLE {table_name} "
                         "ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'"
                     ))
+
+        # In-place evolution: the order-flow columns (the whole
+        # quote→order→payment→tracking persistence).
+        if dialect == "sqlite":
+            existing = {
+                c["name"] for c in conn.execute(
+                    text("PRAGMA table_info(orders)")
+                ).mappings().all()
+            }
+            for _table, column, ddl in ORDER_FLOW_COLUMNS:
+                if column not in existing:
+                    conn.execute(text(
+                        f"ALTER TABLE orders ADD COLUMN {column} {ddl}"
+                    ))
+        elif dialect == "postgresql":
+            for _table, column, ddl in ORDER_FLOW_COLUMNS:
+                conn.execute(text(
+                    f"ALTER TABLE orders "
+                    f"ADD COLUMN IF NOT EXISTS {column} {ddl}"
+                ))
 
 
 def reset_identity_sequences(engine: Engine) -> None:

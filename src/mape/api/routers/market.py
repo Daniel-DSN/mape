@@ -22,15 +22,13 @@ from ..state import AppState
 
 router = APIRouter(prefix="/v1", tags=["market"])
 
-CURRENCIES = {"BR": "BRL", "US": "USD", "DE": "EUR"}
-"""Markets the scanner knows — code → currency."""
+from ...market.cash_flow import COUNTRY_CURRENCIES
 
-RATE_TO_BRL = {
-    "BRL": Decimal("1"),
-    "USD": Decimal("5.50"),
-    "EUR": Decimal("6.00"),
-}
-"""Planning rates: every price converts to BRL for the comparison."""
+CURRENCIES = {code: currency for code, (currency, _lang) in COUNTRY_CURRENCIES.items()}
+"""Markets the scanner knows — the CENTRAL map (cash_flow), never a
+local copy. (The old planning-rate constants are GONE: live FX via
+market.fx.FxService decides; dead rates must not sit around
+masquerading as defaults.)"""
 
 
 class ArbitrageRequest(BaseModel):
@@ -80,7 +78,11 @@ def _opportunity_out(opportunity) -> dict:
         "buy_market": _market_out(opportunity.buy_market),
         "sell_market": _market_out(opportunity.sell_market),
         "spread_percent": str(opportunity.spread_percent),
+        "shipping_cost_cents": int(opportunity.shipping_cost_cents),
         "net_margin_cents": int(opportunity.net_margin_cents),
+        "commission_percent": str(opportunity.commission_percent),
+        "freight_known": bool(opportunity.freight_known),
+        "fx_real": bool(opportunity.fx_real),
         "viable": bool(opportunity.viable),
     }
 
@@ -178,15 +180,28 @@ def arbitrage_search(
         return []
 
     buy_currency, sell_currency = CURRENCIES[buy], CURRENCIES[sell]
-    opportunities = scan_products(
+
+    # The freight quoter quotes in the BUYER market's truth —
+    # product + freight to THAT destination (ds.freight.query), the
+    # same numbers a real order would pay.
+    from ...market.freight import freight_quoter_for
+    from ...market.context import market_of
+
+    freight_quoter = freight_quoter_for(
+        client, market_of(sell, sell_currency),
+    )
+
+    # FX: LIVE rates (AwesomeAPI → ECB), cached an hour — the old
+    # 1500-cents fake shipping and 5.50/6.00 planning rates never
+    # decide a real margin again. When the FX call fails, the
+    # opportunities still report with fx_real=False (viable stays
+    # False — reported numbers, refused decisions).
+    opportunities, errors = scan_products(
         client,
         candidates,
         countries=[(buy, buy_currency), (sell, sell_currency)],
-        fx_rates={
-            currency: RATE_TO_BRL[currency]
-            for currency in (buy_currency, sell_currency)
-        },
-        shipping_cost_cents=1500,
+        freight_quoter=freight_quoter,
+        fx_fetcher=state.fx,
     )
     state.audit.record(
         "arbitrage_search",
@@ -195,10 +210,20 @@ def arbitrage_search(
             "buy": buy,
             "sell": sell,
             "found": len(opportunities),
+            "errors": len(errors),
         },
         user=user.email, tenant=user.tenant_id,
     )
-    return [_opportunity_out(o) for o in opportunities[:20]]
+    result = [_opportunity_out(o) for o in opportunities[:20]]
+    # Errors ride back VISIBLE — a product that failed to quote is a
+    # fact the operator must see, never a silently missing row.
+    if errors:
+        result.append({
+            "kind": "scan_errors",
+            "count": len(errors),
+            "errors": errors[:10],
+        })
+    return result
 
 
 @router.post("/benchmark")

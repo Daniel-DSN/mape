@@ -53,6 +53,21 @@ class SupplierCandidate:
 
     shipping_days: int = 0
     health: SupplierHealth | None = None
+    available_units: int | None = None
+    """Units the supplier can ship; None = unknown (dropship with
+    no stock feed — allowed, but flagged for the margin rules)."""
+
+    deliverable: bool = True
+    """False when NO delivery option exists to the destination
+    (ds.freight.query answered nothing for this supplier+SKU).
+    A cheap supplier who can't deliver is NOT a candidate."""
+    logistics_code: str = ""
+    """The chosen delivery option (freight) — carried for the order."""
+    freight_cents: int = 0
+    min_delivery_days: int = 0
+    max_delivery_days: int = 0
+    sku_id: str = ""
+    """The variant this candidate quotes for."""
 
     @property
     def is_buyable(self) -> bool:
@@ -172,30 +187,53 @@ class MultiCountryRouter:
     def route(
         delivery: DeliveryContext,
         candidates: list[SupplierCandidate],
+        quantity: int = 1,
     ) -> RoutingDecision:
         """Select the best supplier for one order.
 
         Selection rules (in order):
-        1. Must be ALIVE (health check — dead = never, no matter price)
-        2. Cheapest cost wins
-        3. Within 10% of cheapest, highest trust wins
+        1. Must DELIVER to the destination — no freight option, no
+           candidate, no matter the price (a cheap supplier who
+           can't ship there is not a supplier for THIS order)
+        2. Must be ALIVE (health check — dead = never)
+        3. Must have STOCK for the quantity (when known — None is
+           dropship-unknown and stays eligible)
+        4. Cheapest cost wins (cost = product + freight — the
+           candidate's cost_cents carries what it costs to DELIVER)
+        5. Within 10% of cheapest, highest trust wins
         """
         if not candidates:
             return RoutingDecision(selected=None)
 
-        buyable = [c for c in candidates if c.is_buyable]
-        dead = [c for c in candidates if not c.is_buyable]
+        rejected: list[SupplierCandidate] = []
+        eligible: list[SupplierCandidate] = []
+        for candidate in candidates:
+            if not candidate.deliverable:
+                rejected.append(candidate)
+                continue
+            if not candidate.is_buyable:
+                rejected.append(candidate)
+                continue
+            if (
+                candidate.available_units is not None
+                and candidate.available_units < quantity
+            ):
+                rejected.append(candidate)
+                continue
+            eligible.append(candidate)
 
-        if not buyable:
-            # Everyone is dead — return the cheapest dead one with a warning
-            cheapest_dead = min(candidates, key=lambda c: c.cost_cents) if candidates else None
-            return RoutingDecision(
-                selected=cheapest_dead,
-                rejected=tuple(dead),
+        if not eligible:
+            # Nobody passes — report the cheapest rejected for the
+            # caller's diagnosis, but NO selection: a forced pick
+            # ships nothing.
+            cheapest = (
+                min(candidates, key=lambda c: c.cost_cents)
+                if candidates else None
             )
+            return RoutingDecision(selected=None, rejected=tuple(rejected))
 
         # Sort by cost
-        sorted_alive = sorted(buyable, key=lambda c: c.cost_cents)
+        sorted_alive = sorted(eligible, key=lambda c: c.cost_cents)
 
         cheapest = sorted_alive[0]
         threshold = cheapest.cost_cents * 1.10  # within 10%
@@ -213,7 +251,7 @@ class MultiCountryRouter:
             alternatives=tuple(
                 c for c in sorted_alive if c != selected
             ),
-            rejected=tuple(dead),
+            rejected=tuple(rejected),
             savings_cents=savings,
         )
 

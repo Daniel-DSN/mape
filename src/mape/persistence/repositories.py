@@ -194,25 +194,96 @@ class SqliteOrderRepository(_BaseRepo):
             conn.execute(text("""
                 INSERT INTO orders (external_order_id, channel, sku, quantity,
                     unit_price_cents, commission_cents, buyer_paid_shipping_cents,
-                    verdict, real_margin_cents, fraud_flagged, tenant_id)
+                    verdict, real_margin_cents, fraud_flagged, tenant_id,
+                    sku_id, destination_country, destination_currency,
+                    supplier_name, supplier_order_id, supplier_cost_cents,
+                    freight_cents, logistics_code,
+                    fulfillment_state, payment_state,
+                    tracking_number, tracking_carrier, tracking_status, tracked_at)
                 VALUES (:external_order_id, :channel, :sku, :quantity,
                     :unit_price_cents, :commission_cents, :buyer_paid_shipping_cents,
-                    :verdict, :real_margin_cents, :fraud_flagged, :tenant_id)
+                    :verdict, :real_margin_cents, :fraud_flagged, :tenant_id,
+                    :sku_id, :destination_country, :destination_currency,
+                    :supplier_name, :supplier_order_id, :supplier_cost_cents,
+                    :freight_cents, :logistics_code,
+                    :fulfillment_state, :payment_state,
+                    :tracking_number, :tracking_carrier, :tracking_status, :tracked_at)
                 ON CONFLICT(external_order_id) DO UPDATE SET
-                    verdict=:verdict, real_margin_cents=:real_margin_cents
-            """), {
-                "external_order_id": order.external_order_id,
-                "tenant_id": self._tenant_id or "default",
-                "channel": order.channel,
-                "sku": order.sku,
-                "quantity": order.quantity,
-                "unit_price_cents": order.unit_price_cents,
-                "commission_cents": order.commission_cents,
-                "buyer_paid_shipping_cents": order.buyer_paid_shipping_cents,
-                "verdict": order.verdict,
-                "real_margin_cents": order.real_margin_cents,
-                "fraud_flagged": 1 if order.fraud_flagged else 0,
-            })
+                    verdict=:verdict, real_margin_cents=:real_margin_cents,
+                    sku_id=:sku_id,
+                    destination_country=:destination_country,
+                    destination_currency=:destination_currency,
+                    supplier_name=:supplier_name,
+                    supplier_order_id=:supplier_order_id,
+                    supplier_cost_cents=:supplier_cost_cents,
+                    freight_cents=:freight_cents,
+                    logistics_code=:logistics_code,
+                    fulfillment_state=:fulfillment_state,
+                    payment_state=:payment_state,
+                    tracking_number=:tracking_number,
+                    tracking_carrier=:tracking_carrier,
+                    tracking_status=:tracking_status,
+                    tracked_at=:tracked_at
+            """), self._order_params(order))
+
+    def update_fulfillment(self, external_order_id: str, **fields) -> None:
+        """Advance the order-flow columns WITHOUT touching the sale's
+        economic truth (price/commission/margin stay as saved).
+
+        The idempotency anchor: the dropship flow calls this the
+        MOMENT a fact exists (state change, supplier_order_id,
+        tracking) so a crash never loses it and a retry READS it
+        instead of repeating the side effect.
+        """
+        allowed = (
+            "sku_id", "destination_country", "destination_currency",
+            "supplier_name", "supplier_order_id", "supplier_cost_cents",
+            "freight_cents", "logistics_code",
+            "fulfillment_state", "payment_state",
+            "tracking_number", "tracking_carrier", "tracking_status",
+            "tracked_at",
+        )
+        updates = {k: v for k, v in fields.items() if k in allowed}
+        if not updates:
+            return
+        assignments = ", ".join(f"{k} = :{k}" for k in updates)
+        with self._begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE orders SET " + assignments +
+                    " WHERE external_order_id = :id" + self._tenant_filter
+                ),
+                {"id": external_order_id, **self._scope(), **updates},
+            )
+
+    def _order_params(self, order: StoredOrder) -> dict:
+        return {
+            "external_order_id": order.external_order_id,
+            "tenant_id": self._tenant_id or "default",
+            "channel": order.channel,
+            "sku": order.sku,
+            "quantity": order.quantity,
+            "unit_price_cents": order.unit_price_cents,
+            "commission_cents": order.commission_cents,
+            "buyer_paid_shipping_cents": order.buyer_paid_shipping_cents,
+            "verdict": order.verdict,
+            "real_margin_cents": order.real_margin_cents,
+            "fraud_flagged": 1 if order.fraud_flagged else 0,
+            "sku_id": order.sku_id,
+            "destination_country": order.destination_country,
+            "destination_currency": order.destination_currency,
+            "supplier_name": order.supplier_name,
+            "supplier_order_id": order.supplier_order_id,
+            "supplier_cost_cents": order.supplier_cost_cents,
+            "freight_cents": order.freight_cents,
+            "logistics_code": order.logistics_code,
+            "fulfillment_state": order.fulfillment_state,
+            "payment_state": order.payment_state,
+            "tracking_number": order.tracking_number,
+            "tracking_carrier": order.tracking_carrier,
+            "tracking_status": order.tracking_status,
+            "tracked_at": order.tracked_at,
+        }
 
     def find_by_external_id(self, external_id: str) -> StoredOrder | None:
         with self._connect() as conn:
@@ -234,6 +305,21 @@ class SqliteOrderRepository(_BaseRepo):
 
     @staticmethod
     def _to_order(row) -> StoredOrder:
+        def col(name: str, default: str = "") -> str:
+            """Row access tolerant of a pre-evolution DB read: the
+            migration adds the column, but defensive reads cost
+            nothing and never break a half-evolved snapshot."""
+            try:
+                return row[name] or default
+            except (KeyError, IndexError):
+                return default
+
+        def col_int(name: str) -> int:
+            try:
+                return int(row[name] or 0)
+            except (KeyError, IndexError, TypeError, ValueError):
+                return 0
+
         return StoredOrder(
             external_order_id=row["external_order_id"],
             channel=row["channel"],
@@ -246,6 +332,20 @@ class SqliteOrderRepository(_BaseRepo):
             real_margin_cents=row["real_margin_cents"] or 0,
             fraud_flagged=bool(row["fraud_flagged"]),
             created_at=row["created_at"] or "",
+            sku_id=col("sku_id"),
+            destination_country=col("destination_country"),
+            destination_currency=col("destination_currency"),
+            supplier_name=col("supplier_name"),
+            supplier_order_id=col("supplier_order_id"),
+            supplier_cost_cents=col_int("supplier_cost_cents"),
+            freight_cents=col_int("freight_cents"),
+            logistics_code=col("logistics_code"),
+            fulfillment_state=col("fulfillment_state"),
+            payment_state=col("payment_state"),
+            tracking_number=col("tracking_number"),
+            tracking_carrier=col("tracking_carrier"),
+            tracking_status=col("tracking_status"),
+            tracked_at=col("tracked_at"),
         )
 
 

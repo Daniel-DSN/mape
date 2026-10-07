@@ -78,6 +78,33 @@ FEES = {
 }
 
 
+#: The single source of truth for market pricing params:
+#: ISO-2 → (currency, language). Adding a market here unlocks it in
+#: every context-aware flow; absence raises instead of guessing.
+COUNTRY_CURRENCIES: dict[str, tuple[str, str]] = {
+    "BR": ("BRL", "pt_BR"),
+    "US": ("USD", "en_US"),
+    "DE": ("EUR", "de_DE"),
+    "PT": ("EUR", "pt_PT"),
+    "ES": ("EUR", "es_ES"),
+    "FR": ("EUR", "fr_FR"),
+    "IT": ("EUR", "it_IT"),
+    "GB": ("GBP", "en_GB"),
+    "CA": ("CAD", "en_CA"),
+    "MX": ("MXN", "es_MX"),
+    "AR": ("ARS", "es_AR"),
+    "CL": ("CLP", "es_CL"),
+    "CO": ("COP", "es_CO"),
+    "PE": ("PEN", "es_PE"),
+    "AU": ("AUD", "en_AU"),
+    "JP": ("JPY", "ja_JP"),
+    "NL": ("EUR", "nl_NL"),
+    "BE": ("EUR", "fr_BE"),
+    "CH": ("CHF", "de_CH"),
+    "SE": ("SEK", "sv_SE"),
+}
+
+
 @dataclass(frozen=True)
 class CashFlowResult:
     """The complete financial X-ray of ONE sale."""

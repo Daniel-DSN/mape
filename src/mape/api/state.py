@@ -83,6 +83,12 @@ class AppState:
         self._router: SupplierRouter | None = None
         self._router_mtime: float | None = None
 
+        # Live FX (AwesomeAPI → ECB, 1h cache) — the arbitrage and
+        # multi-market flows convert with REAL rates, never constants.
+        from ..market.fx import FxService
+
+        self.fx = FxService()
+
         # PDV: server-side carts, one per session token
         self.carts: dict[str, PdvCart] = {}
 

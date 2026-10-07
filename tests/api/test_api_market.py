@@ -5,6 +5,8 @@ without spending a single real request. The shapes asserted here are
 the ones frontend/src/api/types.ts promises.
 """
 
+from decimal import Decimal as D
+
 FAKE_CHEAPEST_OFFER = {
     "itemId": "1001",
     "subject": "Garrafa Termica 750ml Inox",
@@ -41,6 +43,25 @@ class FakeAliExpress:
         self.calls.append(("search", keywords, page_size))
         return {"code": "0", "data": {"products": self.products}}
 
+    def freight_query(
+        self, product_id, quantity=1, *, ship_to_country="BR",
+        sku_id="", province="", language="pt_BR", locale="pt_BR",
+        currency="BRL",
+    ):
+        # The real client's contract: builds queryDeliveryReq and
+        # posts aliexpress.ds.freight.query.
+        return self._post("aliexpress.ds.freight.query", {
+            "queryDeliveryReq": __import__("json").dumps({
+                "quantity": str(quantity),
+                "shipToCountry": ship_to_country,
+                "productId": str(product_id),
+                "selectedSkuId": str(sku_id),
+                "language": language, "locale": locale,
+                "currency": currency,
+                **({"province": province} if province else {}),
+            }),
+        })
+
     def _post(self, method, params):
         self.calls.append(("post", method, params))
         if method == "aliexpress.ds.product.get":
@@ -50,6 +71,20 @@ class FakeAliExpress:
             return raw
         if method == "aliexpress.ds.text.search":
             return {"code": "0", "data": {"products": self.products}}
+        if method == "aliexpress.ds.freight.query":
+            # Doc shape (1579): delivery_options with the code the
+            # order needs + the fee in the QUOTED currency.
+            return {"code": "0", "result": {
+                "code": "200", "success": True, "msg": "ok",
+                "delivery_options": [{
+                    "code": "CAINIAO_STD", "company": "CAINIAO",
+                    "shipping_fee_cent": "300",
+                    "shipping_fee_currency": "USD",
+                    "min_delivery_days": 5, "max_delivery_days": 12,
+                    "tracking": "true", "free_shipping": "false",
+                    "ship_from_country": "CN",
+                }],
+            }}
         return {"code": "0"}
 
 
@@ -96,7 +131,8 @@ TS_OFFER_KEYS = {
 }
 TS_OPPORTUNITY_KEYS = {
     "product_id", "title", "buy_market", "sell_market",
-    "spread_percent", "net_margin_cents", "viable",
+    "spread_percent", "shipping_cost_cents", "net_margin_cents",
+    "commission_percent", "freight_known", "fx_real", "viable",
 }
 TS_BENCHMARK_KEYS = {
     "sku", "supplier", "cost_cents", "minimum_viable_price_cents",
@@ -192,11 +228,30 @@ class TestArbitrageSearch:
             product_get=_two_market_prices(),
         )
 
+    @staticmethod
+    def _fx_stub():
+        """A live-FX stand-in: deterministic, hermetic (the real
+        FxService dials the network — unit tests never do)."""
+
+        class FakeFx:
+            def rates_to(self, quote, bases):
+                table = {"BRL": D("1"), "USD": D("5.50"), "EUR": D("6.00")}
+                return {b: table.get(b, D("1")) for b in bases}
+
+            def rate(self, base, quote):
+                table = {"BRL": D("1"), "USD": D("5.50"), "EUR": D("6.00")}
+                from mape.market.fx import FxQuote
+                return FxQuote(base, quote, table.get(base, D("1")),
+                               __import__("time").time(), "stub")
+
+        return FakeFx()
+
     def test_finds_the_spread(self, admin_client, monkeypatch):
         monkeypatch.setattr(
             "mape.api.hub.aliexpress_client_for",
             lambda u, s, d: _Conn(self._fake()),
         )
+        admin_client.app.state.mape.fx = self._fx_stub()
         response = admin_client.post(
             "/v1/arbitrage/search",
             json={"keyword": "fone bluetooth", "buy": "BR", "sell": "US"},
@@ -209,8 +264,16 @@ class TestArbitrageSearch:
         assert rows[0]["buy_market"]["country"] == "BR"
         assert rows[0]["sell_market"]["country"] == "US"
         assert rows[0]["buy_market"]["price"] == "50.00"
+        # The honest math with LIVE fx (5.50), REAL freight (300¢ USD)
+        # and the SINGLE commission source (8%):
+        #   buy R$ 50 → $ 9.09 · sell $ 20 · spread 1091¢
+        #   net = 1091 − 300 − 160 (8% of 2000) = 631¢ ≥ floor 300¢
         assert rows[0]["viable"] is True
-        assert rows[0]["net_margin_cents"] > 0
+        assert rows[0]["freight_known"] is True
+        assert rows[0]["fx_real"] is True
+        assert rows[0]["net_margin_cents"] == 631
+        assert rows[0]["shipping_cost_cents"] == 300
+        assert rows[0]["commission_percent"] == "8"
 
     def test_same_market_is_rejected(self, admin_client):
         response = admin_client.post(

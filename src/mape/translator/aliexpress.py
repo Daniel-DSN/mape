@@ -38,6 +38,15 @@ class AliexpressProduct:
     """The product score (0-5) — quality signal."""
     min_sku_stock: int | None = None
     """The WEAKEST SKU stock (the binding constraint on a sale)."""
+    sku_id: str = ""
+    """The CHOSEN variant's sku_id — survives the whole flow
+    (quote → order → payment → fulfillment). Empty for search
+    results (no variant chosen yet)."""
+    sku_attr: str = ""
+    """The chosen variant's sku_attr ("14:1052") — what ds.order.create
+    expects to identify the exact SKU."""
+    sku_count: int = 0
+    """How many variants exist — 0/1 = single-variant (no ambiguity)."""
 
 
 def image_tuple(raw) -> tuple[str, ...]:
@@ -78,10 +87,18 @@ class AliexpressTranslator:
         raw = self._client.search_products(keywords, page_size=page_size)
         return self._parse_product_list(raw, keywords)
 
-    def get_product_details(self, product_id: str) -> AliexpressProduct | None:
-        """Get full product details (dimensions, stock, images)."""
+    def get_product_details(
+        self, product_id: str, sku_id: str = "",
+    ) -> AliexpressProduct | None:
+        """Full product details (dimensions, stock, images, THE SKU).
+
+        `sku_id` pins the variant: when given, only that SKU's
+        price/attr/stock populate the result — a sale for that SKU
+        must never ship another variant. Absent → cheapest (the
+        display default for single-variant browsing).
+        """
         raw = self._client.get_product(product_id)
-        return self._parse_product_detail(raw)
+        return self._parse_product_detail(raw, sku_id=sku_id)
 
     # ------------------------------------------------------------------
     # Parsing (raw JSON → AliexpressProduct)
@@ -116,13 +133,17 @@ class AliexpressTranslator:
                 out.append(product)
         return out
 
-    def _parse_product_detail(self, raw: dict) -> AliexpressProduct | None:
+    def _parse_product_detail(
+        self, raw: dict, sku_id: str = "",
+    ) -> AliexpressProduct | None:
         """Parse the FULL aliexpress.ds.product.get response.
 
-        Extracts the listing truth: cheapest SKU, the weakest SKU
-        stock, package dimensions (HxWxL,weight_g), delivery days,
-        store rating — everything the ML listing and the freight
-        quote need.
+        Extracts the listing truth: the CHOSEN SKU (when `sku_id` is
+        given, THAT variant — never a substitute; empty string means
+        no variant chosen → cheapest is the display default), the
+        weakest SKU stock, package dimensions (HxWxL,weight_g),
+        delivery days, store rating — everything the ML listing and
+        the freight quote need.
         """
         result = self._extract_result(raw, "aliexpress.ds.product.get")
         if result is None:
@@ -140,9 +161,27 @@ class AliexpressTranslator:
         if not skus:
             return None
 
-        cheapest = min(
-            skus, key=lambda sku: to_cents(str(sku.get("offer_sale_price") or "0"))
-        )
+        chosen = None
+        if sku_id:
+            # The variant identity is a CONTRACT: when the customer
+            # picked a SKU, only THAT SKU may ship. Out of stock →
+            # available_stock carries 0 and the flow decides — never
+            # a silent substitute.
+            chosen = next(
+                (s for s in skus if str(s.get("sku_id")) == str(sku_id)),
+                None,
+            )
+            if chosen is None:
+                return None  # requested variant doesn't exist: the
+                # caller reports it; inventing a fallback would ship
+                # the wrong product to a paying customer.
+        else:
+            chosen = min(
+                skus,
+                key=lambda sku: to_cents(
+                    str(sku.get("offer_sale_price") or "0")
+                ),
+            )
         stocks = [
             int(sku.get("sku_available_stock") or 0) for sku in skus
         ]
@@ -175,8 +214,8 @@ class AliexpressTranslator:
         return AliexpressProduct(
             product_id=str(resolved_id),
             title=base.get("subject") or base.get("title") or "",
-            cost_cents=to_cents(str(cheapest.get("offer_sale_price") or "0")),
-            currency=str(cheapest.get("currency_code") or "BRL"),
+            cost_cents=to_cents(str(chosen.get("offer_sale_price") or "0")),
+            currency=str(chosen.get("currency_code") or ""),
             stock=min_stock,
             images=images,
             keywords=(),
@@ -184,6 +223,9 @@ class AliexpressTranslator:
             shipping_days_min=delivery_days,
             shipping_days_max=delivery_days,
             min_sku_stock=min_stock,
+            sku_id=str(chosen.get("sku_id") or ""),
+            sku_attr=str(chosen.get("sku_attr") or ""),
+            sku_count=len(skus),
         )
 
     def _parse_one(self, p: dict, keywords: tuple) -> AliexpressProduct | None:

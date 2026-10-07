@@ -4,6 +4,7 @@ import re
 from decimal import Decimal as D
 
 from ..env import aliexpress_client, load_env, project_root
+from ...market.context import market_of
 
 def cmd_run(args) -> int:
     """END-TO-END: trend → source → price → publish → order → settle."""
@@ -523,27 +524,55 @@ def cmd_arbitrage(args) -> int:
         print("No products to scan.")
         return 0
 
-    # 2. Câmbio
-    fx = D(str(args.fx or "5.50"))
+    # 2. Câmbio AO VIVO (AwesomeAPI → ECB; --fx vira override explícito
+    # de planejamento — e aí a viabilidade recusa, como manda a regra)
+    from ...market.fx import ConversionUnavailable, FxService
 
     print(f"\n=== ARBITRAGEM: {args.buy} → {args.sell} ({len(candidates)} produtos) ===")
-    print(f"  câmbio: 1 {args.sell_currency} = R$ {fx}")
-    print(f"  frete internacional: {format_brl(args.shipping or 1500)}")
+    if args.fx:
+        print(f"  câmbio: OVERRIDE DE PLANEJAMENTO 1 {args.sell_currency} = "
+              f"{args.fx} (viabilidade desligada — números só)")
+        fx_rates = {
+            args.buy_currency: D("1"),
+            args.sell_currency: D(str(args.fx)),
+        }
+        fx_fetcher = None
+    else:
+        try:
+            live = FxService().rate(args.sell_currency, args.buy_currency)
+            print(f"  câmbio AO VIVO: 1 {args.sell_currency} = "
+                  f"{live.rate} {args.buy_currency} ({live.source}, "
+                  f"há {int(live.age_seconds)}s)")
+            fx_rates = None  # a scan busca as taxas reais dela
+            fx_fetcher = FxService()
+        except ConversionUnavailable as exc:
+            print(f"  câmbio indisponível ({exc}) — números reportados, "
+                  "viabilidade desligada")
+            fx_rates = {
+                args.buy_currency: D("1"),
+                args.sell_currency: D("5.50"),
+            }
+            fx_fetcher = None
+    if args.shipping:
+        print(f"  frete: NEGOCIADO {format_brl(args.shipping)} (contrato)")
+    else:
+        print("  frete: cotado por produto (ds.freight.query ao vender mercado)")
     print()
 
-    # 3. Escaneia
-    opportunities = scan_products(
+    # 3. Escaneia — frete real por produto, câmbio real, erros visíveis
+    opportunities, errors = scan_products(
         client,
         candidates,
         countries=[(args.buy, args.buy_currency), (args.sell, args.sell_currency)],
-        fx_rates={
-            # everything converts to the BUY currency for comparison:
-            # 1 buy-currency unit = 1 unit; 1 sell unit = fx units
-            args.buy_currency: D("1"),
-            args.sell_currency: D(str(fx)),
-        },
-        shipping_cost_cents=args.shipping or 1500,
+        fx_rates=fx_rates,
+        freight_quoter=None if args.shipping else None,
+        shipping_cost_cents=args.shipping or 0,
+        fx_fetcher=fx_fetcher,
+        fx_basis=args.buy_currency,
     )
+    for err in errors[:10]:
+        print(f"  ⚠ {err.get('product_id', '?')} [{err.get('country', '?')}] "
+              f"{err.get('error', '?')}")
 
     if not opportunities:
         print("  Nenhum produto com dados em ambos os países.")
@@ -713,18 +742,50 @@ def cmd_dropship(args) -> int:
                 birthday=birthday,
             )
 
-        def real_product_info(product_id: str) -> dict:
-            """ds.product.get AT ORDER TIME → sku_attr + live stock."""
+        def real_product_info(product_id: str, sku_id: str = "") -> dict:
+            """ds.product.get AT ORDER TIME → the ORDERED variant.
+
+            The variant is a CONTRACT: when `sku_id` pins a variant,
+            only THAT one may ship. Out of stock → stock 0 (the flow
+            fails EXPLICITLY — never a silent substitute). Without a
+            pin (single-variant products) the cheapest in-stock SKU is
+            the identity — AE's INVENTORY_HOLD_ERROR is the last wall.
+            """
             raw = client.get_product(str(product_id))
             result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
             skus = result.get("ae_item_sku_info_dtos") or []
+
             chosen: dict = {}
-            for sku in skus:
-                if int(sku.get("sku_available_stock") or 0) > 0:
-                    chosen = sku
-                    break
-            if not chosen and skus:
-                chosen = skus[0]  # let AE answer INVENTORY_HOLD_ERROR
+            if sku_id:
+                chosen = next(
+                    (s for s in skus if str(s.get("sku_id")) == str(sku_id)),
+                    {},
+                )
+                if not chosen:
+                    # The pinned variant vanished from the platform:
+                    # report it — inventing a fallback ships the wrong
+                    # product to a paying customer.
+                    return {
+                        "sku_attr": "", "sku_id": sku_id,
+                        "available_stock": 0,
+                    }
+            else:
+                in_stock = [
+                    s for s in skus
+                    if int(s.get("sku_available_stock") or 0) > 0
+                ]
+                pool = in_stock or skus
+                if pool:
+                    from ...core.money import to_cents
+
+                    chosen = min(
+                        pool,
+                        key=lambda s: to_cents(
+                            str(s.get("offer_sale_price") or "0")
+                        ),
+                    )
+            if not chosen:
+                return {"sku_attr": "", "sku_id": "", "available_stock": None}
             return {
                 "sku_attr": str(chosen.get("sku_attr") or ""),
                 "sku_id": str(chosen.get("sku_id") or ""),
@@ -735,14 +796,20 @@ def cmd_dropship(args) -> int:
             }
 
         def real_freight_quoter(product_id, quantity, province, sku_id=""):
-            """ds.freight.query BEFORE the order → the delivery `code`.
+            """ds.freight.query BEFORE the order → the FULL quote.
 
             Doc flow: the chosen code travels as logistics_service_name
-            (without it AE answers DELIVERY_METHOD_NOT_EXIST).
+            (without it AE answers DELIVERY_METHOD_NOT_EXIST). The
+            freight CENTS travel with it — real decisions and reports
+            read the same number the order paid.
             """
+            market = market_of(country)
             raw = client.freight_query(
                 product_id, quantity,
-                ship_to_country=country, sku_id=sku_id, province=province,
+                ship_to_country=market.country, sku_id=sku_id,
+                province=province,
+                language=market.language, locale=market.language,
+                currency=market.currency,
             )
             result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
             options = result.get("delivery_options") or []
@@ -762,7 +829,19 @@ def cmd_dropship(args) -> int:
             tracked = [o for o in options
                        if str(o.get("tracking")).lower() == "true"]
             pool = tracked or options
-            return min(pool, key=fee)
+            chosen = min(pool, key=fee)
+            return {
+                "code": str(chosen.get("code") or ""),
+                "freight_cents": int(
+                    round(float(chosen.get("shipping_fee_cent") or 0))
+                ),
+                "currency": str(chosen.get("shipping_fee_currency") or ""),
+                "min_delivery_days": int(chosen.get("min_delivery_days") or 0),
+                "max_delivery_days": int(chosen.get("max_delivery_days") or 0),
+                "ship_from_country": str(chosen.get("ship_from_country") or ""),
+                "company": str(chosen.get("company") or ""),
+                "tracking": str(chosen.get("tracking")).lower() == "true",
+            }
 
         order_placer = real_supplier_order
         print("  → REAL MODE: freight → product.get → ds.order.create (GOP)")
@@ -1445,6 +1524,27 @@ def cmd_dropship_status(args) -> int:
     except Exception as exc:
         print(f"  ! tracking unavailable yet: {exc}")
         return 0
+
+    # PERSIST: when --external-id names OUR order, the mail's truth
+    # lands on the row (OrderFlow.sync_tracking — the same anchor the
+    # flow uses; a poll never loses itself again).
+    external_id = getattr(args, "external_id", "") or ""
+    if external_id:
+        from ...persistence import create_engine_from_config
+        from ...runtime.order_flow import OrderFlow
+
+        engine = create_engine_from_config()
+        from ...persistence.repositories import SqliteOrderRepository
+
+        flow = OrderFlow(
+            SqliteOrderRepository(engine, tenant_id="default"),
+            afterpay=None,
+            tracking_get=lambda ae: tracking,
+        )
+        verdict = flow.sync_tracking(external_id)
+        if verdict is not None:
+            print(f"  persisted:  {verdict.detail}")
+        engine.dispose()
 
     tresult = tracking.get("result") if isinstance(tracking.get("result"), dict) else {}
     lines = ((tresult.get("data") or {}).get("tracking_detail_line_list")) or []

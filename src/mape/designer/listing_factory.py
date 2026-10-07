@@ -334,8 +334,15 @@ class ListingFactory:
             skus = raw.get("result", {}).get("ae_item_sku_info_dtos", [])
             if skus:
                 return int(min(float(s.get("offer_sale_price") or 0) for s in skus) * 100)
-        except Exception:
-            pass
+        except Exception as exc:
+            # REPORTED: a failed price probe means the listing prices
+            # blind — the caller must know why.
+            import logging
+
+            logging.getLogger("mape.listing_factory").warning(
+                "min-price probe failed for %s — %s: %s",
+                getattr(self, "_last_product_id", "?"), type(exc).__name__, exc,
+            )
         return None
 
     def _upload_to_photobank(self, image_urls: list[str]) -> list[str]:
@@ -356,7 +363,17 @@ class ListingFactory:
                 uploaded.append(
                     self._client.upload_photobank(image_bytes, name or "image.jpg")
                 )
-            except Exception:
+            except Exception as exc:
+                # REPORTED, not swallowed: a failed upload is a fact
+                # the caller needs (the listing goes online with fewer
+                # images — silently losing one hides a supplier's dead
+                # CDN and ships a worse listing).
+                import logging
+
+                logging.getLogger("mape.listing_factory").warning(
+                    "photobank upload failed for %s — %s: %s",
+                    url, type(exc).__name__, exc,
+                )
                 continue
         return uploaded
 

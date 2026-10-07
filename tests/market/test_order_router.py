@@ -61,8 +61,10 @@ class TestRouting:
             make_supplier("B", 2000, dead=True),
         ]
         decision = MultiCountryRouter.route(delivery, candidates)
-        # Everyone dead: returns the cheapest but flags all as rejected
-        assert decision.selected is not None
+        # Everyone dead: NO selection — a dead supplier never ships.
+        # All candidates land in rejected for the caller's diagnosis.
+        assert decision.selected is None
+        assert decision.routed is False
         assert len(decision.rejected) == 2
 
     def test_empty_candidates(self):

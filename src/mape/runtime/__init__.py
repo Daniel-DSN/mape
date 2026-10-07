@@ -77,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     status_parser.add_argument("--ae-order-id", default=None,
                                help="The AE order id (from ds.order.create)")
+    status_parser.add_argument("--external-id", default=None,
+                               help="OUR order id — persists the tracking "
+                                    "on the row (the resume truth)")
     status_parser.add_argument("--wait", type=int, default=0,
                                help="Seconds to wait for AE to index the "
                                     "new order (polls every 5s; doc ~10s)")
@@ -154,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     arbitrage_parser.add_argument("--sell-currency", default="USD")
     arbitrage_parser.add_argument("--fx", type=float, default=5.50,
                                   help="FX rate: sell→buy (USD→BRL)")
-    arbitrage_parser.add_argument("--shipping", type=int, default=1500,
+    arbitrage_parser.add_argument("--shipping", type=int, default=0,
                                   help="Intl shipping in cents")
     arbitrage_parser.add_argument("--limit", type=int, default=10)
 

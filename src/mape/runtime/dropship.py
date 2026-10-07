@@ -24,7 +24,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from ..core.checkpoint import Verdict
-from ..core.contracts import StoredProduct
+from ..core.contracts import (
+    FulfillmentState, PaymentState, StoredProduct,
+)
 from ..debug.trace import Tracer
 
 
@@ -93,6 +95,12 @@ class DropshipOrchestrator:
     def fulfill(self, external_order_id: str, shipping_address: dict) -> DropshipResult | None:
         """Fulfill a VERIFIED order by placing the AliExpress dropship order.
 
+        IDEMPOTENT: a retry never re-buys. The moment the supplier
+        order id exists it is persisted on the row; a retry READS it
+        and resumes (skips creation, answers the known result). The
+        platform's out_order_id is the second wall — together a
+        crash between steps cannot produce a second purchase.
+
         Args:
             external_order_id: the ML order ID (must be VERIFIED)
             shipping_address: the customer's address (goes to AliExpress directly)
@@ -121,6 +129,24 @@ class DropshipOrchestrator:
             )
             return None
 
+        # ── RESUME: the order was already placed in a previous run.
+        # Persisted supplier_order_id = the step is DONE — answering
+        # it again, never re-creating.
+        if order.supplier_order_id:
+            self._tracer.step(
+                "dropship", "resume_existing_order",
+                order=external_order_id,
+                supplier_order=order.supplier_order_id,
+            )
+            return DropshipResult(
+                order_id=external_order_id,
+                supplier_order_id=order.supplier_order_id,
+                supplier_cost_cents=order.supplier_cost_cents,
+                expected_margin_cents=order.real_margin_cents,
+                tracking_number=order.tracking_number or None,
+                status="placed",
+            )
+
         # Find the product to get supplier info
         product = self._products.find_by_sku(order.sku) if self._products else None
         if product is None:
@@ -133,6 +159,10 @@ class DropshipOrchestrator:
         address = to_logistics_address(shipping_address)
         missing = missing_address_fields(address)
         if missing:
+            self._persist_flow(
+                external_order_id,
+                destination_country=address.get("country", ""),
+            )
             return self._fail(
                 order, product,
                 reason="incomplete address: " + ", ".join(missing),
@@ -141,34 +171,53 @@ class DropshipOrchestrator:
                 missing=",".join(missing),
             )
 
-        # 2. Product truth at order time: sku_attr + stock (doc flow)
+        # The destination is part of the order's truth from here on.
+        self._persist_flow(
+            external_order_id,
+            destination_country=address.get("country", ""),
+            fulfillment_state=FulfillmentState.QUOTE_CONFIRMED,
+        )
+
+        # 2. Product truth at order time: sku_attr + stock (doc flow).
+        #    The ORDERED VARIANT is a contract: when order.sku_id pins
+        #    a variant, only THAT one may ship — no substitution.
         sku_attr = ""
         stock: int | None = None
-        sku_id = ""
+        sku_id = order.sku_id
         if self._product_info is not None:
             try:
-                info = self._product_info(order.sku) or {}
+                info = self._product_info(order.sku, sku_id=sku_id) or {}
             except Exception as exc:  # catalog unreachable ≠ cannot ship
                 self._tracer.step("dropship", "product_info_failed", error=str(exc))
                 info = {}
             sku_attr = str(info.get("sku_attr") or "")
-            sku_id = str(info.get("sku_id") or "")
+            sku_id = str(info.get("sku_id") or sku_id or "")
             stock = info.get("available_stock")
             if stock is not None and int(stock) <= 0:
                 return self._fail(
                     order, product, reason="supplier out of stock",
                     quarantine=True, step="out_of_stock",
+                    sku_id=sku_id,
                 )
 
         # 3. Freight BEFORE the order: the delivery code the create API
-        #    expects as logistics_service_name (doc flow).
+        #    expects as logistics_service_name (doc flow). The FULL
+        #    freight truth (fee, days, code) is persisted — decisions
+        #    and reports read the same number the order paid.
         service_code = ""
+        freight_cents = 0
         if self._freight is not None:
             try:
-                option = self._freight(
+                quote = self._freight(
                     order.sku, order.quantity, address.get("province", ""), sku_id
                 ) or {}
-                service_code = str(option.get("code") or "")
+                service_code = str(quote.get("code") or "")
+                freight_cents = int(quote.get("freight_cents") or 0)
+                self._persist_flow(
+                    external_order_id,
+                    freight_cents=freight_cents,
+                    logistics_code=service_code,
+                )
             except Exception as exc:
                 # Not deliverable to THIS address: our data problem, not
                 # the product's — fail fast without quarantine.
@@ -194,11 +243,24 @@ class DropshipOrchestrator:
             ),
         }
 
-        # 4. Place the order
+        # 4. ORDER_CREATING persisted BEFORE the API call: a crash in
+        #    flight leaves a trace that the step started (the resume
+        #    path still relies on supplier_order_id/REPEATED_ORDER).
+        self._persist_flow(
+            external_order_id,
+            sku_id=sku_id,
+            fulfillment_state=FulfillmentState.ORDER_CREATING,
+        )
+
+        # 5. Place the order
         try:
             response = self._place_order(supplier_order_params)
             parsed = parse_create_response(response)
         except Exception as exc:
+            self._persist_flow(
+                external_order_id,
+                fulfillment_state=FulfillmentState.FAILED,
+            )
             return self._fail(
                 order, product, reason=str(exc),
                 quarantine=True, step="failed",
@@ -226,6 +288,17 @@ class DropshipOrchestrator:
             cost = product.unit_cost_cents * order.quantity
         tracking = parsed.get("tracking_number")
 
+        # 6. ORDER_CREATED + supplier_order_id persisted THE MOMENT
+        # they exist — the idempotency anchor for every retry.
+        self._persist_flow(
+            external_order_id,
+            supplier_order_id=supplier_order_id,
+            supplier_cost_cents=cost,
+            fulfillment_state=FulfillmentState.ORDER_CREATED,
+            payment_state=PaymentState.PENDING,
+            **({"tracking_number": tracking} if tracking else {}),
+        )
+
         result = DropshipResult(
             order_id=external_order_id,
             supplier_order_id=supplier_order_id,
@@ -239,8 +312,30 @@ class DropshipOrchestrator:
             order=external_order_id,
             supplier_order=supplier_order_id,
             cost=cost,
+            freight=freight_cents,
         )
         return result
+
+    def _persist_flow(self, external_order_id: str, **fields) -> None:
+        """Persist a flow fact the MOMENT it exists.
+
+        The real repo has update_fulfillment (surgical UPDATE that
+        never touches the sale's economic columns); simpler stores
+        (the fakes in tests) get the same truth via save() with a
+        replaced immutable order.
+        """
+        if self._orders is None:
+            return
+        updater = getattr(self._orders, "update_fulfillment", None)
+        if updater is not None:
+            updater(external_order_id, **fields)
+            return
+        current = self._orders.find_by_external_id(external_order_id)
+        if current is None:
+            return
+        import dataclasses
+
+        self._orders.save(dataclasses.replace(current, **fields))
 
     def _fail(
         self,

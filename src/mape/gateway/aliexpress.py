@@ -842,6 +842,23 @@ class AliexpressClient:
             api_params={"ae_order_id": str(ae_order_id), "language": language},
         )
 
+    def order_afterpay(self, ae_order_id: str) -> dict:
+        """Pay an already-CREATED DS order (aliexpress.ds.order.afterpay).
+
+        The money step, SEPARATE from creation (doc: ds.order.create
+        with try_to_pay=false → the order sits awaiting payment until
+        this call). Doc contract: the only parameter is `req` — a
+        JSON object with `order_id`.
+
+        Idempotency: paying a paid order answers success again (the
+        platform's own reconciliation); our side persists payment
+        state and a retry READS it before calling.
+        """
+        return self._post(
+            method="aliexpress.ds.order.afterpay",
+            api_params={"req": json.dumps({"order_id": str(ae_order_id)})},
+        )
+
 
     def build_ds_order(
         self,

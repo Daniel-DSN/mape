@@ -18,6 +18,51 @@ from typing import Protocol
 
 
 # ---------------------------------------------------------------------------
+# Order flow states — the life of a sale from decision to delivery
+# ---------------------------------------------------------------------------
+
+
+class FulfillmentState:
+    """The order's state machine (persisted on every transition).
+
+    quote_confirmed → order_creating → order_created → payment_pending
+    → paid → fulfilling → shipped → delivered
+
+    Error states: payment_failed, cancelled, failed. A retry NEVER
+    re-runs a step whose state already advanced — the persisted
+    state (plus supplier_order_id) is the resume point.
+    """
+
+    READY = "ready"
+    QUOTE_CONFIRMED = "quote_confirmed"
+    ORDER_CREATING = "order_creating"
+    ORDER_CREATED = "order_created"
+    PAYMENT_PENDING = "payment_pending"
+    PAID = "paid"
+    FULFILLING = "fulfilling"
+    SHIPPED = "shipped"
+    DELIVERED = "delivered"
+    PAYMENT_FAILED = "payment_failed"
+    CANCELLED = "cancelled"
+    FAILED = "failed"
+
+    ALL = (
+        READY, QUOTE_CONFIRMED, ORDER_CREATING, ORDER_CREATED,
+        PAYMENT_PENDING, PAID, FULFILLING, SHIPPED, DELIVERED,
+        PAYMENT_FAILED, CANCELLED, FAILED,
+    )
+
+
+class PaymentState:
+    """The money's side of the flow (kept separate from shipping)."""
+
+    PENDING = "pending"
+    PAID = "paid"
+    FAILED = "failed"
+    REFUNDED = "refunded"
+
+
+# ---------------------------------------------------------------------------
 # Events (normalized DTOs — connectors translate raw API payloads into these)
 # ---------------------------------------------------------------------------
 
@@ -211,7 +256,15 @@ class ProductRepository(Protocol):
 
 @dataclass(frozen=True)
 class StoredOrder:
-    """An order that was received and processed (or quarantined)."""
+    """An order that was received and processed (or quarantined).
+
+    The FLOW columns carry the sale through its whole life — the
+    variant the customer bought, where it ships, who won the supplier
+    decision, the supplier's own order id (persisted the MOMENT it
+    exists — the idempotency anchor), the freight truth, the state
+    machine, and the tracking that closes the loop. A crash at any
+    point must find everything here to resume without re-buying.
+    """
 
     external_order_id: str
     channel: str
@@ -225,6 +278,33 @@ class StoredOrder:
     real_margin_cents: int = 0
     fraud_flagged: bool = False
     created_at: str = ""
+
+    # ── the flow columns ──────────────────────────────────────────
+    sku_id: str = ""
+    """The AliExpress VARIANT the customer chose ("" = unpinned).
+    A sale for this SKU ships THIS SKU — never a substitute."""
+    destination_country: str = ""
+    destination_currency: str = ""
+    supplier_name: str = ""
+    """Who won the supplier decision."""
+    supplier_order_id: str = ""
+    """The AE order id — persisted IMMEDIATELY after creation. A retry
+    reads this and RESUMES instead of re-buying (with out_order_id
+    idempotency at the platform as the second wall)."""
+    supplier_cost_cents: int = 0
+    freight_cents: int = 0
+    logistics_code: str = ""
+    """The chosen delivery option's code (ds.freight.query) — travels
+    as logistics_service_name into ds.order.create and back."""
+    fulfillment_state: str = ""
+    """ready → quote_confirmed → order_creating → order_created →
+    payment_pending → paid → fulfilling → shipped → delivered
+    (+ payment_failed / cancelled / failed)."""
+    payment_state: str = ""
+    tracking_number: str = ""
+    tracking_carrier: str = ""
+    tracking_status: str = ""
+    tracked_at: str = ""
 
 
 class OrderRepository(Protocol):

@@ -320,7 +320,7 @@ def test_sku_attr_and_freight_code_ride_product_items(stack):
     stack["products"].save(_product("MUG-01"))
     stack["orders"].save(_verified_order())
 
-    def product_info(product_id):
+    def product_info(product_id, sku_id=""):
         assert product_id == "MUG-01"
         return {"sku_attr": "14:1052", "sku_id": "12000023999200390",
                 "available_stock": 57}
@@ -353,7 +353,7 @@ def test_out_of_stock_quarantines_before_ordering(stack):
     result = _orchestrator(
         stack,
         lambda p: placed.append(p),
-        product_info=lambda pid: {"sku_attr": "1:1", "available_stock": 0},
+        product_info=lambda pid, sku_id="": {"sku_attr": "1:1", "available_stock": 0},
     ).fulfill("DS-1", ADDRESS)
 
     assert result.status == "failed"
@@ -518,3 +518,71 @@ def test_doc_success_response_extracts_order_id(stack):
     assert result.supplier_order_id == "500123456789"
     # ds.order.create returns NO amount → catalog cost is the honest one
     assert result.supplier_cost_cents == 1200
+
+
+class TestIdempotentRetry:
+    """A retry NEVER re-buys: the persisted supplier_order_id is the
+    resume point (the spec's crash scenario — order placed, crash
+    before anything else, retry must continue, not repeat)."""
+
+    def test_retry_after_crash_places_exactly_one_order(self, stack):
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+        placed = []
+
+        def placing_placer(params):
+            placed.append(params["out_order_id"])
+            return {"order_id": "AE-77", "order_amount": "45.90"}
+
+        orch = _orchestrator(stack, placing_placer)
+
+        first = orch.fulfill("DS-1", ADDRESS)
+        assert first.supplier_order_id == "AE-77"
+        assert first.status == "placed"
+        assert len(placed) == 1
+
+        # THE CRASH: whatever happens next, the row already carries
+        # the supplier id. The retry:
+        second = orch.fulfill("DS-1", ADDRESS)
+        assert second.status == "placed"
+        assert second.supplier_order_id == "AE-77"
+        # and the platform heard from us ONCE:
+        assert len(placed) == 1
+
+    def test_retry_persists_flow_facts_on_the_row(self, stack):
+        """The crash anchor proof: after one fulfill, the ROW carries
+        supplier id + freight + logistics code + states — a fresh
+        orchestrator (a new process) reads them."""
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def placer(params):
+            assert params["product_items"][0]["logistics_service_name"] \
+                == "CAINIAO_STD"
+            return {"order_id": "AE-901"}
+
+        _orchestrator(
+            stack, placer,
+            product_info=lambda pid, sku_id="": {
+                "sku_attr": "1:1", "sku_id": "42", "available_stock": 9,
+            },
+            freight=lambda pid, q, prov, sku_id="": {
+                "code": "CAINIAO_STD", "freight_cents": 300,
+            },
+        ).fulfill("DS-1", ADDRESS)
+
+        order = stack["orders"].find_by_external_id("DS-1")
+        assert order.supplier_order_id == "AE-901"
+        assert order.logistics_code == "CAINIAO_STD"
+        assert order.freight_cents == 300
+        assert order.sku_id == "42"
+        assert order.fulfillment_state == "order_created"
+        assert order.payment_state == "pending"
+
+        # a FRESH process resumes — zero placements, the known answer
+        replays = []
+        fresh = _orchestrator(
+            stack, lambda p: replays.append(p) or {"order_id": "AE-901"})
+        resumed = fresh.fulfill("DS-1", ADDRESS)
+        assert resumed.supplier_order_id == "AE-901"
+        assert replays == []

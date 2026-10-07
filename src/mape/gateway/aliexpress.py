@@ -66,6 +66,22 @@ def _int(value, default: int = 0) -> int:
         return default
 
 
+def _money(value) -> str:
+    """A price as the SKU endpoints want it: a STRING with 2 decimals.
+
+    The doc is explicit ("2位小数如果是整数请补0比如2.00"): an integer is
+    not accepted as-is, so 20 must travel as "20.00". Floats are
+    rounded, never truncated — a price is not a rounding opportunity.
+    """
+    from decimal import Decimal, ROUND_HALF_UP
+
+    try:
+        amount = Decimal(str(value))
+    except Exception:
+        return "0.00"
+    return str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
 def _join_ids(product_ids) -> str:
     """docId 506/507: the id list rides as a ';'-separated string."""
     if isinstance(product_ids, str):
@@ -97,6 +113,115 @@ def _is_throttle(code: str, message: str) -> bool:
             "system busy",
         )
     )
+
+
+#: The documented refusals of the SKU price/stock endpoints
+#: (postproduct.editsinglesku*, offer.product.skuprices.edit). The value
+#: of the unit-SKU APIs over the batch is precisely this list: the batch
+#: answers a boolean and throws the reason away.
+SKU_WRITE_ERRORS: dict[str, tuple[str, str]] = {
+    "1307001032": ("PERMISSION", "o seller não tem permissão de envio"),
+    "13656018": ("PERMISSION", "permissão de edição da conta SUSPENSA"),
+    "13080013": ("PRICE", "falta o preço de varejo do SKU"),
+    "13080044": ("PRICE", "o preço promo precisa ser 50% maior que o de varejo"),
+}
+
+
+def _classify_sku_refusal(message: str, code: str = "") -> tuple[str, str]:
+    """A refusal → (kind, human reason). `kind` says what to DO about it.
+
+    The three kinds are not interchangeable:
+      PRICE      — the ask was wrong (margin). Business decision.
+      PERMISSION — the account cannot do this. Operations.
+      STALE      — our view is old (attributes changed). Retry after refresh.
+    """
+    text = f"{code} {message}".lower()
+    for known_code, (kind, reason) in SKU_WRITE_ERRORS.items():
+        if known_code in text:
+            return kind, reason
+    if "sku_logistic_attr_empty" in text or "logistic" in text:
+        return "STALE", "atributos logísticos do SKU mudaram — recarregar"
+    # The doc writes this one in prose, not code.
+    if "isp error" in text or "低于货值" in text or "锁价" in text \
+            or "审核中" in text or "below the goods value" in text:
+        return "PRICE", (
+            "preço rejeitado pelo serviço de produto (abaixo do valor de "
+            "custo, em auditoria ou travado)"
+        )
+    if "permission" in text or "权限" in text:
+        return "PERMISSION", "sem permissão para editar este produto"
+    return "REJECTED", message[:160] or "recusado sem motivo declarado"
+
+
+@dataclass(frozen=True)
+class SkuWriteOutcome:
+    """The result of ONE SKU price/stock write — never a bare boolean.
+
+    `applied` false with `kind=PRICE` is information (your price is
+    under water); `kind=PERMISSION` is an operational alarm; `kind=STALE`
+    is a retry. Collapsing those into False loses the difference, which
+    is how a pricing mistake stays invisible for months.
+    """
+
+    applied: bool
+    kind: str = "APPLIED"          # APPLIED|PPRICE|PERMISSION|STALE|REJECTED
+    reason: str = ""
+    modify_count: int = 0
+    error_code: str = ""
+    error_message: str = ""
+    method: str = ""
+    request_id: str = ""
+    product_id: str = ""
+    retryable: bool = False
+
+    @property
+    def is_business_problem(self) -> bool:
+        """True when the platform refused our PRICE, not our account."""
+        return self.kind == "PRICE"
+
+    @classmethod
+    def from_result(cls, method: str, result: dict) -> "SkuWriteOutcome":
+        """Read the doc envelope: result.success + result.modify_count."""
+        modified = result.get("modify_count")
+        try:
+            modify_count = int(modified) if modified is not None else 0
+        except (TypeError, ValueError):
+            modify_count = 0
+        success = result.get("success")
+        code = str(result.get("error_code") or "")
+        message = str(result.get("error_message") or "")
+
+        # success missing → fall back to the count, the doc's other signal.
+        applied = bool(success) if success is not None else modify_count > 0
+        if applied:
+            return cls(applied=True, kind="APPLIED", modify_count=modify_count,
+                       method=method, product_id=str(result.get("product_id") or ""))
+        kind, reason = _classify_sku_refusal(message, code)
+        return cls(
+            applied=False, kind=kind, reason=reason, modify_count=modify_count,
+            error_code=code, error_message=message, method=method,
+            product_id=str(result.get("product_id") or ""),
+            retryable=(kind == "STALE"),
+        )
+
+    @classmethod
+    def from_error(cls, method: str, exc: Exception) -> "SkuWriteOutcome":
+        """A raised error is also a refusal — classify it the same way."""
+        code = str(getattr(exc, "code", "") or "")
+        message = str(exc)
+        category = str(getattr(exc, "category", "") or "")
+        request_id = str(getattr(exc, "request_id", "") or "")
+        kind, reason = _classify_sku_refusal(message, code)
+        # A platform fault is not a refusal — it says nothing about the ask.
+        if kind == "REJECTED" and category in ("SYSTEM", "ISP"):
+            return cls(applied=False, kind="UNAVAILABLE",
+                       reason="falha da plataforma — repetir", method=method,
+                       error_code=code, error_message=message,
+                       request_id=request_id, retryable=True)
+        return cls(applied=False, kind=kind, reason=reason, method=method,
+                   error_code=code, error_message=message,
+                   request_id=request_id,
+                   retryable=(kind in ("STALE", "UNAVAILABLE")))
 
 
 class AliexpressApiError(RuntimeError):
@@ -542,6 +667,122 @@ class AliexpressClient:
         return self._batch_update(
             "aliexpress.solution.batch.product.inventory.update", products
         )
+
+    def edit_sku_price(
+        self,
+        product_id,
+        sku_id: str,
+        sku_price,
+        sale_price=None,
+    ) -> SkuWriteOutcome:
+        """Set ONE SKU's price (postproduct.redefining.editsingleskuprice).
+
+        Why this and not the batch: the batch answers a boolean and
+        swallows the reason. This one answers per-SKU, and the doc
+        names the refusals we would otherwise never see —
+
+            1307001032  the merchant cannot ship
+            13080013    a retail price is required
+            13080044    the promo price must clear 50% ...
+            ISP ERROR   SKU retail price below the goods value, or the
+                        product is under review / price-locked
+            13656018    the seller account's edit rights are SUSPENDED
+
+        Two prices, doc-named: `sku_price` is the price; `sale_price`
+        is the PROMOTIONAL price. The batch carries one value, so a
+        promotion could not be expressed at all.
+
+        `sku_price` arrives as a string with 2 decimals ("19.99").
+        """
+        params: dict = {
+            "product_id": str(product_id),
+            "sku_id": str(sku_id),
+            "sku_price": _money(sku_price),
+        }
+        if sale_price is not None:
+            params["sale_price"] = _money(sale_price)
+        return self._sku_write(
+            "aliexpress.postproduct.redefining.editsingleskuprice", params
+        )
+
+    def edit_sku_prices(
+        self, product_id, price_map: dict
+    ) -> SkuWriteOutcome:
+        """Set MANY SKU prices of one product (offer.product.skuprices.edit).
+
+        `price_map` = {sku_id: "19.99"} — doc format {"id1":price1,...}.
+        One call for one product beats N single-SKU calls.
+        """
+        return self._sku_write(
+            "aliexpress.offer.product.skuprices.edit",
+            {
+                "product_id": str(product_id),
+                "sku_id_price_map": json.dumps(
+                    {str(k): _money(v) for k, v in price_map.items()},
+                    ensure_ascii=False,
+                ),
+            },
+        )
+
+    def edit_sku_stock(self, product_id, sku_id: str, stock: int) -> SkuWriteOutcome:
+        """Set ONE SKU's sellable stock (postproduct.editsingleskustock).
+
+        The doc bounds it: 0~999999, and a product with SKUs must keep
+        at least ONE in stock or it goes unavailable.
+        """
+        return self._sku_write(
+            "aliexpress.postproduct.redefining.editsingleskustock",
+            {
+                "product_id": str(product_id),
+                "sku_id": str(sku_id),
+                "ipm_sku_stock": str(int(stock)),
+            },
+        )
+
+    def edit_sku_stocks(self, product_id, stock_map: dict) -> SkuWriteOutcome:
+        """Set MANY SKU stocks of one product (editmutilpleskustocks).
+
+        `stock_map` = {sku_id: 42} — doc format {"id":number}. The doc
+        calls out that after this write the SKU's logistics attributes
+        change and the caller must refresh (isv.13CHK_SKU_LOGISTIC_ATTR_EMPTY).
+        """
+        return self._sku_write(
+            "aliexpress.postproduct.redefining.editmutilpleskustocks",
+            {
+                "product_id": str(product_id),
+                "sku_stocks": json.dumps(
+                    {str(k): int(v) for k, v in stock_map.items()},
+                    ensure_ascii=False,
+                ),
+            },
+        )
+
+    def _sku_write(self, method: str, params: dict) -> SkuWriteOutcome:
+        """One SKU-price/stock write, answered as an OUTCOME.
+
+        The point of this wrapper: a refusal must never look like a
+        success. It reads `result.success` / `result.modify_count` from
+        the doc envelope and classifies the refusal by the documented
+        error taxonomy, so the caller can tell "your price is below
+        the goods value" (a margin problem) from "your rights are
+        suspended" (an account problem).
+        """
+        try:
+            raw = self._post(method, params)
+        except AliexpressApiError as exc:
+            return SkuWriteOutcome.from_error(method, exc)
+
+        result = raw.get("result")
+        if not isinstance(result, dict):
+            # Some builds answer at the root; accept both envelopes
+            # rather than calling a success a failure.
+            result = {
+                k: raw.get(k)
+                for k in ("success", "modify_count", "error_code",
+                          "error_message")
+                if k in raw
+            }
+        return SkuWriteOutcome.from_result(method, result)
 
     def edit_product(self, payload: dict) -> dict:
         """Edit a product (docId 754) — POP guide Step 10.

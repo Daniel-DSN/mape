@@ -1,13 +1,17 @@
-"""AeProductStore — the persistent product cache (our DB for fast access).
+"""AeProductStore — the per-country product cache (consultation only).
 
-Today: catalog-aliexpress fetches products from the API every turn. After
-this store, those products PERSIST: search results stay usable for
-24 hours, product details stay usable for 7 days (prices don't change
-hourly, so we read fresh values without extra API cost).
+The catalog BROWSES the AliExpress API; this store caches what each
+market saw so the second visit reads ours, never the API's:
 
-The DB layer stays separate from the search layer (the cache only adds
-products to our side without anyone having to rebuild the index). The
-table mirrors the API flat-file: one row per product, one JSON list.
+- keyed (product_id, ship_to_country): a US price must never pose as
+  the BR truth — one row per market, TTL 24h (best-seller pages
+  change slower than that);
+- wall-clock TTL (``time.time()``): the old ``time.monotonic()``
+  basis reset on every boot/instance — a serverless cache with a
+  per-boot clock is a cache that never expires, or expires always.
+
+This is a CACHE, not the books: nothing here ever touches the
+products/orders tables — browsing is consultation (the user's rule).
 """
 
 from __future__ import annotations
@@ -20,90 +24,71 @@ from sqlalchemy.engine import Engine
 
 
 class AeProductStore:
-    """Persistence for AliExpress products we discovered via the API."""
+    """Per-market persistence for AliExpress products we browsed."""
+
+    TTL_HOUR = 3600
+    TTL_WEEK = 7 * 24 * 3600
 
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
-        self._create_table()
-
-    def _create_table(self) -> None:
-        with self._engine.begin() as conn:
-            conn.execute(text("""
-                CREATE TABLE IF NOT EXISTS aliexpress_products (
-                    product_id TEXT PRIMARY KEY,
-                    title TEXT NOT NULL DEFAULT '',
-                    cost_cents INTEGER NOT NULL DEFAULT 0,
-                    currency TEXT NOT NULL DEFAULT 'BRL',
-                    stock INTEGER,
-                    images_json TEXT NOT NULL DEFAULT '[]',
-                    dimensions TEXT NOT NULL DEFAULT '',
-                    shipping_days_min INTEGER NOT NULL DEFAULT 0,
-                    shipping_days_max INTEGER NOT NULL DEFAULT 0,
-                    moq INTEGER NOT NULL DEFAULT 1,
-                    orders_count INTEGER,
-                    rating REAL,
-                    categories_json TEXT NOT NULL DEFAULT '[]',
-                    fetched_at REAL NOT NULL DEFAULT 0,
-                    fetched_keyword TEXT NOT NULL DEFAULT '',
-                    sku TEXT NOT NULL DEFAULT '',
-                    fresh_until REAL NOT NULL DEFAULT 0
-                )
-            """))
-            conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_ae_products_keyword
-                ON aliexpress_products(fetched_keyword)
-            """))
-            conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_ae_products_fresh
-                ON aliexpress_products(fresh_until)
-            """))
 
     # ------------------------------------------------------------------
     # Reading
     # ------------------------------------------------------------------
 
-    def get(self, product_id: str) -> dict | None:
-        """Return a fresh product or None (go back to the API)."""
-        now = time.monotonic()
+    def get(
+        self, product_id: str, ship_to: str = "BR",
+    ) -> dict | None:
+        """A fresh product FOR THAT MARKET, or None (dial the API)."""
+        now = time.time()
         with self._engine.connect() as conn:
             row = conn.execute(text("""
                 SELECT * FROM aliexpress_products
-                WHERE product_id = :id AND fresh_until > :now
-            """), {"id": product_id, "now": now}).mappings().first()
-        if not row:
-            return None
-        return self._to_product(row)
+                WHERE product_id = :id AND ship_to_country = :mkt
+                  AND fresh_until > :now
+            """), {
+                "id": product_id,
+                "mkt": (ship_to or "BR").upper()[:2],
+                "now": now,
+            }).mappings().first()
+        return self._to_product(row) if row else None
 
-    def search(self, keyword: str, limit: int = 50) -> list[dict]:
-        """Search our stored catalog (not the API — local speed)."""
+    def search(
+        self, keyword: str, limit: int = 50, ship_to: str = "BR",
+    ) -> list[dict]:
+        """Search OUR stored catalog for that market (local speed)."""
         with self._engine.connect() as conn:
             rows = conn.execute(text("""
                 SELECT * FROM aliexpress_products
                 WHERE fetched_keyword = :kw
+                  AND ship_to_country = :mkt
                   AND fresh_until > :now
                 ORDER BY orders_count DESC NULLS LAST, rating DESC
                 LIMIT :limit
             """), {
-                "kw": keyword, "now": time.monotonic(), "limit": limit,
+                "kw": keyword, "mkt": (ship_to or "BR").upper()[:2],
+                "now": time.time(), "limit": limit,
             }).mappings().all()
         return [self._to_product(r) for r in rows]
 
     # ------------------------------------------------------------------
-    # Writing — upsert with TTL
+    # Writing — upsert with TTL (wall clock)
     # ------------------------------------------------------------------
 
-    def upsert_many(self, products: list[dict], keyword: str) -> int:
-        """save a bunch of products from the API (one transaction)."""
+    def upsert_many(
+        self, products: list[dict], keyword: str, ship_to: str = "BR",
+    ) -> int:
+        """Cache a page of products FOR ONE MARKET (one transaction)."""
         if not products:
             return 0
-        now = time.monotonic()
-        TTL_HOUR = 3600
-        TTL_WEEK = 7 * 24 * 3600
-        ttl_seconds = TTL_HOUR if keyword and len(keyword) < 30 else TTL_WEEK
+        now = time.time()
+        ttl = self.TTL_HOUR if keyword and len(keyword) < 30 else self.TTL_WEEK
+        market = (ship_to or "BR").upper()[:2]
         rows = []
         for p in products:
             rows.append({
                 "product_id": str(p.get("product_id") or p.get("itemId") or ""),
+                "ship_to_country": market,
                 "title": str(p.get("title") or "")[:120],
                 "cost_cents": int(p.get("cost_cents") or 0),
                 "currency": str(p.get("currency") or "BRL"),
@@ -119,22 +104,24 @@ class AeProductStore:
                 "fetched_at": now,
                 "fetched_keyword": keyword,
                 "sku": p.get("sku") or "",
-                "fresh_until": now + ttl_seconds,
+                "fresh_until": now + ttl,
             })
         with self._engine.begin() as conn:
             conn.execute(text("""
                 INSERT INTO aliexpress_products (
-                    product_id, title, cost_cents, currency, stock, images_json,
-                    dimensions, shipping_days_min, shipping_days_max, moq,
-                    orders_count, rating, categories_json, fetched_at,
-                    fetched_keyword, sku, fresh_until
+                    product_id, ship_to_country, title, cost_cents, currency,
+                    stock, images_json, dimensions, shipping_days_min,
+                    shipping_days_max, moq, orders_count, rating,
+                    categories_json, fetched_at, fetched_keyword, sku,
+                    fresh_until
                 ) VALUES (
-                    :product_id, :title, :cost_cents, :currency, :stock, :images_json,
-                    :dimensions, :shipping_days_min, :shipping_days_max, :moq,
+                    :product_id, :ship_to_country, :title, :cost_cents,
+                    :currency, :stock, :images_json, :dimensions,
+                    :shipping_days_min, :shipping_days_max, :moq,
                     :orders_count, :rating, :categories_json, :fetched_at,
                     :fetched_keyword, :sku, :fresh_until
                 )
-                ON CONFLICT(product_id) DO UPDATE SET
+                ON CONFLICT(product_id, ship_to_country) DO UPDATE SET
                     title = excluded.title,
                     cost_cents = excluded.cost_cents,
                     currency = excluded.currency,
@@ -154,20 +141,24 @@ class AeProductStore:
             """), rows)
         return len(rows)
 
-    def fresh_until(self, product_id: str) -> float | None:
-        """Only used by the test suite, for validation."""
+    def fresh_until(
+        self, product_id: str, ship_to: str = "BR",
+    ) -> float | None:
+        """Test-suite probe."""
         with self._engine.connect() as conn:
             row = conn.execute(text("""
                 SELECT fresh_until FROM aliexpress_products
-                WHERE product_id = :id
-            """), {"id": product_id}).one_or_none()
+                WHERE product_id = :id AND ship_to_country = :mkt
+            """), {
+                "id": product_id, "mkt": (ship_to or "BR").upper()[:2],
+            }).one_or_none()
         return float(row[0]) if row is not None else None
 
     @staticmethod
     def _to_product(row) -> dict:
-        """Job DSL: every column back to the dict the app expects."""
         return {
             "product_id": row["product_id"],
+            "ship_to_country": row["ship_to_country"],
             "title": row["title"],
             "cost_cents": row["cost_cents"],
             "currency": row["currency"],

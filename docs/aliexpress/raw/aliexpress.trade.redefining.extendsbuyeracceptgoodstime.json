@@ -1,0 +1,367 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 547,
+ "lastModified": "2022-03-31 11:27:58",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 2091,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 547,
+   "errorCodes": {
+    "data": [],
+    "id": null
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 110
+   },
+   "title": "延长买家收货时间",
+   "path": "aliexpress.trade.redefining.extendsbuyeracceptgoodstime",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "memo",
+        "demo": "order is not exist!",
+        "required": false,
+        "paramType": "1",
+        "mappingValue": "result->memo",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 950528,
+        "apiId": "150445",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "memo",
+        "parentId": 950527,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"错误详细说明\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "sub_error_code",
+        "demo": "100",
+        "required": false,
+        "paramType": "2",
+        "mappingValue": "result->sub_error_code",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 950529,
+        "apiId": "150445",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "errorCode",
+        "parentId": 950527,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "int",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"错误码(100:查询无此订单ID;200:业务数据错误，无对应的业务数据;201:延长时间超过了系统允许时间;210:业务数据错误 无法执行此操作;601:查询该帐号无权限进行数据修改)\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "is_success",
+        "demo": "true",
+        "required": false,
+        "paramType": "3",
+        "mappingValue": "result->is_success",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 950530,
+        "apiId": "150445",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "success",
+        "parentId": 950527,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "boolean",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"是否成功true/false\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "0",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "param0",
+        "demo": "123456789",
+        "required": false,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 950523,
+        "apiId": "150445",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "Default Value:0",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.Long",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"需要延长收货时间的订单ID\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "0",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "param1",
+        "demo": "5",
+        "required": false,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 950524,
+        "apiId": "150445",
+        "docVisible": false,
+        "paramOrder": "1",
+        "moreLimit": "Default Value:0",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "int",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"请求延长的具体天数\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.trade.redefining.extendsbuyeracceptgoodstime\");\nrequest.addApiParameter(\"param0\", \"123456789\");\nrequest.addApiParameter(\"param1\", \"5\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.trade.redefining.extendsbuyeracceptgoodstime');\n$request->addApiParam('param0','123456789');\n$request->addApiParam('param1','5');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.trade.redefining.extendsbuyeracceptgoodstime\");\nrequest.AddApiParameter(\"param0\", \"123456789\");\nrequest.AddApiParameter(\"param1\", \"5\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.trade.redefining.extendsbuyeracceptgoodstime')\nrequest.add_api_parameter(\"param0\", \"123456789\")\nrequest.add_api_parameter(\"param1\", \"5\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.trade.redefining.extendsbuyeracceptgoodstime')\nrequest.add_api_param('param0', '123456789')\nrequest.add_api_param('param1', '5')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.trade.redefining.extendsbuyeracceptgoodstime' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365979574' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'param0=123456789' \\\n-d 'param1=5' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 109,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_trade_redefining_extendsbuyeracceptgoodstime_response\": {\n    \"sub_error_code\": \"100\",\n    \"memo\": \"order is not exist!\",\n    \"is_success\": \"true\"\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"sub_error_code\": \"100\",\n  \"code\": \"0\",\n  \"memo\": \"order is not exist!\",\n  \"is_success\": \"true\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 109
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 110
+   },
+   "lastModified": "2022-03-31 11:27:58",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 950523,
+      "data": [],
+      "children": [],
+      "name": "param0",
+      "id": 110,
+      "type": "Number",
+      "required": false,
+      "desc": "需要延长收货时间的订单ID"
+     },
+     {
+      "treeId": 950524,
+      "data": [],
+      "children": [],
+      "name": "param1",
+      "id": 110,
+      "type": "Number",
+      "required": false,
+      "desc": "请求延长的具体天数"
+     }
+    ],
+    "id": 110
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 2091,
+   "desc": "一键延长买家收货时间(订单状态需处于“买家确认收货”及“非纠纷、非冻结”状态下可支持该操作。）试用",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 950528,
+      "data": [],
+      "children": [],
+      "name": "memo",
+      "id": 687,
+      "type": "String",
+      "required": false,
+      "desc": "错误详细说明"
+     },
+     {
+      "treeId": 950529,
+      "data": [],
+      "children": [],
+      "name": "sub_error_code",
+      "id": 687,
+      "type": "Number",
+      "required": false,
+      "desc": "错误码(100:查询无此订单ID;200:业务数据错误，无对应的业务数据;201:延长时间超过了系统允许时间;210:业务数据错误 无法执行此操作;601:查询该帐号无权限进行数据修改)"
+     },
+     {
+      "treeId": 950530,
+      "data": [],
+      "children": [],
+      "name": "is_success",
+      "id": 687,
+      "type": "Boolean",
+      "required": false,
+      "desc": "是否成功true/false"
+     }
+    ],
+    "id": 687
+   }
+  }
+ ]
+}

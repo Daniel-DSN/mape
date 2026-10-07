@@ -1,0 +1,459 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 484,
+ "lastModified": "2022-03-29 17:29:15",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 3117,
+ "authType": 0,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 484,
+   "errorCodes": {
+    "data": [],
+    "id": null
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": false,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 38
+   },
+   "title": "aliexpress.logistics.redefining.getnextleveladdressdata",
+   "path": "aliexpress.logistics.redefining.getnextleveladdressdata",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "3",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result_list",
+        "demo": "",
+        "required": false,
+        "paramType": "9",
+        "mappingValue": "result->result_list",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "py_diplay_name",
+          "demo": "an hui sheng",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->result_list->py_diplay_name",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 2479424,
+          "apiId": "204501",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "pyDiplayName",
+          "parentId": 2479423,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"pyDiplayName\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "cn_diplay_name",
+          "demo": "安徽省",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->result_list->cn_diplay_name",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 2479425,
+          "apiId": "204501",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "cnDiplayName",
+          "parentId": 2479423,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"cnDiplayName\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "area_id",
+          "demo": "340000",
+          "required": false,
+          "paramType": "2",
+          "mappingValue": "result->result_list->area_id",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 2479426,
+          "apiId": "204501",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "areaId",
+          "parentId": 2479423,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.Long",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"areaId\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 2479423,
+        "apiId": "204501",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "result",
+        "parentId": 2479422,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "java.util.List",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"result\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "error_desc",
+        "demo": "System error",
+        "required": false,
+        "paramType": "1",
+        "mappingValue": "result->error_desc",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 2479427,
+        "apiId": "204501",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "errorDesc",
+        "parentId": 2479422,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"error description\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "is_success",
+        "demo": "true",
+        "required": false,
+        "paramType": "3",
+        "mappingValue": "result->is_success",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 2479428,
+        "apiId": "204501",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "isSuccess",
+        "parentId": 2479422,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "boolean",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"is success\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "area_id",
+        "demo": "1",
+        "required": false,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 2479421,
+        "apiId": "204501",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.Long",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"area id\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.logistics.redefining.getnextleveladdressdata\");\nrequest.addApiParameter(\"area_id\", \"1\");\nIopResponse response = client.execute(request, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.logistics.redefining.getnextleveladdressdata');\n$request->addApiParam('area_id','1');\nvar_dump($c->execute($request));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.logistics.redefining.getnextleveladdressdata\");\nrequest.AddApiParameter(\"area_id\", \"1\");\nIopResponse response = client.Execute(request);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.logistics.redefining.getnextleveladdressdata')\nrequest.add_api_parameter(\"area_id\", \"1\")\nresponse = client.execute(request)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.logistics.redefining.getnextleveladdressdata')\nrequest.add_api_param('area_id', '1')\nresponse = client.execute(request)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.logistics.redefining.getnextleveladdressdata' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365537669' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'area_id=1' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 37,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_logistics_redefining_getnextleveladdressdata_response\": {\n    \"error_desc\": \"System error\",\n    \"result_list\": [\n      {\n        \"py_diplay_name\": \"an hui sheng\",\n        \"cn_diplay_name\": \"安徽省\",\n        \"area_id\": \"340000\"\n      }\n    ],\n    \"is_success\": \"true\"\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"code\": \"0\",\n  \"error_desc\": \"System error\",\n  \"result_list\": [\n    {\n      \"py_diplay_name\": \"an hui sheng\",\n      \"cn_diplay_name\": \"安徽省\",\n      \"area_id\": \"340000\"\n    }\n  ],\n  \"is_success\": \"true\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 37
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 38
+   },
+   "lastModified": "2022-03-29 17:29:15",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 2479421,
+      "data": [],
+      "children": [],
+      "name": "area_id",
+      "id": 38,
+      "type": "Number",
+      "required": false,
+      "desc": "area id"
+     }
+    ],
+    "id": 38
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 3117,
+   "desc": "读取下一级别的地址信息",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 2479423,
+      "data": [],
+      "children": [
+       {
+        "treeId": 2479424,
+        "data": [],
+        "children": [],
+        "name": "py_diplay_name",
+        "id": 690,
+        "type": "String",
+        "required": false,
+        "desc": "pyDiplayName"
+       },
+       {
+        "treeId": 2479425,
+        "data": [],
+        "children": [],
+        "name": "cn_diplay_name",
+        "id": 690,
+        "type": "String",
+        "required": false,
+        "desc": "cnDiplayName"
+       },
+       {
+        "treeId": 2479426,
+        "data": [],
+        "children": [],
+        "name": "area_id",
+        "id": 690,
+        "type": "Number",
+        "required": false,
+        "desc": "areaId"
+       }
+      ],
+      "name": "result_list",
+      "id": 690,
+      "type": "Object[]",
+      "required": false,
+      "desc": "result"
+     },
+     {
+      "treeId": 2479427,
+      "data": [],
+      "children": [],
+      "name": "error_desc",
+      "id": 690,
+      "type": "String",
+      "required": false,
+      "desc": "error description"
+     },
+     {
+      "treeId": 2479428,
+      "data": [],
+      "children": [],
+      "name": "is_success",
+      "id": 690,
+      "type": "Boolean",
+      "required": false,
+      "desc": "is success"
+     }
+    ],
+    "id": 690
+   }
+  }
+ ]
+}

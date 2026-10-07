@@ -11,11 +11,8 @@ import sqlite3
 from mape.core.contracts import (
     FulfillmentState, PaymentState, StoredOrder,
 )
-from mape.persistence import (
-    SqliteOrderRepository, create_engine_from_config, run_migrations,
-)
-from sqlalchemy import create_engine, text
-
+from mape.persistence import SqliteOrderRepository, run_migrations
+from sqlalchemy import create_engine
 
 def _flow_order(**overrides):
     base = dict(

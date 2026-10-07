@@ -1,0 +1,420 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 1292,
+ "lastModified": "2023-05-29 09:57:48",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 2456,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 1292,
+   "errorCodes": {
+    "data": [
+     {
+      "codeDesc": "system error",
+      "code": "SYSTEM_ERROR",
+      "data": [],
+      "solution": "系统错误",
+      "id": 1754
+     }
+    ],
+    "id": 1754
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 1753
+   },
+   "title": "查询商家下待优化的商品问题类型列表",
+   "path": "aliexpress.product.diagnosis.queryProblem",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "success",
+        "demo": "true",
+        "required": true,
+        "paramType": "3",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4042760,
+        "apiId": "300885",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "success",
+        "parentId": 4042759,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.Boolean",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"请求是否成功\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "error_message",
+        "demo": "system error",
+        "required": true,
+        "paramType": "1",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4042761,
+        "apiId": "300885",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "errorMessage",
+        "parentId": 4042759,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"错误信息\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "error_code",
+        "demo": "100041",
+        "required": true,
+        "paramType": "1",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4042762,
+        "apiId": "300885",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "errorCode",
+        "parentId": 4042759,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"错误码\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "3",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "product_problem_type_list",
+        "demo": "{}",
+        "required": true,
+        "paramType": "9",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "problem_description",
+          "demo": "属性缺失/选错",
+          "required": true,
+          "paramType": "1",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4042764,
+          "apiId": "300885",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "problemDescription",
+          "parentId": 4042763,
+          "dataSecurityLevel": "C2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"商品问题描述\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "problem_type",
+          "demo": "wrong_property",
+          "required": true,
+          "paramType": "1",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4042765,
+          "apiId": "300885",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "problemType",
+          "parentId": 4042763,
+          "dataSecurityLevel": "C2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"商品问题类型\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 4042763,
+        "apiId": "300885",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "productProblemDTOList",
+        "parentId": 4042759,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.util.List<com.aliexpress.icopenapi.productdiagnosis.domain.ProductProblemDTO>",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"商品问题类型列表\"}]"
+       }
+      ],
+      "input": [],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.product.diagnosis.queryProblem\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.product.diagnosis.queryProblem');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.product.diagnosis.queryProblem\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.product.diagnosis.queryProblem')\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.product.diagnosis.queryProblem')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.product.diagnosis.queryProblem' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365914617' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' ",
+        "lang": "CURL"
+       }
+      ],
+      "id": 1752,
+      "complexResponseCode": "{\n  \"aliexpress_product_diagnosis_queryProblem_response\": {\n    \"error_message\": \"system error\",\n    \"product_problem_type_list\": [\n      {\n        \"problem_description\": \"属性缺失/选错\",\n        \"problem_type\": \"wrong_property\"\n      }\n    ],\n    \"success\": \"true\",\n    \"error_code\": \"100041\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"error_message\": \"system error\",\n  \"code\": \"0\",\n  \"product_problem_type_list\": [\n    {\n      \"problem_description\": \"属性缺失/选错\",\n      \"problem_type\": \"wrong_property\"\n    }\n  ],\n  \"success\": \"true\",\n  \"error_code\": \"100041\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 1752
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 1753
+   },
+   "lastModified": "2023-05-29 09:57:48",
+   "parameters": {
+    "data": [],
+    "id": null
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 2456,
+   "desc": "查询商家下待优化的商品问题类型列表\n包含问题类型和问题描述",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 4042760,
+      "data": [],
+      "children": [],
+      "name": "success",
+      "id": 1755,
+      "type": "Boolean",
+      "required": true,
+      "desc": "请求是否成功"
+     },
+     {
+      "treeId": 4042761,
+      "data": [],
+      "children": [],
+      "name": "error_message",
+      "id": 1755,
+      "type": "String",
+      "required": true,
+      "desc": "错误信息"
+     },
+     {
+      "treeId": 4042762,
+      "data": [],
+      "children": [],
+      "name": "error_code",
+      "id": 1755,
+      "type": "String",
+      "required": true,
+      "desc": "错误码"
+     },
+     {
+      "treeId": 4042763,
+      "data": [],
+      "children": [
+       {
+        "treeId": 4042764,
+        "data": [],
+        "children": [],
+        "name": "problem_description",
+        "id": 1755,
+        "type": "String",
+        "required": true,
+        "desc": "商品问题描述"
+       },
+       {
+        "treeId": 4042765,
+        "data": [],
+        "children": [],
+        "name": "problem_type",
+        "id": 1755,
+        "type": "String",
+        "required": true,
+        "desc": "商品问题类型"
+       }
+      ],
+      "name": "product_problem_type_list",
+      "id": 1755,
+      "type": "Object[]",
+      "required": true,
+      "desc": "商品问题类型列表"
+     }
+    ],
+    "id": 1755
+   }
+  }
+ ]
+}

@@ -1,0 +1,377 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 673,
+ "lastModified": "2022-04-07 16:12:39",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 1469,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 673,
+   "errorCodes": {
+    "data": [
+     {
+      "codeDesc": "卖家维度秒级调用频次超过配额，请求被网关限流拦截，封禁 1 秒（未到达业务服务）",
+      "code": "SellerCallLimit",
+      "data": [],
+      "solution": "1. 该接口的 paths 参数支持数组，请把多张图片路径合并到一次请求中批量查询，不要一张图发一次请求，并控制同一秒内的并发数，使调用频率低于账号的 QPS 配额；2. 收到 SellerCallLimit 时不要立即重试，请等待至少 1 秒后采用指数退避（如 1s、2s、4s）重试，并对失败任务做排队串行化处理。",
+      "id": 414
+     }
+    ],
+    "id": 414
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 413
+   },
+   "title": "根据path查询图片信息",
+   "path": "aliexpress.photobank.redefining.queryphotobankimagebypaths",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "0",
+        "required": false,
+        "paramType": "4",
+        "mappingValue": "result",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "2",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "images",
+          "demo": "{\t\"images\": {\t\t\"HTB1xVhfKpXXXXXmXVXXq6xXFXXXY.jpg\": {\t\t\t\"fileSize\": 119718,\t\t\t\"groupId\": \"\",\t\t\t\"height\": 666,\t\t\t\"iid\": 3998011801,\t\t\t\"width\": 1000,\t\t\t\"referenceCount\": 0,\t\t\t\"displayName\": \"test\"\t\t},\t\t\"HTB1DzELIVXXXXaNXFXXq6xXFXXXX.jpg\": {\t\t\t\"fileSize\": 128849,\t\t\t\"groupId\": \"\",\t\t\t\"height\": 820,\t\t\t\"iid\": 3761175464,\t\t\t\"width\": 820,\t\t\t\"referenceCount\": 3,\t\t\t\"displayName\": \"gougouopitmize\"\t\t}\t}}",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->images",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4200102,
+          "apiId": "304074",
+          "docVisible": false,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "images",
+          "parentId": 4200101,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.util.Map<java.lang.String, com.aliexpress.icopenapi.photobank.domain.AeopImage>",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"图片信息列表。\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "error_code",
+          "demo": "16009999",
+          "required": false,
+          "paramType": "2",
+          "mappingValue": "result->error_code",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4200103,
+          "apiId": "304074",
+          "docVisible": false,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "errorCode",
+          "parentId": 4200101,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.Integer",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"错误代码\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "error_message",
+          "demo": "系统异常！",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->error_message",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4200104,
+          "apiId": "304074",
+          "docVisible": false,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "errorMessage",
+          "parentId": 4200101,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"错误信息\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 4200101,
+        "apiId": "304074",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "com.aliexpress.icopenapi.photobank.domain.AeopPhotoBankImageResponse",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"result\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "3",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "paths",
+        "demo": "HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg,HBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg",
+        "required": false,
+        "paramType": "String[]",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "20",
+        "id": 4200100,
+        "apiId": "304074",
+        "docVisible": false,
+        "paramOrder": "1",
+        "moreLimit": "Max List Size:20",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "S2",
+        "serviceParamPath": "java.util.List<java.lang.String>",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"图片文件名，多个文件用逗号分隔\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.photobank.redefining.queryphotobankimagebypaths\");\nrequest.addApiParameter(\"paths\", \"HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg,HBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.photobank.redefining.queryphotobankimagebypaths');\n$request->addApiParam('paths','HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg,HBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.photobank.redefining.queryphotobankimagebypaths\");\nrequest.AddApiParameter(\"paths\", \"HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg,HBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.photobank.redefining.queryphotobankimagebypaths')\nrequest.add_api_parameter(\"paths\", \"HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg,HBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.photobank.redefining.queryphotobankimagebypaths')\nrequest.add_api_param('paths', 'HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg,HBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.photobank.redefining.queryphotobankimagebypaths' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365736705' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'paths=HTB1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg%2CHBA1rxqmHpXXXXXBXFXXq6xXFXXXm.jpg' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 412,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_photobank_redefining_queryphotobankimagebypaths_response\": {\n    \"result\": {\n      \"error_message\": \"系统异常！\",\n      \"images\": \"{\\t\\\"images\\\": {\\t\\t\\\"HTB1xVhfKpXXXXXmXVXXq6xXFXXXY.jpg\\\": {\\t\\t\\t\\\"fileSize\\\": 119718,\\t\\t\\t\\\"groupId\\\": \\\"\\\",\\t\\t\\t\\\"height\\\": 666,\\t\\t\\t\\\"iid\\\": 3998011801,\\t\\t\\t\\\"width\\\": 1000,\\t\\t\\t\\\"referenceCount\\\": 0,\\t\\t\\t\\\"displayName\\\": \\\"test\\\"\\t\\t},\\t\\t\\\"HTB1DzELIVXXXXaNXFXXq6xXFXXXX.jpg\\\": {\\t\\t\\t\\\"fileSize\\\": 128849,\\t\\t\\t\\\"groupId\\\": \\\"\\\",\\t\\t\\t\\\"height\\\": 820,\\t\\t\\t\\\"iid\\\": 3761175464,\\t\\t\\t\\\"width\\\": 820,\\t\\t\\t\\\"referenceCount\\\": 3,\\t\\t\\t\\\"displayName\\\": \\\"gougouopitmize\\\"\\t\\t}\\t}}\",\n      \"error_code\": \"16009999\"\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"result\": {\n    \"error_message\": \"系统异常！\",\n    \"images\": \"{\\t\\\"images\\\": {\\t\\t\\\"HTB1xVhfKpXXXXXmXVXXq6xXFXXXY.jpg\\\": {\\t\\t\\t\\\"fileSize\\\": 119718,\\t\\t\\t\\\"groupId\\\": \\\"\\\",\\t\\t\\t\\\"height\\\": 666,\\t\\t\\t\\\"iid\\\": 3998011801,\\t\\t\\t\\\"width\\\": 1000,\\t\\t\\t\\\"referenceCount\\\": 0,\\t\\t\\t\\\"displayName\\\": \\\"test\\\"\\t\\t},\\t\\t\\\"HTB1DzELIVXXXXaNXFXXq6xXFXXXX.jpg\\\": {\\t\\t\\t\\\"fileSize\\\": 128849,\\t\\t\\t\\\"groupId\\\": \\\"\\\",\\t\\t\\t\\\"height\\\": 820,\\t\\t\\t\\\"iid\\\": 3761175464,\\t\\t\\t\\\"width\\\": 820,\\t\\t\\t\\\"referenceCount\\\": 3,\\t\\t\\t\\\"displayName\\\": \\\"gougouopitmize\\\"\\t\\t}\\t}}\",\n    \"error_code\": \"16009999\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 412
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 413
+   },
+   "lastModified": "2022-04-07 16:12:39",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 4200100,
+      "data": [],
+      "children": [],
+      "name": "paths",
+      "id": 413,
+      "type": "String[]",
+      "required": false,
+      "desc": "图片文件名，多个文件用逗号分隔"
+     }
+    ],
+    "id": 413
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 1469,
+   "desc": "根据path查询图片信息",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 4200101,
+      "data": [],
+      "children": [
+       {
+        "treeId": 4200102,
+        "data": [],
+        "children": [],
+        "name": "images",
+        "id": 826,
+        "type": "String",
+        "required": false,
+        "desc": "图片信息列表。"
+       },
+       {
+        "treeId": 4200103,
+        "data": [],
+        "children": [],
+        "name": "error_code",
+        "id": 826,
+        "type": "Number",
+        "required": false,
+        "desc": "错误代码"
+       },
+       {
+        "treeId": 4200104,
+        "data": [],
+        "children": [],
+        "name": "error_message",
+        "id": 826,
+        "type": "String",
+        "required": false,
+        "desc": "错误信息"
+       }
+      ],
+      "name": "result",
+      "id": 826,
+      "type": "Object",
+      "required": false,
+      "desc": "result"
+     }
+    ],
+    "id": 826
+   }
+  }
+ ]
+}

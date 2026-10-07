@@ -18,6 +18,7 @@ from .engine import (
     resolve_database_dsn,
     run_migrations,
 )
+from .ae_freight_store import AeFreightStore
 from .ae_product_store import AeProductStore
 from .repositories import (
     SqliteOrderRepository,
@@ -38,6 +39,7 @@ __all__ = [
     "SqlitePostingRepository",
     "SqlitePdvSessionRepository",
     "AeProductStore",
+    "AeFreightStore",
     "DbAliexpressTokenStore",
     "UserApi",
     "UserApiStore",

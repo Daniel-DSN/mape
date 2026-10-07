@@ -1,0 +1,429 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 583,
+ "lastModified": "2022-04-01 18:03:51",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 4739,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 583,
+   "errorCodes": {
+    "data": [
+     {
+      "codeDesc": "Image link cannot be empty",
+      "code": "24000018",
+      "data": [],
+      "solution": "图片链接不能为空",
+      "id": 318
+     },
+     {
+      "codeDesc": "类目预测无可用结果：根据传入的商品标题和图片，系统无法预测出任何可用类目（No available category）",
+      "code": "24000011",
+      "data": [],
+      "solution": "1. 请优化请求参数后重试：使用更清晰、准确描述商品主体的标题（subject），并确保图片（image_url）能清晰反映商品且图文一致；2. 避免使用同一组标题和图片反复重试（结果不会改变），可更换标题措辞或商品主图，并确认图片链接可正常访问。",
+      "id": 318
+     }
+    ],
+    "id": 318
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 317
+   },
+   "title": "类目预测，可以筛选卖家已经通过准入申请的类目",
+   "path": "aliexpress.postproduct.redefining.categoryforecast",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "{}",
+        "required": true,
+        "paramType": "4",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "3",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "category_suitability_list",
+          "demo": "[     {         \"score\":\"0.1505347\",         \"category_name_path\":[             \"Moda mujer\",             \"De moda musulmana\",             \"Musulmán Conjuntos\"         ],         \"cn_name\":\"穆斯林套装\",         \"category_id\":200003992,         \"category_id_path\":[             200000345,             201515701,             200003992         ],         \"name\":\"Musulmán Conjuntos\",         \"suitability_rank\":1,         \"cn_category_name_path\":[             \"女装\",             \"女式穆斯林服饰\",             \"穆斯林套装\"         ]     },     {         \"score\":\"0.01439401\",         \"category_name_path\":[             \"Joyería y accesorios\",             \"Joyería personalizada\",             \"Personalizado cuentas\"         ],         \"cn_name\":\"定制珠子\",         \"category_id\":201334821,         \"category_id_path\":[             36,             201239108,             201334821         ],         \"name\":\"Personalizado cuentas\",         \"suitability_rank\":2,         \"cn_category_name_path\":[             \"珠宝饰品及配件\",             \"定制珠宝饰品\",             \"定制珠子\"         ]     } ]",
+          "required": true,
+          "paramType": "6",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4019848,
+          "apiId": "300368",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "categorySuitabilityList",
+          "parentId": 4019846,
+          "dataSecurityLevel": "C2",
+          "serviceParamPath": "java.util.List<com.aliexpress.icopenapi.product.domain.AeopCategorySuitability>",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"类目预测结果。  字段含义 ：  \\\"score\\\"：预测可能性分数，分数越高结果越准确。\\\"category_name_path\\\"：预测类目路径，locale语种。\\\"cn_name\\\"：中文的叶子类目名。\\\"category_id\\\"：叶子类目id。\\\"category_id_path\\\"：类目id路径。\\\"name\\\"：叶子类目名称，locale语种。\\\"suitability_rank\\\"：类目适合度排序，值越小越适合。\\\"cn_category_name_path\\\"：中文类目路径\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 4019846,
+        "apiId": "300368",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "com.aliexpress.icopenapi.product.domain.AeopCategoryForecastResultDTO",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"result\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "image_url",
+        "demo": "https://ae01.alicdn.com/kf/S1f7eae683d124854973b72563474e170V.jpg",
+        "required": false,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4019842,
+        "apiId": "300368",
+        "docVisible": false,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "imageUrl",
+        "parentId": 4019841,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"必填。图片url，请isv上传商品图片，通过图片银行接口获取。当语种为俄语时不必填。\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "subject",
+        "demo": "elle+sport+sujetador+deportivo+gunn+rosa",
+        "required": true,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4019843,
+        "apiId": "300368",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "subject",
+        "parentId": 4019841,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"商品标题\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "es",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "locale",
+        "demo": "es",
+        "required": true,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4019844,
+        "apiId": "300368",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "Default Value:es",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "locale",
+        "parentId": 4019841,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"必填。商品标题语种:en，ru，pt，id，es，fr，it，de，nl，tr，he，ja，ar，th，vi，ko，pl\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "N",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "is_filter_by_permission",
+        "demo": "N",
+        "required": false,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4019845,
+        "apiId": "300368",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "Default Value:N",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "isFilterByPermission",
+        "parentId": 4019841,
+        "dataSecurityLevel": "C2",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"是否过滤类目准入权限 N=不过滤 | Y=过滤，不填写时，默认为N , 如果是发品类目预测需要填 Y，否则返回的类目可能会在发品时报错，影响用户体验\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.postproduct.redefining.categoryforecast\");\nrequest.addApiParameter(\"image_url\", \"https://ae01.alicdn.com/kf/S1f7eae683d124854973b72563474e170V.jpg\");\nrequest.addApiParameter(\"subject\", \"elle+sport+sujetador+deportivo+gunn+rosa\");\nrequest.addApiParameter(\"locale\", \"es\");\nrequest.addApiParameter(\"is_filter_by_permission\", \"N\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.postproduct.redefining.categoryforecast');\n$request->addApiParam('image_url','https://ae01.alicdn.com/kf/S1f7eae683d124854973b72563474e170V.jpg');\n$request->addApiParam('subject','elle+sport+sujetador+deportivo+gunn+rosa');\n$request->addApiParam('locale','es');\n$request->addApiParam('is_filter_by_permission','N');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.postproduct.redefining.categoryforecast\");\nrequest.AddApiParameter(\"image_url\", \"https://ae01.alicdn.com/kf/S1f7eae683d124854973b72563474e170V.jpg\");\nrequest.AddApiParameter(\"subject\", \"elle+sport+sujetador+deportivo+gunn+rosa\");\nrequest.AddApiParameter(\"locale\", \"es\");\nrequest.AddApiParameter(\"is_filter_by_permission\", \"N\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.postproduct.redefining.categoryforecast')\nrequest.add_api_parameter(\"image_url\", \"https://ae01.alicdn.com/kf/S1f7eae683d124854973b72563474e170V.jpg\")\nrequest.add_api_parameter(\"subject\", \"elle+sport+sujetador+deportivo+gunn+rosa\")\nrequest.add_api_parameter(\"locale\", \"es\")\nrequest.add_api_parameter(\"is_filter_by_permission\", \"N\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.postproduct.redefining.categoryforecast')\nrequest.add_api_param('image_url', 'https://ae01.alicdn.com/kf/S1f7eae683d124854973b72563474e170V.jpg')\nrequest.add_api_param('subject', 'elle+sport+sujetador+deportivo+gunn+rosa')\nrequest.add_api_param('locale', 'es')\nrequest.add_api_param('is_filter_by_permission', 'N')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.postproduct.redefining.categoryforecast' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365808286' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'image_url=https%3A%2F%2Fae01.alicdn.com%2Fkf%2FS1f7eae683d124854973b72563474e170V.jpg' \\\n-d 'subject=elle%2Bsport%2Bsujetador%2Bdeportivo%2Bgunn%2Brosa' \\\n-d 'locale=es' \\\n-d 'is_filter_by_permission=N' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 316,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_postproduct_redefining_categoryforecast_response\": {\n    \"result\": {\n      \"category_suitability_list\": [\n        {\n          \"score\": \"0.1505347\",\n          \"category_name_path\": [\n            \"Moda mujer\",\n            \"De moda musulmana\",\n            \"Musulmán Conjuntos\"\n          ],\n          \"cn_name\": \"穆斯林套装\",\n          \"category_id\": 200003992,\n          \"category_id_path\": [\n            200000345,\n            201515701,\n            200003992\n          ],\n          \"name\": \"Musulmán Conjuntos\",\n          \"suitability_rank\": 1,\n          \"cn_category_name_path\": [\n            \"女装\",\n            \"女式穆斯林服饰\",\n            \"穆斯林套装\"\n          ]\n        },\n        {\n          \"score\": \"0.01439401\",\n          \"category_name_path\": [\n            \"Joyería y accesorios\",\n            \"Joyería personalizada\",\n            \"Personalizado cuentas\"\n          ],\n          \"cn_name\": \"定制珠子\",\n          \"category_id\": 201334821,\n          \"category_id_path\": [\n            36,\n            201239108,\n            201334821\n          ],\n          \"name\": \"Personalizado cuentas\",\n          \"suitability_rank\": 2,\n          \"cn_category_name_path\": [\n            \"珠宝饰品及配件\",\n            \"定制珠宝饰品\",\n            \"定制珠子\"\n          ]\n        }\n      ]\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"result\": {\n    \"category_suitability_list\": [\n      {\n        \"score\": \"0.1505347\",\n        \"category_name_path\": [\n          \"Moda mujer\",\n          \"De moda musulmana\",\n          \"Musulmán Conjuntos\"\n        ],\n        \"cn_name\": \"穆斯林套装\",\n        \"category_id\": 200003992,\n        \"category_id_path\": [\n          200000345,\n          201515701,\n          200003992\n        ],\n        \"name\": \"Musulmán Conjuntos\",\n        \"suitability_rank\": 1,\n        \"cn_category_name_path\": [\n          \"女装\",\n          \"女式穆斯林服饰\",\n          \"穆斯林套装\"\n        ]\n      },\n      {\n        \"score\": \"0.01439401\",\n        \"category_name_path\": [\n          \"Joyería y accesorios\",\n          \"Joyería personalizada\",\n          \"Personalizado cuentas\"\n        ],\n        \"cn_name\": \"定制珠子\",\n        \"category_id\": 201334821,\n        \"category_id_path\": [\n          36,\n          201239108,\n          201334821\n        ],\n        \"name\": \"Personalizado cuentas\",\n        \"suitability_rank\": 2,\n        \"cn_category_name_path\": [\n          \"珠宝饰品及配件\",\n          \"定制珠宝饰品\",\n          \"定制珠子\"\n        ]\n      }\n    ]\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 316
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 317
+   },
+   "lastModified": "2022-04-01 18:03:51",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 4019842,
+      "data": [],
+      "children": [],
+      "name": "image_url",
+      "id": 317,
+      "type": "String",
+      "required": false,
+      "desc": "必填。图片url，请isv上传商品图片，通过图片银行接口获取。当语种为俄语时不必填。"
+     },
+     {
+      "treeId": 4019843,
+      "data": [],
+      "children": [],
+      "name": "subject",
+      "id": 317,
+      "type": "String",
+      "required": true,
+      "desc": "商品标题"
+     },
+     {
+      "treeId": 4019844,
+      "data": [],
+      "children": [],
+      "name": "locale",
+      "id": 317,
+      "type": "String",
+      "required": true,
+      "desc": "必填。商品标题语种:en，ru，pt，id，es，fr，it，de，nl，tr，he，ja，ar，th，vi，ko，pl"
+     },
+     {
+      "treeId": 4019845,
+      "data": [],
+      "children": [],
+      "name": "is_filter_by_permission",
+      "id": 317,
+      "type": "String",
+      "required": false,
+      "desc": "是否过滤类目准入权限 N=不过滤 | Y=过滤，不填写时，默认为N , 如果是发品类目预测需要填 Y，否则返回的类目可能会在发品时报错，影响用户体验"
+     }
+    ],
+    "id": 317
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 4739,
+   "desc": "类目预测，根据商品标题和图片预测商品的叶子类目，可以筛选已经通过准入申请的类目",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 4019846,
+      "data": [],
+      "children": [
+       {
+        "treeId": 4019848,
+        "data": [],
+        "children": [],
+        "name": "category_suitability_list",
+        "id": 569,
+        "type": "String[]",
+        "required": true,
+        "desc": "类目预测结果。  字段含义 ：  \"score\"：预测可能性分数，分数越高结果越准确。\"category_name_path\"：预测类目路径，locale语种。\"cn_name\"：中文的叶子类目名。\"category_id\"：叶子类目id。\"category_id_path\"：类目id路径。\"name\"：叶子类目名称，locale语种。\"suitability_rank\"：类目适合度排序，值越小越适合。\"cn_category_name_path\"：中文类目路径"
+       }
+      ],
+      "name": "result",
+      "id": 569,
+      "type": "Object",
+      "required": true,
+      "desc": "result"
+     }
+    ],
+    "id": 569
+   }
+  }
+ ]
+}

@@ -1,0 +1,459 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 625,
+ "lastModified": "2022-04-06 09:21:19",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 2937,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 625,
+   "errorCodes": {
+    "data": [],
+    "id": null
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 308
+   },
+   "title": "新增商品主图短视频",
+   "path": "aliexpress.ugc.product.video.upload",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "",
+        "required": false,
+        "paramType": "4",
+        "mappingValue": "result",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "data",
+          "demo": "productId:123412314131",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->data",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 2473115,
+          "apiId": "204269",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "data",
+          "parentId": 2473114,
+          "dataSecurityLevel": "s1",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"数据\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "message",
+          "demo": "upload publish",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->message",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 2473116,
+          "apiId": "204269",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "message",
+          "parentId": 2473114,
+          "dataSecurityLevel": "s1",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"消息\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "success",
+          "demo": "true",
+          "required": false,
+          "paramType": "3",
+          "mappingValue": "result->success",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 2473117,
+          "apiId": "204269",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "success",
+          "parentId": 2473114,
+          "dataSecurityLevel": "s1",
+          "serviceParamPath": "java.lang.Boolean",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"是否成功\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 2473114,
+        "apiId": "204269",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "s1",
+        "serviceParamPath": "com.aliexpress.multimedia.result.PlainResult",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"返回\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "product_id",
+        "demo": "123554348908",
+        "required": true,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 2473111,
+        "apiId": "204269",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.Long",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"商品id\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "media_type",
+        "demo": "video",
+        "required": true,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 2473112,
+        "apiId": "204269",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"表示更新主图视频\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "video_file_url",
+        "demo": "http://ae-cn.alicdn.com/kddd6bep.mp4",
+        "required": true,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 2473113,
+        "apiId": "204269",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"视频地址，后缀以视频格式结束，视频大小2G，视频格式wmv,avi,mpg,mpeg,3gp,mov,mp4,flv,f4v,m4v,m2t,mts,rmvb,vob,mkv\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.ugc.product.video.upload\");\nrequest.addApiParameter(\"product_id\", \"123554348908\");\nrequest.addApiParameter(\"media_type\", \"video\");\nrequest.addApiParameter(\"video_file_url\", \"http://ae-cn.alicdn.com/kddd6bep.mp4\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.ugc.product.video.upload');\n$request->addApiParam('product_id','123554348908');\n$request->addApiParam('media_type','video');\n$request->addApiParam('video_file_url','http://ae-cn.alicdn.com/kddd6bep.mp4');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.ugc.product.video.upload\");\nrequest.AddApiParameter(\"product_id\", \"123554348908\");\nrequest.AddApiParameter(\"media_type\", \"video\");\nrequest.AddApiParameter(\"video_file_url\", \"http://ae-cn.alicdn.com/kddd6bep.mp4\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.ugc.product.video.upload')\nrequest.add_api_parameter(\"product_id\", \"123554348908\")\nrequest.add_api_parameter(\"media_type\", \"video\")\nrequest.add_api_parameter(\"video_file_url\", \"http://ae-cn.alicdn.com/kddd6bep.mp4\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.ugc.product.video.upload')\nrequest.add_api_param('product_id', '123554348908')\nrequest.add_api_param('media_type', 'video')\nrequest.add_api_param('video_file_url', 'http://ae-cn.alicdn.com/kddd6bep.mp4')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.ugc.product.video.upload' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791366012243' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'product_id=123554348908' \\\n-d 'media_type=video' \\\n-d 'video_file_url=http%3A%2F%2Fae-cn.alicdn.com%2Fkddd6bep.mp4' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 307,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_ugc_product_video_upload_response\": {\n    \"result\": {\n      \"data\": \"productId:123412314131\",\n      \"success\": \"true\",\n      \"message\": \"upload publish\"\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"result\": {\n    \"data\": \"productId:123412314131\",\n    \"success\": \"true\",\n    \"message\": \"upload publish\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 307
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 308
+   },
+   "lastModified": "2022-04-06 09:21:19",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 2473111,
+      "data": [],
+      "children": [],
+      "name": "product_id",
+      "id": 308,
+      "type": "Number",
+      "required": true,
+      "desc": "商品id"
+     },
+     {
+      "treeId": 2473112,
+      "data": [],
+      "children": [],
+      "name": "media_type",
+      "id": 308,
+      "type": "String",
+      "required": true,
+      "desc": "表示更新主图视频"
+     },
+     {
+      "treeId": 2473113,
+      "data": [],
+      "children": [],
+      "name": "video_file_url",
+      "id": 308,
+      "type": "String",
+      "required": true,
+      "desc": "视频地址，后缀以视频格式结束，视频大小2G，视频格式wmv,avi,mpg,mpeg,3gp,mov,mp4,flv,f4v,m4v,m2t,mts,rmvb,vob,mkv"
+     }
+    ],
+    "id": 308
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 2937,
+   "desc": "根据商品id和视频url完成商品头图视频的更新",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 2473114,
+      "data": [],
+      "children": [
+       {
+        "treeId": 2473115,
+        "data": [],
+        "children": [],
+        "name": "data",
+        "id": 730,
+        "type": "String",
+        "required": false,
+        "desc": "数据"
+       },
+       {
+        "treeId": 2473116,
+        "data": [],
+        "children": [],
+        "name": "message",
+        "id": 730,
+        "type": "String",
+        "required": false,
+        "desc": "消息"
+       },
+       {
+        "treeId": 2473117,
+        "data": [],
+        "children": [],
+        "name": "success",
+        "id": 730,
+        "type": "Boolean",
+        "required": false,
+        "desc": "是否成功"
+       }
+      ],
+      "name": "result",
+      "id": 730,
+      "type": "Object",
+      "required": false,
+      "desc": "返回"
+     }
+    ],
+    "id": 730
+   }
+  }
+ ]
+}

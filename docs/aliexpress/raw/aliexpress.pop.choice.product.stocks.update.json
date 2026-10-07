@@ -1,0 +1,575 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 1421,
+ "lastModified": "2023-09-25 19:35:21",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 5048,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 1421,
+   "errorCodes": {
+    "data": [
+     {
+      "codeDesc": "update stock error，try later",
+      "code": "200005",
+      "data": [],
+      "solution": "更新库存失败，请自行检查：1、当前编辑的商品id是否为真实存在商品;2、检查商品是否在大促活动，库存有只增不减规则要求",
+      "id": 1934
+     },
+     {
+      "codeDesc": "No JIT warehouse to edit inventory",
+      "code": "200011",
+      "data": [],
+      "solution": "非JIT仓库库存不可编辑",
+      "id": 1934
+     },
+     {
+      "codeDesc": "The SKU logistics attribute component has been updated; please refresh the page and fill in the details again.",
+      "code": "CHK_SKU_LOGISTIC_ATTR_EMPTY",
+      "data": [],
+      "solution": "SKU物流属性组件升级，请刷新页面后重新填写。",
+      "id": 1934
+     }
+    ],
+    "id": 1934
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 1933
+   },
+   "title": "半托管库存编辑接口",
+   "path": "aliexpress.pop.choice.product.stocks.update",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "{}",
+        "required": true,
+        "paramType": "4",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "product_id",
+          "demo": "1234",
+          "required": true,
+          "paramType": "2",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4186413,
+          "apiId": "303845",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "productId",
+          "parentId": 4186412,
+          "dataSecurityLevel": "S2",
+          "serviceParamPath": "java.lang.Long",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"商品id\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "success",
+          "demo": "true",
+          "required": true,
+          "paramType": "3",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4186414,
+          "apiId": "303845",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "success",
+          "parentId": 4186412,
+          "dataSecurityLevel": "S2",
+          "serviceParamPath": "java.lang.Boolean",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"请求结果\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 4186412,
+        "apiId": "303845",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "S2",
+        "serviceParamPath": "com.aliexpress.icopenapi.product.domain.common.ProductApiResponseDTO",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"请求结果\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "3",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "pop_choice_sku_stock_list",
+        "demo": "[]",
+        "required": true,
+        "paramType": "Object[]",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "3",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "pop_choice_sku_warehouse_stock_list",
+          "demo": "[]",
+          "required": true,
+          "paramType": "Object[]",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [
+           {
+            "serviceParamHttpType": "",
+            "serviceParamType": "1",
+            "hitLog": null,
+            "defaultValue": "",
+            "previewDemo": "",
+            "maxSize": "",
+            "paramName": "sellable_quantity",
+            "demo": "100",
+            "required": true,
+            "paramType": "Number",
+            "mappingValue": "",
+            "minValue": null,
+            "dataMaskUrl": "",
+            "enumValue": "",
+            "children": [],
+            "maxListSize": "",
+            "id": 4186402,
+            "apiId": "303845",
+            "docVisible": true,
+            "paramOrder": "",
+            "moreLimit": "",
+            "maxValue": null,
+            "paramFrom": "1",
+            "sensitiveDataTag": "",
+            "maskField": "",
+            "serviceParamName": "sellableQuantity",
+            "parentId": 4186399,
+            "dataSecurityLevel": "S2",
+            "serviceParamPath": "java.lang.Long",
+            "mappingType": "1",
+            "regexExpression": "",
+            "constantValue": "",
+            "desc": "[{\"zh_CN\":\"库存数量 >=0\"}]"
+           },
+           {
+            "serviceParamHttpType": "",
+            "serviceParamType": "1",
+            "hitLog": null,
+            "defaultValue": "",
+            "previewDemo": "",
+            "maxSize": "",
+            "paramName": "warehouse_code",
+            "demo": "test-001JIT",
+            "required": true,
+            "paramType": "String",
+            "mappingValue": "",
+            "minValue": null,
+            "dataMaskUrl": "",
+            "enumValue": "",
+            "children": [],
+            "maxListSize": "",
+            "id": 4186403,
+            "apiId": "303845",
+            "docVisible": true,
+            "paramOrder": "",
+            "moreLimit": "",
+            "maxValue": null,
+            "paramFrom": "1",
+            "sensitiveDataTag": "",
+            "maskField": "",
+            "serviceParamName": "warehouseCode",
+            "parentId": 4186399,
+            "dataSecurityLevel": "S2",
+            "serviceParamPath": "java.lang.String",
+            "mappingType": "1",
+            "regexExpression": "",
+            "constantValue": "",
+            "desc": "[{\"zh_CN\":\"库存编码\"}]"
+           }
+          ],
+          "maxListSize": "",
+          "id": 4186399,
+          "apiId": "303845",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "1",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "popChoiceSkuWarehouseStockList",
+          "parentId": 4186398,
+          "dataSecurityLevel": "S2",
+          "serviceParamPath": "java.util.List<com.aliexpress.icopenapi.product.popchoice.domain.PopChoiceSkuWarehouseStock>",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"仓库库存列表\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "sku_id",
+          "demo": "123",
+          "required": true,
+          "paramType": "String",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 4186404,
+          "apiId": "303845",
+          "docVisible": true,
+          "paramOrder": "",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "1",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "skuId",
+          "parentId": 4186398,
+          "dataSecurityLevel": "S2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"sku id\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 4186398,
+        "apiId": "303845",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "popChoiceSkuStockList",
+        "parentId": 4186394,
+        "dataSecurityLevel": "S2",
+        "serviceParamPath": "java.util.List<com.aliexpress.icopenapi.product.popchoice.domain.PopChoiceSkuStockDTO>",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"sku列表\"}]"
+       },
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "1",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "product_id",
+        "demo": "123",
+        "required": true,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 4186405,
+        "apiId": "303845",
+        "docVisible": true,
+        "paramOrder": "",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "productId",
+        "parentId": 4186394,
+        "dataSecurityLevel": "S2",
+        "serviceParamPath": "java.lang.Long",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"商品ID\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.pop.choice.product.stocks.update\");\nrequest.addApiParameter(\"pop_choice_sku_stock_list\", \"[{\\\"sku_id\\\":\\\"123\\\",\\\"pop_choice_sku_warehouse_stock_list\\\":[{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"},{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"}]}]\");\nrequest.addApiParameter(\"product_id\", \"123\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.pop.choice.product.stocks.update');\n$request->addApiParam('pop_choice_sku_stock_list','[{\\\"sku_id\\\":\\\"123\\\",\\\"pop_choice_sku_warehouse_stock_list\\\":[{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"},{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"}]}]');\n$request->addApiParam('product_id','123');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.pop.choice.product.stocks.update\");\nrequest.AddApiParameter(\"pop_choice_sku_stock_list\", \"[{\\\"sku_id\\\":\\\"123\\\",\\\"pop_choice_sku_warehouse_stock_list\\\":[{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"},{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"}]}]\");\nrequest.AddApiParameter(\"product_id\", \"123\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.pop.choice.product.stocks.update')\nrequest.add_api_parameter(\"pop_choice_sku_stock_list\", \"[{\\\"sku_id\\\":\\\"123\\\",\\\"pop_choice_sku_warehouse_stock_list\\\":[{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"},{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"}]}]\")\nrequest.add_api_parameter(\"product_id\", \"123\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.pop.choice.product.stocks.update')\nrequest.add_api_param('pop_choice_sku_stock_list', '[{\\\"sku_id\\\":\\\"123\\\",\\\"pop_choice_sku_warehouse_stock_list\\\":[{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"},{\\\"warehouse_code\\\":\\\"test-001JIT\\\",\\\"sellable_quantity\\\":\\\"100\\\"}]}]')\nrequest.add_api_param('product_id', '123')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.pop.choice.product.stocks.update' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365797736' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'pop_choice_sku_stock_list=%5B%7B%22sku_id%22%3A%22123%22%2C%22pop_choice_sku_warehouse_stock_list%22%3A%5B%7B%22warehouse_code%22%3A%22test-001JIT%22%2C%22sellable_quantity%22%3A%22100%22%7D%2C%7B%22warehouse_code%22%3A%22test-001JIT%22%2C%22sellable_quantity%22%3A%22100%22%7D%5D%7D%5D' \\\n-d 'product_id=123' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 1932,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_pop_choice_product_stocks_update_response\": {\n    \"result\": {\n      \"success\": \"true\",\n      \"product_id\": \"1234\"\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"result\": {\n    \"success\": \"true\",\n    \"product_id\": \"1234\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 1932
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 1933
+   },
+   "lastModified": "2023-09-25 19:35:21",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 4186398,
+      "data": [],
+      "children": [
+       {
+        "treeId": 4186399,
+        "data": [],
+        "children": [
+         {
+          "treeId": 4186402,
+          "data": [],
+          "children": [],
+          "name": "sellable_quantity",
+          "id": 1933,
+          "type": "Number",
+          "required": true,
+          "desc": "库存数量 >=0"
+         },
+         {
+          "treeId": 4186403,
+          "data": [],
+          "children": [],
+          "name": "warehouse_code",
+          "id": 1933,
+          "type": "String",
+          "required": true,
+          "desc": "库存编码"
+         }
+        ],
+        "name": "pop_choice_sku_warehouse_stock_list",
+        "id": 1933,
+        "type": "Object[]",
+        "required": true,
+        "desc": "仓库库存列表"
+       },
+       {
+        "treeId": 4186404,
+        "data": [],
+        "children": [],
+        "name": "sku_id",
+        "id": 1933,
+        "type": "String",
+        "required": true,
+        "desc": "sku id"
+       }
+      ],
+      "name": "pop_choice_sku_stock_list",
+      "id": 1933,
+      "type": "Object[]",
+      "required": true,
+      "desc": "sku列表"
+     },
+     {
+      "treeId": 4186405,
+      "data": [],
+      "children": [],
+      "name": "product_id",
+      "id": 1933,
+      "type": "Number",
+      "required": true,
+      "desc": "商品ID"
+     }
+    ],
+    "id": 1933
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 5048,
+   "desc": "半托管库存编辑接口",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 4186412,
+      "data": [],
+      "children": [
+       {
+        "treeId": 4186413,
+        "data": [],
+        "children": [],
+        "name": "product_id",
+        "id": 1935,
+        "type": "Number",
+        "required": true,
+        "desc": "商品id"
+       },
+       {
+        "treeId": 4186414,
+        "data": [],
+        "children": [],
+        "name": "success",
+        "id": 1935,
+        "type": "Boolean",
+        "required": true,
+        "desc": "请求结果"
+       }
+      ],
+      "name": "result",
+      "id": 1935,
+      "type": "Object",
+      "required": true,
+      "desc": "请求结果"
+     }
+    ],
+    "id": 1935
+   }
+  }
+ ]
+}

@@ -2,6 +2,11 @@
 
 import { http } from './client'
 import type {
+  CatalogBadge,
+  CatalogDetail,
+  CatalogPage,
+  CatalogSupplier,
+  FxRate,
   AliexpressCompareResult,
   AliexpressCountry,
   AliexpressApiStatus,
@@ -315,6 +320,52 @@ export const api = {
     http.get<AliexpressCategoriesResult>(
       `/v1/aliexpress/categories?parent_id=${parentId}`,
     ),
+
+  // ─── Catalog: the consultation browse (per market, cache-only) ──
+
+  catalogBrowse: (filters: {
+    keyword?: string
+    country?: string
+    category_id?: number
+    sort?: string
+    page?: number
+    page_size?: number
+  }) => {
+    const q = new URLSearchParams()
+    if (filters.keyword) q.set('keyword', filters.keyword)
+    if (filters.country) q.set('country', filters.country)
+    if (filters.category_id) q.set('category_id', String(filters.category_id))
+    if (filters.sort) q.set('sort', filters.sort)
+    if (filters.page) q.set('page', String(filters.page))
+    if (filters.page_size) q.set('page_size', String(filters.page_size))
+    return http.get<CatalogPage>(`/v1/aliexpress/catalog?${q}`)
+  },
+
+  catalogBadges: (country: string, productIds: string[]) =>
+    http.post<{ country: string; badges: CatalogBadge[] }>(
+      '/v1/aliexpress/catalog/badges',
+      { country, product_ids: productIds },
+    ),
+
+  catalogSuppliers: (productId: string, country: string, skuId = '') =>
+    http.get<{ product_id: string; country: string; sku_id: string; suppliers: CatalogSupplier[] }>(
+      `/v1/aliexpress/catalog/suppliers?${new URLSearchParams({
+        product_id: productId,
+        country,
+        ...(skuId && { sku_id: skuId }),
+      })}`,
+    ),
+
+  catalogProduct: (productId: string, country: string, skuId = '') =>
+    http.get<CatalogDetail>(
+      `/v1/aliexpress/catalog/product/${encodeURIComponent(productId)}?${new URLSearchParams({
+        country,
+        ...(skuId && { sku_id: skuId }),
+      })}`,
+    ),
+
+  fxRate: (base: string, to: string) =>
+    http.get<FxRate>(`/v1/fx/rate?${new URLSearchParams({ base, to })}`),
 }
 
 interface CartItemResponse {

@@ -25,15 +25,12 @@ from mape.core.contracts import (
 )
 from mape.market.arbitrage import scan_products
 from mape.market.context import market_of
-from mape.market.freight import (
-    choose_delivery_option, freight_quoter_for, parse_freight_options,
-)
+from mape.market.freight import freight_quoter_for
 from mape.persistence import (
     SqliteOrderRepository, create_engine_from_config, run_migrations,
 )
 from mape.runtime.dropship import DropshipOrchestrator
 from mape.runtime.order_flow import OrderFlow
-from mape.security.audit import AuditLog  # noqa: F401 — Tracer deps
 from mape.debug.trace import Tracer
 from mape.translator.aliexpress import AliexpressTranslator
 

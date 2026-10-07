@@ -6,6 +6,7 @@ the ones frontend/src/api/types.ts promises.
 """
 
 from decimal import Decimal as D
+from decimal import Decimal as _D
 
 FAKE_CHEAPEST_OFFER = {
     "itemId": "1001",
@@ -435,3 +436,36 @@ class TestCashFlow:
             json={"sale_price_cents": 10000, "supplier_cost_cents": 3000},
         )
         assert response.status_code == 403
+
+
+class TestFxRate:
+    """The catalog's BRL badge — live FX over HTTP (the service
+    patched on state; unit tests never dial the network)."""
+
+    def test_rate_with_source_and_age(self, admin_client):
+        from mape.market.fx import FxQuote
+        import time as _t
+
+        class FakeFx:
+            def rate(self, base, quote):
+                return FxQuote(
+                    base, quote, _D("5.4213"), _t.time(), "stub",
+                )
+
+        admin_client.app.state.mape.fx = FakeFx()
+        r = admin_client.get("/v1/fx/rate", params={"base": "USD", "to": "BRL"})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["base"] == "USD" and body["quote"] == "BRL"
+        assert body["rate"] == "5.4213"
+        assert body["source"] == "stub"
+        assert body["age_seconds"] < 5
+
+    def test_offline_is_503_not_a_lie(self, admin_client):
+        class DeadFx:
+            def rate(self, base, quote):
+                raise RuntimeError("sem câmbio")
+
+        admin_client.app.state.mape.fx = DeadFx()
+        r = admin_client.get("/v1/fx/rate", params={"base": "USD", "to": "BRL"})
+        assert r.status_code == 503

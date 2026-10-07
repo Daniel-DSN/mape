@@ -1,0 +1,369 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 491,
+ "lastModified": "2022-03-29 17:31:53",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 3223,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 491,
+   "errorCodes": {
+    "data": [],
+    "id": null
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 155
+   },
+   "title": "批量获取线上发货标签",
+   "path": "aliexpress.logistics.redefining.getprintinfos",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "",
+        "required": false,
+        "paramType": "1",
+        "mappingValue": "result",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 1455586,
+        "apiId": "167323",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "java.util.Map<java.lang.String, java.lang.Object>",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"通过国际订单号获取的body内容用base64转码后生成运单标签的pdf字节流。\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "print_detail",
+        "demo": "false",
+        "required": false,
+        "paramType": "Boolean",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 1455582,
+        "apiId": "167323",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "printDetail",
+        "parentId": 1455581,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.Boolean",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"print detail\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "4",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "warehouse_order_query_d_t_os",
+        "demo": "",
+        "required": true,
+        "paramType": "Object[]",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "3",
+          "serviceParamType": "1",
+          "hitLog": false,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "international_logistics_id",
+          "demo": "RE700150389CN",
+          "required": true,
+          "paramType": "String",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 1455584,
+          "apiId": "167323",
+          "docVisible": false,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "1",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "internationalLogisticsId",
+          "parentId": 1455583,
+          "dataSecurityLevel": "",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"international logistics waybill ID\"}]"
+         },
+         {
+          "serviceParamHttpType": "3",
+          "serviceParamType": "1",
+          "hitLog": false,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "id",
+          "demo": "123432423",
+          "required": false,
+          "paramType": "Number",
+          "mappingValue": "",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 1455585,
+          "apiId": "167323",
+          "docVisible": false,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "1",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "id",
+          "parentId": 1455583,
+          "dataSecurityLevel": "",
+          "serviceParamPath": "java.lang.Long",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"id is optional\"}]"
+         }
+        ],
+        "maxListSize": "200",
+        "id": 1455583,
+        "apiId": "167323",
+        "docVisible": false,
+        "paramOrder": "0",
+        "moreLimit": "Max List Size:200",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "warehouseOrderQueryDTOs",
+        "parentId": 1455581,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "com.alibaba.intl.ae.biz.aeop.share.dataobject.logistics.AeopWarehouseOrderQueryPdfRequest[]",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"12345\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.logistics.redefining.getprintinfos\");\nrequest.addApiParameter(\"print_detail\", \"false\");\nrequest.addApiParameter(\"warehouse_order_query_d_t_os\", \"[{\\\"international_logistics_id\\\":\\\"RE700150389CN\\\",\\\"id\\\":\\\"123432423\\\"}]\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.logistics.redefining.getprintinfos');\n$request->addApiParam('print_detail','false');\n$request->addApiParam('warehouse_order_query_d_t_os','[{\\\"international_logistics_id\\\":\\\"RE700150389CN\\\",\\\"id\\\":\\\"123432423\\\"}]');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.logistics.redefining.getprintinfos\");\nrequest.AddApiParameter(\"print_detail\", \"false\");\nrequest.AddApiParameter(\"warehouse_order_query_d_t_os\", \"[{\\\"international_logistics_id\\\":\\\"RE700150389CN\\\",\\\"id\\\":\\\"123432423\\\"}]\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.logistics.redefining.getprintinfos')\nrequest.add_api_parameter(\"print_detail\", \"false\")\nrequest.add_api_parameter(\"warehouse_order_query_d_t_os\", \"[{\\\"international_logistics_id\\\":\\\"RE700150389CN\\\",\\\"id\\\":\\\"123432423\\\"}]\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.logistics.redefining.getprintinfos')\nrequest.add_api_param('print_detail', 'false')\nrequest.add_api_param('warehouse_order_query_d_t_os', '[{\\\"international_logistics_id\\\":\\\"RE700150389CN\\\",\\\"id\\\":\\\"123432423\\\"}]')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.logistics.redefining.getprintinfos' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365551748' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'print_detail=false' \\\n-d 'warehouse_order_query_d_t_os=%5B%7B%22international_logistics_id%22%3A%22RE700150389CN%22%2C%22id%22%3A%22123432423%22%7D%5D' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 154,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_logistics_redefining_getprintinfos_response\": {},\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 154
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 155
+   },
+   "lastModified": "2022-03-29 17:31:53",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 1455582,
+      "data": [],
+      "children": [],
+      "name": "print_detail",
+      "id": 155,
+      "type": "Boolean",
+      "required": false,
+      "desc": "print detail"
+     },
+     {
+      "treeId": 1455583,
+      "data": [],
+      "children": [
+       {
+        "treeId": 1455584,
+        "data": [],
+        "children": [],
+        "name": "international_logistics_id",
+        "id": 155,
+        "type": "String",
+        "required": true,
+        "desc": "international logistics waybill ID"
+       },
+       {
+        "treeId": 1455585,
+        "data": [],
+        "children": [],
+        "name": "id",
+        "id": 155,
+        "type": "Number",
+        "required": false,
+        "desc": "id is optional"
+       }
+      ],
+      "name": "warehouse_order_query_d_t_os",
+      "id": 155,
+      "type": "Object[]",
+      "required": true,
+      "desc": "12345"
+     }
+    ],
+    "id": 155
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 3223,
+   "desc": "批量获取线上发货标签(线上物流发货专用接口)",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 1455586,
+      "data": [],
+      "children": [],
+      "name": "result",
+      "id": 758,
+      "type": "String",
+      "required": false,
+      "desc": "通过国际订单号获取的body内容用base64转码后生成运单标签的pdf字节流。"
+     }
+    ],
+    "id": 758
+   }
+  }
+ ]
+}

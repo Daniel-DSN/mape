@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ...security.auth import User
@@ -335,3 +335,27 @@ def cash_flow(
         user=user.email, tenant=user.tenant_id,
     )
     return _cash_flow_out(result)
+
+
+@router.get("/fx/rate")
+def fx_rate(
+    base: str = Query(min_length=3, max_length=3),
+    to: str = Query(min_length=3, max_length=3),
+    user: User = Depends(action_user(Action.VIEW_PRODUCTS)),
+    state: AppState = Depends(get_state),
+) -> dict:
+    """Live FX (AwesomeAPI → ECB, 1h cache) — the catalog's BRL badge.
+
+    The honest conversion: the market's local price → the home
+    currency, with the source and the rate's age for the UI."""
+    try:
+        quote = state.fx.rate(base, to)
+    except Exception as exc:
+        # The badge is ADVICE: any failure of the rate service is the
+        # honest 503 ("câmbio indisponível"), never a crashed page.
+        raise HTTPException(status_code=503, detail=str(exc))
+    return {
+        "base": quote.base, "quote": quote.quote,
+        "rate": str(quote.rate), "source": quote.source,
+        "age_seconds": round(quote.age_seconds),
+    }

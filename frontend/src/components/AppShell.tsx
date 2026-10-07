@@ -8,7 +8,7 @@ import { useAuth, useHealth, useLogout } from '../hooks/useMape'
 type Role = 'admin' | 'operador' | 'contador'
 
 const NAV: Array<{ to: string; label: string; end?: boolean; roles: Role[] }> = [
-  { to: '/catalog', label: 'Catalog', end: true, roles: ['admin'] },
+  { to: '/catalog', label: 'Catalog', end: true, roles: ['admin', 'operador', 'contador'] },
   { to: '/search', label: 'Buscar', roles: ['admin', 'operador', 'contador'] },
   { to: '/apis', label: 'APIs', roles: ['admin', 'operador', 'contador'] },
   { to: '/trends', label: 'Trends', roles: ['admin'] },

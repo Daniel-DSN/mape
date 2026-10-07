@@ -9,8 +9,6 @@ The idempotency proofs the spec demands:
   DELIVERED back to SHIPPED
 """
 
-import pytest
-
 from mape.core.contracts import (
     FulfillmentState, PaymentState, StoredOrder,
 )

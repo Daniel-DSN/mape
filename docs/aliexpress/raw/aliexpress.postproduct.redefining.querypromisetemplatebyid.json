@@ -1,0 +1,461 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 690,
+ "lastModified": "2022-04-07 16:13:21",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 1960,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 690,
+   "errorCodes": {
+    "data": [],
+    "id": null
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 431
+   },
+   "title": "服务模板查询",
+   "path": "aliexpress.postproduct.redefining.querypromisetemplatebyid",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "",
+        "required": false,
+        "paramType": "4",
+        "mappingValue": "result",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "3",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "template_list",
+          "demo": "",
+          "required": false,
+          "paramType": "9",
+          "mappingValue": "result->template_list",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [
+           {
+            "serviceParamHttpType": "",
+            "serviceParamType": "1",
+            "hitLog": null,
+            "defaultValue": "",
+            "previewDemo": "",
+            "maxSize": "",
+            "paramName": "id",
+            "demo": "551040",
+            "required": false,
+            "paramType": "2",
+            "mappingValue": "result->template_list->id",
+            "minValue": null,
+            "dataMaskUrl": "",
+            "enumValue": "",
+            "children": [],
+            "maxListSize": "",
+            "id": 949808,
+            "apiId": "150414",
+            "docVisible": null,
+            "paramOrder": "100",
+            "moreLimit": "",
+            "maxValue": null,
+            "paramFrom": "2",
+            "sensitiveDataTag": "",
+            "maskField": "",
+            "serviceParamName": "id",
+            "parentId": 949807,
+            "dataSecurityLevel": "s2",
+            "serviceParamPath": "long",
+            "mappingType": "1",
+            "regexExpression": "",
+            "constantValue": "",
+            "desc": "[{\"zh_CN\":\"模板id\"}]"
+           },
+           {
+            "serviceParamHttpType": "",
+            "serviceParamType": "1",
+            "hitLog": null,
+            "defaultValue": "",
+            "previewDemo": "",
+            "maxSize": "",
+            "paramName": "name",
+            "demo": "海外仓退货模板",
+            "required": false,
+            "paramType": "1",
+            "mappingValue": "result->template_list->name",
+            "minValue": null,
+            "dataMaskUrl": "",
+            "enumValue": "",
+            "children": [],
+            "maxListSize": "",
+            "id": 949809,
+            "apiId": "150414",
+            "docVisible": null,
+            "paramOrder": "100",
+            "moreLimit": "",
+            "maxValue": null,
+            "paramFrom": "2",
+            "sensitiveDataTag": "",
+            "maskField": "",
+            "serviceParamName": "name",
+            "parentId": 949807,
+            "dataSecurityLevel": "s2",
+            "serviceParamPath": "java.lang.String",
+            "mappingType": "1",
+            "regexExpression": "",
+            "constantValue": "",
+            "desc": "[{\"zh_CN\":\"模板名称\"}]"
+           }
+          ],
+          "maxListSize": "",
+          "id": 949807,
+          "apiId": "150414",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "templateList",
+          "parentId": 949806,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.util.List",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"模板列表\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "error_code",
+          "demo": "16009999",
+          "required": false,
+          "paramType": "2",
+          "mappingValue": "result->error_code",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 949810,
+          "apiId": "150414",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "errorCode",
+          "parentId": 949806,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.Integer",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"错误代码\"}]"
+         },
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "error_message",
+          "demo": "系统异常！",
+          "required": false,
+          "paramType": "1",
+          "mappingValue": "result->error_message",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 949811,
+          "apiId": "150414",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "errorMessage",
+          "parentId": 949806,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "java.lang.String",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"错误信息\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 949806,
+        "apiId": "150414",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "com.aliexpress.icopenapi.promisetemplate.domain.AeopPromiseTemplateResponse",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"result\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "template_id",
+        "demo": "-1",
+        "required": false,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 949805,
+        "apiId": "150414",
+        "docVisible": false,
+        "paramOrder": "1",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.Long",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"输入服务模板编号。注：输入为-1时，获取所有服务模板列表。\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.postproduct.redefining.querypromisetemplatebyid\");\nrequest.addApiParameter(\"template_id\", \"-1\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.postproduct.redefining.querypromisetemplatebyid');\n$request->addApiParam('template_id','-1');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.postproduct.redefining.querypromisetemplatebyid\");\nrequest.AddApiParameter(\"template_id\", \"-1\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.postproduct.redefining.querypromisetemplatebyid')\nrequest.add_api_parameter(\"template_id\", \"-1\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.postproduct.redefining.querypromisetemplatebyid')\nrequest.add_api_param('template_id', '-1')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.postproduct.redefining.querypromisetemplatebyid' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365895752' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'template_id=-1' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 430,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\",\n  \"aliexpress_postproduct_redefining_querypromisetemplatebyid_response\": {\n    \"result\": {\n      \"error_message\": \"系统异常！\",\n      \"template_list\": [\n        {\n          \"name\": \"海外仓退货模板\",\n          \"id\": \"551040\"\n        }\n      ],\n      \"error_code\": \"16009999\"\n    }\n  }\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"result\": {\n    \"error_message\": \"系统异常！\",\n    \"template_list\": [\n      {\n        \"name\": \"海外仓退货模板\",\n        \"id\": \"551040\"\n      }\n    ],\n    \"error_code\": \"16009999\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 430
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 431
+   },
+   "lastModified": "2022-04-07 16:13:21",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 949805,
+      "data": [],
+      "children": [],
+      "name": "template_id",
+      "id": 431,
+      "type": "Number",
+      "required": false,
+      "desc": "输入服务模板编号。注：输入为-1时，获取所有服务模板列表。"
+     }
+    ],
+    "id": 431
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 1960,
+   "desc": "服务模板查询API",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 949806,
+      "data": [],
+      "children": [
+       {
+        "treeId": 949807,
+        "data": [],
+        "children": [
+         {
+          "treeId": 949808,
+          "data": [],
+          "children": [],
+          "name": "id",
+          "id": 722,
+          "type": "Number",
+          "required": false,
+          "desc": "模板id"
+         },
+         {
+          "treeId": 949809,
+          "data": [],
+          "children": [],
+          "name": "name",
+          "id": 722,
+          "type": "String",
+          "required": false,
+          "desc": "模板名称"
+         }
+        ],
+        "name": "template_list",
+        "id": 722,
+        "type": "Object[]",
+        "required": false,
+        "desc": "模板列表"
+       },
+       {
+        "treeId": 949810,
+        "data": [],
+        "children": [],
+        "name": "error_code",
+        "id": 722,
+        "type": "Number",
+        "required": false,
+        "desc": "错误代码"
+       },
+       {
+        "treeId": 949811,
+        "data": [],
+        "children": [],
+        "name": "error_message",
+        "id": 722,
+        "type": "String",
+        "required": false,
+        "desc": "错误信息"
+       }
+      ],
+      "name": "result",
+      "id": 722,
+      "type": "Object",
+      "required": false,
+      "desc": "result"
+     }
+    ],
+    "id": 722
+   }
+  }
+ ]
+}

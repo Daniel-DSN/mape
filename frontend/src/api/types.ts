@@ -423,3 +423,89 @@ export interface AliexpressCompareResult {
   countries: string[]
   rows: AliexpressCompareRow[]
 }
+
+// ─── Catalog (consultation browse, per market) ───────────────────
+
+export interface CatalogProduct {
+  product_id: string
+  title: string
+  cost_cents: number
+  currency: string
+  images: string[]
+  orders_count: number | null
+  rating: number | null
+  stock: number | null
+  moq: number
+  shipping_days_max: number
+}
+
+export interface CatalogPage {
+  country: string
+  currency: string
+  sort: string
+  page: number
+  page_size: number
+  has_more: boolean
+  products: CatalogProduct[]
+}
+
+export interface CatalogBadge {
+  product_id: string
+  quotable: boolean
+  has_local: boolean
+  local_freight_cents: number | null
+  local_min_days: number | null
+  intl_freight_cents: number | null
+  stock: number | null
+  currency: string
+}
+
+export interface CatalogSupplier {
+  code: string
+  company: string
+  ship_from_country: string
+  is_local: boolean
+  freight_cents: number
+  currency: string
+  min_days: number
+  max_days: number
+  tracking: boolean
+  available_stock: number | null
+}
+
+export interface CatalogVariant {
+  sku_id: string
+  sku_attr: string
+  price_cents: number
+  stock: number | null
+  currency: string
+}
+
+export interface CatalogDetail {
+  product_id: string
+  country: string
+  title: string
+  cost_cents: number
+  currency: string
+  images: string[]
+  variants: CatalogVariant[]
+  sku_id: string
+  sku_attr: string
+  sku_stock: number | null
+  min_sku_stock: number | null
+  store_name: string
+  store_rating: number | null
+  shipping_days_min: number
+  shipping_days_max: number
+  dimensions: string
+  orders_count: number | null
+  rating: number | null
+}
+
+export interface FxRate {
+  base: string
+  quote: string
+  rate: string
+  source: string
+  age_seconds: number
+}

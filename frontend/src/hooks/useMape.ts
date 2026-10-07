@@ -11,7 +11,12 @@ The cache strategy mirrors the server:
 Mutations invalidate related queries automatically.
 */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { api } from '../api/endpoints'
 import type {
   ArbitrageOpportunity,
@@ -573,5 +578,78 @@ export function useAliexpressCompare(keyword: string, countries: string[]) {
     enabled:
       keyword.trim().length >= 2 && countries.length >= 2,
     staleTime: 5 * 60_000,
+  })
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CATALOG — the consultation browse (per market, cache-only)
+// ═══════════════════════════════════════════════════════════════
+
+export function useCatalogBrowse(filters: {
+  keyword: string
+  country: string
+  sort: string
+  enabled: boolean
+}) {
+  return useInfiniteQuery({
+    queryKey: ['catalog-browse', filters.country, filters.keyword, filters.sort],
+    queryFn: ({ pageParam }: { pageParam: number }) =>
+      api.catalogBrowse({
+        keyword: filters.keyword || undefined,
+        country: filters.country,
+        sort: filters.sort,
+        page: pageParam,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (
+      last: import('./../api/types').CatalogPage,
+    ): number | undefined =>
+      last.has_more ? last.page + 1 : undefined,
+    enabled: filters.enabled,
+    staleTime: 5 * 60_000,
+    retry: 0,
+  })
+}
+
+export function useCatalogBadges(
+  country: string, productIds: string[],
+) {
+  return useQuery({
+    queryKey: ['catalog-badges', country, [...productIds].sort().join(',')],
+    queryFn: () => api.catalogBadges(country, productIds),
+    enabled: productIds.length > 0,
+    staleTime: 10 * 60_000,
+  })
+}
+
+export function useCatalogSuppliers(
+  productId: string, country: string, skuId = '',
+) {
+  return useQuery({
+    queryKey: ['catalog-suppliers', productId, country, skuId],
+    queryFn: () => api.catalogSuppliers(productId, country, skuId),
+    enabled: productId.length > 0,
+    staleTime: 10 * 60_000,
+  })
+}
+
+export function useCatalogProduct(
+  productId: string, country: string, skuId = '',
+) {
+  return useQuery({
+    queryKey: ['catalog-product', productId, country, skuId],
+    queryFn: () => api.catalogProduct(productId, country, skuId),
+    enabled: productId.length > 0,
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useFxRate(base: string, to: string) {
+  return useQuery({
+    queryKey: ['fx-rate', base, to],
+    queryFn: () => api.fxRate(base, to),
+    enabled: base.length === 3 && to.length === 3 && base !== to,
+    staleTime: 60 * 60_000,
+    retry: 0,
   })
 }

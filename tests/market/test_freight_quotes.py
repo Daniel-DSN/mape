@@ -10,8 +10,7 @@ import pytest
 
 from mape.market.context import market_of
 from mape.market.freight import (
-    FreightQuote, choose_delivery_option, freight_quoter_for,
-    parse_freight_options,
+    choose_delivery_option, freight_quoter_for, parse_freight_options,
 )
 
 

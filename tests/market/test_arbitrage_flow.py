@@ -6,8 +6,7 @@ separate a cheap-but-undeliverable candidate from a real one.
 from decimal import Decimal as D
 
 from mape.market.arbitrage import (
-    ArbitrageOpportunity, MARGIN_FLOOR_PERCENT, compute_spread,
-    scan_products,
+    MARGIN_FLOOR_PERCENT, compute_spread, scan_products,
 )
 from mape.market.cash_flow import FEES, Channel
 from mape.market.order_router import (

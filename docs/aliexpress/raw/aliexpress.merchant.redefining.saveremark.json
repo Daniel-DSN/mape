@@ -1,0 +1,369 @@
+{
+ "score": "",
+ "sdkDownloadsLink": "https://ae-open-platform-public.oss-ap-southeast-1.aliyuncs.com/online/oss_1791349209950_0_rNk1.zip",
+ "suggestionList": [],
+ "id": 622,
+ "lastModified": "2022-04-02 13:51:29",
+ "testToolLink": "https://open.aliexpress.com/app/index.htm?spm=a2o9m.11193487.0.0.6dc86f3dXzVYCz#/api/test?",
+ "viewCount": 2230,
+ "authType": 1,
+ "apiList": [
+  {
+   "chargeable": false,
+   "method": "GET/POST",
+   "docId": 622,
+   "errorCodes": {
+    "data": [],
+    "id": null
+   },
+   "commonParameters": {
+    "data": [
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "app_key",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Unique app ID issued by AE Open Platform console when you apply for an app category"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "timestamp",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The time stamp of the request e.g. 2022-04-28 10:46:37 (TOP Protocol) or 1651113997000 (GOP Protocol), with less than 7200s difference from UTC time"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "access_token",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "API interface call credentials"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign_method",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "The HMAC hash algorithm you are using to calculate your signature"
+     },
+     {
+      "treeId": null,
+      "data": [],
+      "children": [],
+      "name": "sign",
+      "id": null,
+      "type": "String",
+      "required": true,
+      "desc": "Part of the authentication process that is used for identifying and verifying who is sending a request (click <a target='_blank' href='https://developers.aliexpress.com/doc.htm?docId=107468&docType=1'>here</a> for details)"
+     }
+    ],
+    "id": 344
+   },
+   "title": "记录订单备注信息",
+   "path": "aliexpress.merchant.redefining.saveremark",
+   "examples": {
+    "data": [
+     {
+      "output": [
+       {
+        "serviceParamHttpType": "",
+        "serviceParamType": "2",
+        "hitLog": null,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "result",
+        "demo": "",
+        "required": false,
+        "paramType": "4",
+        "mappingValue": "result",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [
+         {
+          "serviceParamHttpType": "",
+          "serviceParamType": "1",
+          "hitLog": null,
+          "defaultValue": "",
+          "previewDemo": "",
+          "maxSize": "",
+          "paramName": "error_code",
+          "demo": "0",
+          "required": false,
+          "paramType": "2",
+          "mappingValue": "result->error_code",
+          "minValue": null,
+          "dataMaskUrl": "",
+          "enumValue": "",
+          "children": [],
+          "maxListSize": "",
+          "id": 1274917,
+          "apiId": "160481",
+          "docVisible": null,
+          "paramOrder": "100",
+          "moreLimit": "",
+          "maxValue": null,
+          "paramFrom": "2",
+          "sensitiveDataTag": "",
+          "maskField": "",
+          "serviceParamName": "errorCode",
+          "parentId": 1274916,
+          "dataSecurityLevel": "s2",
+          "serviceParamPath": "int",
+          "mappingType": "1",
+          "regexExpression": "",
+          "constantValue": "",
+          "desc": "[{\"zh_CN\":\"errorCode\"}]"
+         }
+        ],
+        "maxListSize": "",
+        "id": 1274916,
+        "apiId": "160481",
+        "docVisible": null,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "2",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "s2",
+        "serviceParamPath": "com.aliexpress.seller.remark.service.dto.Result<T>",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"result\"}]"
+       }
+      ],
+      "input": [
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "biz_type",
+        "demo": "0",
+        "required": false,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 1274913,
+        "apiId": "160481",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "int",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"业务类型，默认为订单备注\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "remark_id",
+        "demo": "23432412341234",
+        "required": false,
+        "paramType": "Number",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 1274914,
+        "apiId": "160481",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.Long",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"备注Id\"}]"
+       },
+       {
+        "serviceParamHttpType": "3",
+        "serviceParamType": "1",
+        "hitLog": false,
+        "defaultValue": "",
+        "previewDemo": "",
+        "maxSize": "",
+        "paramName": "content",
+        "demo": "hello",
+        "required": false,
+        "paramType": "String",
+        "mappingValue": "",
+        "minValue": null,
+        "dataMaskUrl": "",
+        "enumValue": "",
+        "children": [],
+        "maxListSize": "",
+        "id": 1274915,
+        "apiId": "160481",
+        "docVisible": false,
+        "paramOrder": "100",
+        "moreLimit": "",
+        "maxValue": null,
+        "paramFrom": "1",
+        "sensitiveDataTag": "",
+        "maskField": "",
+        "serviceParamName": "",
+        "parentId": 0,
+        "dataSecurityLevel": "",
+        "serviceParamPath": "java.lang.String",
+        "mappingType": "1",
+        "regexExpression": "",
+        "constantValue": "",
+        "desc": "[{\"zh_CN\":\"备注内容\"}]"
+       }
+      ],
+      "data": [],
+      "requestCodes": [
+       {
+        "code": "IopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.setApiName(\"aliexpress.merchant.redefining.saveremark\");\nrequest.addApiParameter(\"biz_type\", \"0\");\nrequest.addApiParameter(\"remark_id\", \"23432412341234\");\nrequest.addApiParameter(\"content\", \"hello\");\nIopResponse response = client.execute(request, accessToken, Protocol.TOP);\nSystem.out.println(response.getBody());\nThread.sleep(10);\n",
+        "lang": "JAVA"
+       },
+       {
+        "code": "$c = new IopClient(url,appkey,appSecret);\n$request = new IopRequest('aliexpress.merchant.redefining.saveremark');\n$request->addApiParam('biz_type','0');\n$request->addApiParam('remark_id','23432412341234');\n$request->addApiParam('content','hello');\nvar_dump($c->execute($request, $accessToken));\n",
+        "lang": "PHP"
+       },
+       {
+        "code": "IIopClient client = new IopClient(url, appkey, appSecret);\nIopRequest request = new IopRequest();\nrequest.SetApiName(\"aliexpress.merchant.redefining.saveremark\");\nrequest.AddApiParameter(\"biz_type\", \"0\");\nrequest.AddApiParameter(\"remark_id\", \"23432412341234\");\nrequest.AddApiParameter(\"content\", \"hello\");\nIopResponse response = client.Execute(request, accessToken);\nConsole.WriteLine(response.IsError());\nConsole.WriteLine(response.Body);\n",
+        "lang": ".NET"
+       },
+       {
+        "code": "client = IopApiClient::Client.new(url, appkey, appSecret)\nrequest = IopApiClient::Request.new('aliexpress.merchant.redefining.saveremark')\nrequest.add_api_parameter(\"biz_type\", \"0\")\nrequest.add_api_parameter(\"remark_id\", \"23432412341234\")\nrequest.add_api_parameter(\"content\", \"hello\")\nresponse = client.execute(request, accessToken)\nputs response.success?\nputs response.body\n",
+        "lang": "RUBY"
+       },
+       {
+        "code": "client = iop.IopClient(url, appkey ,appSecret)\nrequest = iop.IopRequest('aliexpress.merchant.redefining.saveremark')\nrequest.add_api_param('biz_type', '0')\nrequest.add_api_param('remark_id', '23432412341234')\nrequest.add_api_param('content', 'hello')\nresponse = client.execute(request, access_token)\nprint(response.type)\nprint(response.body)\n",
+        "lang": "PYTHON"
+       },
+       {
+        "code": "curl -X POST url + 'aliexpress.merchant.redefining.saveremark' \\\n-H 'Content-Type:application/x-www-form-urlencoded;charset=utf-8' \\\n-d 'app_key=12345678' \\\n-d 'timestamp=1791365675761' \\\n-d 'access_token=37c66819338b4562e17675b8c5c4dbd0' \\\n-d 'sign_method=sha256' \\\n-d 'sign=D13F2A03BE94D9AAE9F933FFA7B13E0A5AD84A3DAEBC62A458A3C382EC2E91EC' \\\n-d 'biz_type=0' \\\n-d 'remark_id=23432412341234' \\\n-d 'content=hello' \\\n",
+        "lang": "CURL"
+       }
+      ],
+      "id": 343,
+      "complexResponseCode": "{\n  \"code\": \"0\",\n  \"aliexpress_merchant_redefining_saveremark_response\": {\n    \"result\": {\n      \"error_code\": \"0\"\n    }\n  },\n  \"request_id\": \"0ba2887315178178017221014\"\n}",
+      "title": "default demo example",
+      "content": "",
+      "responseCode": "{\n  \"result\": {\n    \"error_code\": \"0\"\n  },\n  \"code\": \"0\",\n  \"request_id\": \"0ba2887315178178017221014\"\n}"
+     }
+    ],
+    "id": 343
+   },
+   "endpointParams": {
+    "data": [],
+    "id": 344
+   },
+   "lastModified": "2022-04-02 13:51:29",
+   "parameters": {
+    "data": [
+     {
+      "treeId": 1274913,
+      "data": [],
+      "children": [],
+      "name": "biz_type",
+      "id": 344,
+      "type": "Number",
+      "required": false,
+      "desc": "业务类型，默认为订单备注"
+     },
+     {
+      "treeId": 1274914,
+      "data": [],
+      "children": [],
+      "name": "remark_id",
+      "id": 344,
+      "type": "Number",
+      "required": false,
+      "desc": "备注Id"
+     },
+     {
+      "treeId": 1274915,
+      "data": [],
+      "children": [],
+      "name": "content",
+      "id": 344,
+      "type": "String",
+      "required": false,
+      "desc": "备注内容"
+     }
+    ],
+    "id": 344
+   },
+   "introduction": {
+    "data": [],
+    "id": null
+   },
+   "views": 2230,
+   "desc": "记录订单备注信息",
+   "outputParameters": {
+    "data": [
+     {
+      "treeId": 1274916,
+      "data": [],
+      "children": [
+       {
+        "treeId": 1274917,
+        "data": [],
+        "children": [],
+        "name": "error_code",
+        "id": 770,
+        "type": "Number",
+        "required": false,
+        "desc": "errorCode"
+       }
+      ],
+      "name": "result",
+      "id": 770,
+      "type": "Object",
+      "required": false,
+      "desc": "result"
+     }
+    ],
+    "id": 770
+   }
+  }
+ ]
+}

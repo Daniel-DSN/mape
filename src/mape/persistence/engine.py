@@ -311,7 +311,8 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
     """
     aliexpress_products = """
         CREATE TABLE IF NOT EXISTS aliexpress_products (
-            product_id TEXT PRIMARY KEY,
+            product_id TEXT NOT NULL,
+            ship_to_country TEXT NOT NULL DEFAULT 'BR',
             title TEXT NOT NULL DEFAULT '',
             cost_cents INTEGER NOT NULL DEFAULT 0,
             currency TEXT NOT NULL DEFAULT 'BRL',
@@ -327,19 +328,34 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
             fetched_at REAL NOT NULL DEFAULT 0,
             fetched_keyword TEXT NOT NULL DEFAULT '',
             sku TEXT NOT NULL DEFAULT '',
-            fresh_until REAL NOT NULL DEFAULT 0
+            fresh_until REAL NOT NULL DEFAULT 0,
+            PRIMARY KEY (product_id, ship_to_country)
+        )
+    """
+    aliexpress_freight_cache = """
+        CREATE TABLE IF NOT EXISTS aliexpress_freight_cache (
+            product_id TEXT NOT NULL,
+            ship_to_country TEXT NOT NULL,
+            sku_id TEXT NOT NULL DEFAULT '',
+            options_json TEXT NOT NULL DEFAULT '[]',
+            fetched_at REAL NOT NULL DEFAULT 0,
+            fresh_until REAL NOT NULL DEFAULT 0,
+            PRIMARY KEY (product_id, ship_to_country, sku_id)
         )
     """
     indexes = (
         "CREATE INDEX IF NOT EXISTS idx_ae_products_keyword "
-        "ON aliexpress_products(fetched_keyword)",
+        "ON aliexpress_products(fetched_keyword, ship_to_country)",
         "CREATE INDEX IF NOT EXISTS idx_ae_products_fresh "
         "ON aliexpress_products(fresh_until)",
+        "CREATE INDEX IF NOT EXISTS idx_ae_freight_fresh "
+        "ON aliexpress_freight_cache(fresh_until)",
     )
     return [
         products, orders, postings, pipeline_states,
         pdv_sessions, pdv_movements, users, user_sessions,
-        user_apis, aliexpress_products, *indexes,
+        user_apis, aliexpress_products, aliexpress_freight_cache,
+        *indexes,
     ]
 
 
@@ -357,6 +373,33 @@ def run_migrations(engine: Engine) -> None:
     """
     dialect = engine.dialect.name
     with engine.begin() as conn:
+        # BEFORE any DDL: the AE product cache born with a
+        # single-column PK (product_id only) predates the per-country
+        # catalog — and the NEW indexes reference ship_to_country, so
+        # they would die against the old table. It is a CACHE (never
+        # the books): drop it here and the ddl_statements below create
+        # the market-keyed schema in its place.
+        if dialect == "sqlite":
+            cols = {
+                c["name"] for c in conn.execute(
+                    text("PRAGMA table_info(aliexpress_products)")
+                ).mappings().all()
+            }
+            if cols and "ship_to_country" not in cols:
+                conn.execute(text("DROP TABLE aliexpress_products"))
+        elif dialect == "postgresql":
+            exists = conn.execute(text(
+                "SELECT 1 FROM information_schema.tables "
+                "WHERE table_name = 'aliexpress_products'"
+            )).scalar()
+            has_country = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_name = 'aliexpress_products' "
+                "AND column_name = 'ship_to_country'"
+            )).scalar()
+            if exists and not has_country:
+                conn.execute(text("DROP TABLE aliexpress_products"))
+
         for statement in ddl_statements(dialect):
             conn.execute(text(statement))
 

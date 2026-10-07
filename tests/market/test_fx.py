@@ -9,7 +9,7 @@ import time
 import pytest
 
 from mape.market.context import DEFAULT_MARKET, market_of
-from mape.market.fx import ConversionUnavailable, FxQuote, FxService
+from mape.market.fx import ConversionUnavailable, FxService
 
 
 class _Resp:

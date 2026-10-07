@@ -52,6 +52,14 @@ class AliexpressProduct:
     expects to identify the exact SKU."""
     sku_count: int = 0
     """How many variants exist — 0/1 = single-variant (no ambiguity)."""
+    variants: tuple = ()
+    """The FULL variant census (detail views only): each entry
+    {sku_id, sku_attr, price_cents, stock, currency} — the
+    AliExpress-style selector reads it. Empty for search results."""
+    store_name: str = ""
+    """The seller's store (ae_store_info) — detail views."""
+    store_rating: float | None = None
+    """The store's aggregate score when the platform reports one."""
 
 
 def image_tuple(raw) -> tuple[str, ...]:
@@ -239,6 +247,35 @@ class AliexpressTranslator:
             or base.get("product_id")
             or ""
         )
+        # The variant census — the AliExpress-style selector reads it.
+        variants = tuple(sorted(
+            (
+                {
+                    "sku_id": str(s.get("sku_id") or ""),
+                    "sku_attr": str(s.get("sku_attr") or ""),
+                    "price_cents": to_cents(
+                        str(s.get("offer_sale_price") or "0")
+                    ),
+                    "stock": (
+                        int(s.get("sku_available_stock"))
+                        if str(
+                            s.get("sku_available_stock") or ""
+                        ).lstrip("-").isdigit() else None
+                    ),
+                    "currency": str(s.get("currency_code") or ""),
+                }
+                for s in skus
+            ),
+            key=lambda v: v["sku_id"],
+        ))
+
+        store = result.get("ae_store_info") or {}
+        store_rating = store.get("item_as_described_rating")
+        try:
+            store_rating = float(store_rating) if store_rating else None
+        except (TypeError, ValueError):
+            store_rating = None
+
         return AliexpressProduct(
             product_id=str(resolved_id),
             title=base.get("subject") or base.get("title") or "",
@@ -259,6 +296,9 @@ class AliexpressTranslator:
                 else None
             ),
             sku_count=len(skus),
+            variants=variants,
+            store_name=str(store.get("store_name") or ""),
+            store_rating=store_rating,
         )
 
     def _parse_one(self, p: dict, keywords: tuple) -> AliexpressProduct | None:

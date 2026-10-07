@@ -323,17 +323,38 @@ class ListingFactory:
         }
 
     def _get_country_cost(self, product_id: str, country: str) -> int | None:
-        """Get the cheapest supplier cost for delivery to a country."""
+        """Get the cheapest supplier cost for delivery to a country.
+
+        Quoted in THAT market's currency/language (market_of(country)):
+        a US cost asked in BRL/pt_BR is not the price a US sale pays.
+        An unknown market is refused (None) — inventing a conversion
+        would price the listing on fiction.
+        """
+        from ..core.money import to_cents
+        from ..market.context import market_of
+
+        try:
+            market = market_of(country)
+        except ValueError as exc:
+            import logging
+
+            logging.getLogger("mape.listing_factory").warning(
+                "min-price probe skipped for %s — %s", country, exc,
+            )
+            return None
         try:
             raw = self._client._post("aliexpress.ds.product.get", {
                 "product_id": product_id,
-                "ship_to_country": country,
-                "target_currency": "BRL",
-                "target_language": "pt_BR",
+                "ship_to_country": market.country,
+                "target_currency": market.currency,
+                "target_language": market.language,
             })
             skus = raw.get("result", {}).get("ae_item_sku_info_dtos", [])
             if skus:
-                return int(min(float(s.get("offer_sale_price") or 0) for s in skus) * 100)
+                return min(
+                    to_cents(str(s.get("offer_sale_price") or "0"))
+                    for s in skus
+                )
         except Exception as exc:
             # REPORTED: a failed price probe means the listing prices
             # blind — the caller must know why.

@@ -310,6 +310,8 @@ class AliexpressClient:
         sort: str = "orders,desc",
         page_index: int = 1,
         ship_to: str = "BR",
+        language: str = "pt_BR",
+        currency: str = "BRL",
     ) -> dict:
         """Search AliExpress products (aliexpress.ds.text.search).
 
@@ -318,16 +320,18 @@ class AliexpressClient:
         products thousands of buyers already chose. Other options:
         min_price,asc | min_price,desc | comments,desc.
 
-        local=pt_BR makes PT keywords search natively (research:
-        en_US translated "caneca" into watering cans).
+        `language` (default pt_BR) makes PT keywords search natively
+        (research: en_US translated "caneca" into watering cans); a
+        multi-market caller passes the MARKET's language.
 
         `ship_to` (ISO-2) localizes the hunt: prices, delivery
         estimates and availability for THAT market. The ds family
         spells it `shipToCountry` (see get_product) while this call
         has always sent `countryCode` — we send both, the platform
-        honors the one it knows. `currency` stays BRL: ONE honest
-        comparable unit across every country (the compare grid never
-        juggles FX).
+        honors the one it knows. `currency` defaults to BRL: ONE
+        honest comparable unit for the panel (the compare grid never
+        juggles FX); a caller pricing another market passes that
+        market's currency explicitly.
 
         Doc (text search for ds): the answer carries data.totalCount /
         data.pageIndex / data.pageSize — `page_index` walks it.
@@ -337,34 +341,44 @@ class AliexpressClient:
             method="aliexpress.ds.text.search",
             api_params={
                 "keyWord": keywords,
-                "local": "pt_BR",
+                "local": language or "pt_BR",
                 "countryCode": market,
                 "shipToCountry": market,
-                "currency": "BRL",
+                "currency": currency or "BRL",
                 "pageSize": str(page_size),
                 "pageIndex": str(page_index),
                 "sortBy": sort,
             },
         )
 
-    def get_product(self, product_id: str) -> dict:
+    def get_product(
+        self,
+        product_id: str,
+        *,
+        ship_to_country: str = "BR",
+        target_currency: str = "BRL",
+        target_language: str = "pt_BR",
+    ) -> dict:
         """Get product details (aliexpress.ds.product.get).
 
         Returns the FULL truth: per-SKU stock and prices, package
-        dimensions (feeds the ML shipping quote), delivery time to
-        Brazil, store ratings — everything the listing needs.
+        dimensions (feeds the ML shipping quote), delivery time to the
+        destination, store ratings — everything the listing needs.
 
         Doc: ship_to_country and product_id are REQUIRED; the response
         language/currency ride `target_language`/`target_currency`
-        (there is no `local` parameter on this endpoint).
+        (there is no `local` parameter on this endpoint). The defaults
+        are the home market (BR/pt_BR/BRL); a destination-aware caller
+        passes the destination's MarketContext values — prices, stock
+        and availability are per ship-to country.
         """
         return self._post(
             method="aliexpress.ds.product.get",
             api_params={
                 "product_id": product_id,
-                "ship_to_country": "BR",
-                "target_currency": "BRL",
-                "target_language": "pt_BR",
+                "ship_to_country": (ship_to_country or "BR").upper()[:2],
+                "target_currency": target_currency or "BRL",
+                "target_language": target_language or "pt_BR",
             },
         )
 

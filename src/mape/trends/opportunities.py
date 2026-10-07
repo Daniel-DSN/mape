@@ -36,6 +36,7 @@ from ..core.formula import (
     minimum_viable_price,
 )
 from ..core.laws import MarginFloors
+from ..market.cash_flow import ML_COMMISSION_RATE, ML_PLANNING_SHIPPING_CENTS
 
 
 @dataclass(frozen=True)
@@ -73,8 +74,8 @@ class OpportunityFinder:
         self,
         router,
         floors: MarginFloors | None = None,
-        commission_rate: Decimal = Decimal("0.14"),
-        shipping_cost_cents: int = 1990,
+        commission_rate: Decimal = ML_COMMISSION_RATE,
+        shipping_cost_cents: int = ML_PLANNING_SHIPPING_CENTS,
     ) -> None:
         """router: a SupplierRouter (multi-catalog, cheapest wins)."""
         self._router = router

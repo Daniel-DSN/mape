@@ -266,9 +266,6 @@ def scan_products(
         fx_rates = {"BRL": D("1"), "USD": D("5.50"), "EUR": D("6.00")}
         fx_real = False
 
-    opportunities: list[ArbitrageOpportunity] = []
-    errors: list[dict] = []
-
     for pid, title in product_ids:
         prices: dict[str, MarketPrice] = {}
         converted: dict[str, D] = {}

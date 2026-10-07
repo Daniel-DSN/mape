@@ -297,7 +297,11 @@ def suppliers(
         )
         if not pid:
             continue
-            sid = f"p:{pid}"  # product-level supplier identity
+        if not sid:
+            # No store identity in the payload: the PRODUCT is the
+            # supplier unit (the old fallback sat AFTER `continue` —
+            # dead code that silently dropped every anonymous item).
+            sid = f"p:{pid}"
             name = name or (item.get("subject") or item.get("title") or "")[:40]
         bucket = agg.setdefault(sid, {
             "supplier_id": sid, "name": name, "products_count": 0,

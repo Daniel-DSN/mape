@@ -84,6 +84,15 @@ def main(argv: list[str] | None = None) -> int:
                                help="Seconds to wait for AE to index the "
                                     "new order (polls every 5s; doc ~10s)")
 
+    pay_parser = sub.add_parser(
+        "dropship-pay",
+        help="Pay a CREATED AE DS order (ds.order.afterpay) — the money "
+             "step, idempotent (a paid order is never paid twice)",
+    )
+    pay_parser.add_argument("--external-id", required=True,
+                            help="OUR order id (its row carries the AE "
+                                 "order id persisted at creation)")
+
     schedule_parser = sub.add_parser(
         "schedule", help="Periodic recheck: verify every active product"
     )
@@ -351,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         "source-aliexpress": _sourcing.cmd_source_aliexpress,
         "dropship": _sourcing.cmd_dropship,
         "dropship-status": _sourcing.cmd_dropship_status,
+        "dropship-pay": _sourcing.cmd_dropship_pay,
         "schedule": _admin.cmd_schedule,
         "report": _admin.cmd_report,
         "opportunities": _sourcing.cmd_opportunities,

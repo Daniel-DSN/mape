@@ -42,6 +42,11 @@ class AliexpressProduct:
     """The CHOSEN variant's sku_id — survives the whole flow
     (quote → order → payment → fulfillment). Empty for search
     results (no variant chosen yet)."""
+    sku_stock: int | None = None
+    """THE chosen variant's own stock — what an order for THIS sku can
+    actually ship (min_sku_stock is the binding constraint ACROSS
+    variants; a dead sibling variant must never block a healthy pin
+    from being counted)."""
     sku_attr: str = ""
     """The chosen variant's sku_attr ("14:1052") — what ds.order.create
     expects to identify the exact SKU."""
@@ -77,18 +82,29 @@ class AliexpressTranslator:
     # Product search (for the sourcing step)
     # ------------------------------------------------------------------
 
-    def search_by_keyword(self, keywords: str, page_size: int = 20) -> list[AliexpressProduct]:
+    def search_by_keyword(
+        self, keywords: str, page_size: int = 20, market=None,
+    ) -> list[AliexpressProduct]:
         """Search AliExpress for products matching keywords.
 
-        Returns a list of normalized products with costs in BRL cents.
-        The caller (orchestrator) uses these to price for the Brazilian
-        market.
+        Returns a list of normalized products with costs in the
+        ship-to currency. Without a `market` the home defaults apply
+        (BR/BRL/pt_BR); with a MarketContext (country/language/
+        currency) the hunt is localized to THAT destination — the
+        same keyword, another market, honest prices there.
         """
-        raw = self._client.search_products(keywords, page_size=page_size)
+        if market is not None:
+            raw = self._client.search_products(
+                keywords, page_size=page_size,
+                ship_to=market.country, language=market.language,
+                currency=market.currency,
+            )
+        else:
+            raw = self._client.search_products(keywords, page_size=page_size)
         return self._parse_product_list(raw, keywords)
 
     def get_product_details(
-        self, product_id: str, sku_id: str = "",
+        self, product_id: str, sku_id: str = "", market=None,
     ) -> AliexpressProduct | None:
         """Full product details (dimensions, stock, images, THE SKU).
 
@@ -96,8 +112,20 @@ class AliexpressTranslator:
         price/attr/stock populate the result — a sale for that SKU
         must never ship another variant. Absent → cheapest (the
         display default for single-variant browsing).
+
+        `market` (MarketContext) localizes the truth: price, stock and
+        availability are per ship-to country. Without it the home
+        defaults apply (BR/BRL/pt_BR).
         """
-        raw = self._client.get_product(product_id)
+        if market is not None:
+            raw = self._client.get_product(
+                product_id,
+                ship_to_country=market.country,
+                target_currency=market.currency,
+                target_language=market.language,
+            )
+        else:
+            raw = self._client.get_product(product_id)
         return self._parse_product_detail(raw, sku_id=sku_id)
 
     # ------------------------------------------------------------------
@@ -225,6 +253,11 @@ class AliexpressTranslator:
             min_sku_stock=min_stock,
             sku_id=str(chosen.get("sku_id") or ""),
             sku_attr=str(chosen.get("sku_attr") or ""),
+            sku_stock=(
+                int(chosen.get("sku_available_stock"))
+                if str(chosen.get("sku_available_stock") or "").lstrip("-").isdigit()
+                else None
+            ),
             sku_count=len(skus),
         )
 

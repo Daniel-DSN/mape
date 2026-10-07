@@ -888,6 +888,39 @@ class TestDocEndpoints:
         assert "aliexpress.ds.text.search" in captured["url"]
         assert captured["body"]["pageIndex"] == "3"
 
+    def test_search_localizes_for_the_requested_market(self):
+        """The destination's context reaches the search: country AND
+        language AND currency — the old call always sent pt_BR/BRL."""
+        client, captured = self._capturing_client(PRODUCT_LIST_RESPONSE)
+        client.search_products(
+            "mug", ship_to="us", language="en_US", currency="USD",
+        )
+        assert captured["body"]["countryCode"] == "US"
+        assert captured["body"]["shipToCountry"] == "US"
+        assert captured["body"]["local"] == "en_US"
+        assert captured["body"]["currency"] == "USD"
+
+    def test_get_product_localizes_for_the_destination(self):
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_product(
+            "1005005169097710",
+            ship_to_country="de", target_currency="EUR",
+            target_language="de_DE",
+        )
+        assert captured["body"]["product_id"] == "1005005169097710"
+        assert captured["body"]["ship_to_country"] == "DE"
+        assert captured["body"]["target_currency"] == "EUR"
+        assert captured["body"]["target_language"] == "de_DE"
+
+    def test_get_product_defaults_stay_the_home_market(self):
+        """Backward compatibility: no context = BR/pt_BR/BRL, exactly
+        as before — every existing caller keeps its contract."""
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_product("100500")
+        assert captured["body"]["ship_to_country"] == "BR"
+        assert captured["body"]["target_currency"] == "BRL"
+        assert captured["body"]["target_language"] == "pt_BR"
+
 
 class TestPopListingApis:
     """solution.product.post flow: photobank → freight template → post."""

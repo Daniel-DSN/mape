@@ -119,6 +119,27 @@ def test_planning_fx_never_decides():
     assert op.net_margin_cents > 0  # ...but the numbers still report
 
 
+def test_fx_failure_is_visible_never_swallowed():
+    """A dead FX provider must land in `errors` — the old duplicate
+    initialization wiped the FX error before the caller ever saw it."""
+    class _DeadFx:
+        def rates_to(self, quote, bases):
+            raise ConnectionError("cambio fora do ar")
+
+    client = _ProductGetClient({"BR": "50.00", "US": "20.00"})
+    opportunities, errors = scan_products(
+        client,
+        [("2001", "Fone")],
+        countries=[("BR", "BRL"), ("US", "USD")],
+        freight_quoter=lambda *a: 300,
+        fx_fetcher=_DeadFx(),
+    )
+    assert len(opportunities) == 1
+    assert opportunities[0].fx_real is False   # planning fallback refuses
+    assert opportunities[0].viable is False
+    assert any(e.get("stage") == "fx" for e in errors)
+
+
 def test_arbitrage_opportunity_is_immutable():
     """The audit spec's immutability rule: the frozen dataclass
     REFUSES late mutation (the old bug's root)."""
@@ -192,3 +213,24 @@ def test_nobody_eligible_means_no_selection():
     assert decision.selected is None
     assert decision.routed is False
     assert len(decision.rejected) == 2
+
+
+def test_pricing_optimizer_reads_the_single_fee_source():
+    """optimize_pricing's defaults come from cash_flow.FEES and the
+    shared MARGIN_FLOOR_PERCENT — the old local 0.08/15 copies were a
+    fourth and fifth copy of the same policy."""
+    listing = MultiCountryRouter.optimize_pricing(
+        retail_prices={"BR": 10000}, supplier_costs={"BR": 2000},
+    )
+    cp = listing.country_pricing["BR"]
+    assert cp.commission_rate == (
+        FEES[Channel.ALIEXPRESS_POP]["commission_percent"] / D("100")
+    )
+    assert cp.margin_floor_percent == MARGIN_FLOOR_PERCENT
+    # an explicit caller override stays honored (no silent rewrite)
+    custom = MultiCountryRouter.optimize_pricing(
+        retail_prices={"BR": 10000}, supplier_costs={"BR": 2000},
+        commission_rate=D("0.20"), floor_percent=D("25"),
+    ).country_pricing["BR"]
+    assert custom.commission_rate == D("0.20")
+    assert custom.margin_floor_percent == D("25")

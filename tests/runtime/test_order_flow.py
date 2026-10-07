@@ -14,7 +14,9 @@ import pytest
 from mape.core.contracts import (
     FulfillmentState, PaymentState, StoredOrder,
 )
-from mape.runtime.order_flow import OrderFlow, parse_tracking
+from mape.runtime.order_flow import (
+    OrderFlow, parse_order_status, parse_tracking, platform_says_paid,
+)
 
 
 def _order(supplier_order_id="AE-77", **extra):
@@ -130,6 +132,48 @@ def test_failed_payment_marks_and_retries_the_pay_only():
     assert len(attempts) == 2
 
 
+def test_afterpay_boolean_doc_shape_is_paid():
+    """Doc 7529 declares `result` as a Boolean — the old parser read
+    `result.ret` and CRASHED with AttributeError on True.get after a
+    SUCCESSFUL payment. The documented shape must be the happy path."""
+    store = _Store(_order())
+    flow = OrderFlow(store, afterpay=lambda ae: {
+        "code": "0", "result": True, "rsp_code": "0", "rsp_msg": "ok",
+    })
+    verdict = flow.pay("ML-1")
+    assert verdict.ok and verdict.state == FulfillmentState.PAID
+    assert store.find_by_external_id("ML-1").payment_state == PaymentState.PAID
+
+
+def test_afterpay_accepts_string_and_envelope_shapes():
+    """Builds differ: "true"/"success" strings and a bare code-0
+    envelope (the gateway already raised on a non-zero code) all mean
+    the pay request was accepted."""
+    for raw in (
+        {"code": "0", "result": "true"},
+        {"code": "0", "result": "success"},
+        {"code": "0", "rsp_code": "0", "rsp_msg": "ok"},
+    ):
+        store = _Store(_order())
+        flow = OrderFlow(store, afterpay=lambda ae, raw=raw: raw)
+        assert flow.pay("ML-1").ok, raw
+
+
+def test_afterpay_explicit_false_stays_pending():
+    """An explicit false is NOT swallowed into PAID: the retry may
+    re-attempt the pay (never the creation)."""
+    store = _Store(_order())
+    flow = OrderFlow(store, afterpay=lambda ae: {
+        "code": "0", "result": False,
+    })
+    verdict = flow.pay("ML-1")
+    assert not verdict.ok
+    assert verdict.state == FulfillmentState.PAYMENT_PENDING
+    order = store.find_by_external_id("ML-1")
+    assert order.payment_state == PaymentState.PENDING
+    assert order.supplier_order_id == "AE-77"  # creation untouched
+
+
 # ── TRACKING ──────────────────────────────────────────────────────────
 
 def _tracking_raw(mail_no="LP001", carrier="CAINIAO", desc="In transit",
@@ -210,3 +254,79 @@ def test_no_package_yet_is_reported_not_fatal():
     # the state is untouched — no invented transitions
     assert store.find_by_external_id("ML-1").fulfillment_state \
         == FulfillmentState.ORDER_CREATED
+
+
+class TestScenarioCReconciliation:
+    """Paid on the platform, crash BEFORE the local state saw it.
+    The retry must CONSULT the external state before re-paying —
+    afterpay declares no idempotency, so a blind re-pay could
+    double-charge."""
+
+    @staticmethod
+    def _platform(paid: bool):
+        return {"result": {
+            "order_status": 6 if paid else 1,
+            "order_amount": {"amount": "45.90", "currency_code": "USD"},
+        }}
+
+    def test_platform_paid_reconciles_without_afterpay(self):
+        store = _Store(_order())          # locally PENDING, crash state
+        afterpay_calls = []
+
+        flow = OrderFlow(
+            store,
+            afterpay=lambda ae: afterpay_calls.append(ae) or _afterpay_ok(ae),
+            order_get=lambda ae: self._platform(paid=True),
+        )
+        verdict = flow.pay("ML-1")
+        assert verdict.ok
+        assert "no afterpay call" in verdict.detail
+        assert afterpay_calls == []       # the money never re-moved
+        assert store.find_by_external_id("ML-1").payment_state \
+            == PaymentState.PAID
+
+    def test_platform_unpaid_pays_normally(self):
+        store = _Store(_order())
+        afterpay_calls = []
+
+        flow = OrderFlow(
+            store,
+            afterpay=lambda ae: afterpay_calls.append(ae) or _afterpay_ok(ae),
+            order_get=lambda ae: self._platform(paid=False),
+        )
+        verdict = flow.pay("ML-1")
+        assert verdict.ok
+        assert afterpay_calls == ["AE-77"]  # platform said unpaid → pay
+        assert store.find_by_external_id("ML-1").payment_state \
+            == PaymentState.PAID
+
+    def test_string_order_status_is_also_understood(self):
+        """The guide maps numbers; the live answer shows strings
+        ("FUND_PROCESSING") — both must read the same truth."""
+        assert parse_order_status(
+            {"result": {"order_status": "WAIT_SELLER_SEND_GOODS"}}) == 6
+        assert platform_says_paid(
+            {"result": {"order_status": "WAIT_BUYER_ACCEPT_GOODS"}})
+        assert not platform_says_paid(
+            {"result": {"order_status": "PLACE_ORDER_SUCCESS"}})
+        assert parse_order_status({"result": {}}) is None
+
+    def test_reconciler_failure_refuses_the_blind_repay(self):
+        store = _Store(_order())
+        afterpay_calls = []
+
+        def dead_get(ae):
+            raise RuntimeError("AE_DS_TIMEOUT")
+
+        flow = OrderFlow(
+            store,
+            afterpay=lambda ae: afterpay_calls.append(ae) or _afterpay_ok(ae),
+            order_get=dead_get,
+        )
+        verdict = flow.pay("ML-1")
+        assert not verdict.ok
+        assert "refusing to re-pay blind" in verdict.detail
+        assert afterpay_calls == []      # ignorance never pays twice
+        # and the local state was NOT corrupted by the failure
+        assert store.find_by_external_id("ML-1").payment_state \
+            == PaymentState.PENDING

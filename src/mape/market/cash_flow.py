@@ -77,6 +77,20 @@ FEES = {
     },
 }
 
+#: The commission RATES (fractions) — the FEES table divided ONCE, so
+#: every consumer imports a rate instead of re-dividing the percent.
+ML_COMMISSION_RATE = (
+    FEES[Channel.MERCADO_LIVRE]["commission_percent"] / Decimal("100")
+)
+POP_COMMISSION_RATE = (
+    FEES[Channel.ALIEXPRESS_POP]["commission_percent"] / Decimal("100")
+)
+
+#: The ML domestic shipping ESTIMATE used only for planning floors (the
+#: local catalog carries no freight quote). A real quote always beats it;
+#: the name marks it as an assumption, never a quote.
+ML_PLANNING_SHIPPING_CENTS = 1990
+
 
 #: The single source of truth for market pricing params:
 #: ISO-2 → (currency, language). Adding a market here unlocks it in
@@ -125,10 +139,11 @@ class CashFlowResult:
 
     # Cost side
     supplier_cost_cents: int
-    """What you pay the DS supplier (product + delivery to customer)."""
+    """What you pay the DS supplier for the PRODUCT (freight is the
+    separate `freight_cents` when a real quote exists)."""
 
     supplier_payment_fee_cents: int
-    """FX/payment fee on your purchase (~2.5%)."""
+    """FX/payment fee on your purchase (~2.5% of the LANDED cost)."""
 
     # Results
     gross_margin_cents: int
@@ -166,6 +181,14 @@ class CashFlowResult:
     final_pocket_cents: int
     """After withdrawal fee and return provision — THE real number."""
 
+    freight_cents: int = 0
+    """The REAL freight quote included in the cost (0 = none quoted —
+    never a fabricated estimate)."""
+
+    landed_cost_cents: int = 0
+    """supplier_cost + freight — the actual acquisition cost the fee
+    and margin math above already use."""
+
     @property
     def summary(self) -> str:
         return (
@@ -182,13 +205,20 @@ def calculate_cash_flow(
     supplier_cost_cents: int,
     channel: Channel = Channel.MERCADO_LIVRE,
     return_rate_percent: Decimal = Decimal("5"),
+    freight_cents: int = 0,
 ) -> CashFlowResult:
     """The complete calculation: every cent, every fee, every timing.
+
+    `freight_cents` is the REAL quoted delivery cost (ds.freight.query)
+    when the caller has one; it joins the supplier cost into the
+    LANDED cost every fee and margin uses. Omitted → 0, never an
+    invented estimate.
 
     The return_rate_percent is a provision for CDC returns (Brazilian
     law: 7-day right of regret). 5% is the honest market default.
     """
     fees = FEES[channel]
+    landed_cost = int(supplier_cost_cents) + int(freight_cents or 0)
 
     # ── REVENUE SIDE (what you get from the sale) ─────────────────
     marketplace_commission = int(
@@ -201,16 +231,16 @@ def calculate_cash_flow(
     )
 
     # ── COST SIDE (what you pay upfront) ──────────────────────────
-    # DS supplier cost + payment processing fee (~2.5% on your purchase)
-    supplier_payment_fee = int(Decimal(supplier_cost_cents) * Decimal("0.025"))
+    # DS landed cost + payment processing fee (~2.5% on your purchase)
+    supplier_payment_fee = int(Decimal(landed_cost) * Decimal("0.025"))
 
     # ── MARGINS ─────────────────────────────────────────────────────
-    gross_margin = sale_price_cents - supplier_cost_cents
+    gross_margin = sale_price_cents - landed_cost
     net_margin = (
         sale_price_cents
         - marketplace_commission
         - payment_processing
-        - supplier_cost_cents
+        - landed_cost
         - supplier_payment_fee
     )
     net_margin_pct = (
@@ -224,7 +254,7 @@ def calculate_cash_flow(
     receive_min = fees["escrow_days_min"]
     receive_max = fees["escrow_days_max"]
     gap = receive_max  # worst case for capital planning
-    working_capital = supplier_cost_cents + supplier_payment_fee
+    working_capital = landed_cost + supplier_payment_fee
 
     # ── PROVISIONS & FINAL POCKET ──────────────────────────────────
     return_provision = int(
@@ -253,6 +283,8 @@ def calculate_cash_flow(
         return_provision_cents=return_provision,
         withdrawal_fee_cents=withdrawal_fee,
         final_pocket_cents=final_pocket,
+        freight_cents=int(freight_cents or 0),
+        landed_cost_cents=landed_cost,
     )
 
 
@@ -261,13 +293,19 @@ def calculate_monthly_cash_flow(
     supplier_cost_cents: int,
     monthly_sales: int,
     channel: Channel = Channel.MERCADO_LIVRE,
+    freight_cents: int = 0,
 ) -> dict:
     """The monthly view: total revenue, total costs, working capital needed."""
-    per_sale = calculate_cash_flow(sale_price_cents, supplier_cost_cents, channel)
+    per_sale = calculate_cash_flow(
+        sale_price_cents, supplier_cost_cents, channel,
+        freight_cents=freight_cents,
+    )
     fees = FEES[channel]
 
     total_revenue = sale_price_cents * monthly_sales
-    total_supplier_cost = (supplier_cost_cents + per_sale.supplier_payment_fee_cents) * monthly_sales
+    total_supplier_cost = (
+        per_sale.landed_cost_cents + per_sale.supplier_payment_fee_cents
+    ) * monthly_sales
     total_fees = (
         (per_sale.marketplace_commission_cents
          + per_sale.payment_processing_cents
@@ -282,7 +320,8 @@ def calculate_monthly_cash_flow(
     avg_gap = (fees["escrow_days_min"] + fees["escrow_days_max"]) / 2
     daily_sales_rate = monthly_sales / 30
     capital_needed = int(
-        daily_sales_rate * avg_gap * (supplier_cost_cents + per_sale.supplier_payment_fee_cents)
+        daily_sales_rate * avg_gap
+        * (per_sale.landed_cost_cents + per_sale.supplier_payment_fee_cents)
     )
 
     return {

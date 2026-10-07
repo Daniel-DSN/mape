@@ -470,6 +470,30 @@ class TestSearch:
         assert top["best_rating"] == 4.8
         assert top["cheapest_cents"] == 1000
 
+    def test_suppliers_keep_anonymous_products(self, admin_client, monkeypatch):
+        """No store identity in the payload → the PRODUCT is the
+        supplier unit. The old fallback sat AFTER `continue` (dead
+        code): every anonymous item silently vanished."""
+        save_keys_directly(admin_client)
+        payload = fake_search_response([
+            {"product_id": "9", "subject": "Item Sem Loja",
+             "targetSalePrice": "15.00", "orders": "300", "score": 4.1},
+        ])
+        monkeypatch.setattr(
+            "mape.api.routers.ae_search.aliexpress_client_for",
+            lambda user, store, data_dir: FakeConnection(
+                FakeSearchClient(payload=payload)
+            ),
+        )
+        r = admin_client.get("/v1/aliexpress/suppliers",
+                             params={"keyword": "caneca"})
+        assert r.status_code == 200
+        suppliers = r.json()
+        assert len(suppliers) == 1
+        assert suppliers[0]["supplier_id"] == "p:9"
+        assert suppliers[0]["products_count"] == 1
+        assert suppliers[0]["cheapest_cents"] == 1500
+
     def test_categories_wrap_the_tree(self, admin_client, monkeypatch):
         save_keys_directly(admin_client)
         monkeypatch.setattr(

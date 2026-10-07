@@ -198,6 +198,7 @@ class SqliteOrderRepository(_BaseRepo):
                     sku_id, destination_country, destination_currency,
                     supplier_name, supplier_order_id, supplier_cost_cents,
                     freight_cents, logistics_code,
+                    landed_cost_cents, realized_margin_cents,
                     fulfillment_state, payment_state,
                     tracking_number, tracking_carrier, tracking_status, tracked_at)
                 VALUES (:external_order_id, :channel, :sku, :quantity,
@@ -206,6 +207,7 @@ class SqliteOrderRepository(_BaseRepo):
                     :sku_id, :destination_country, :destination_currency,
                     :supplier_name, :supplier_order_id, :supplier_cost_cents,
                     :freight_cents, :logistics_code,
+                    :landed_cost_cents, :realized_margin_cents,
                     :fulfillment_state, :payment_state,
                     :tracking_number, :tracking_carrier, :tracking_status, :tracked_at)
                 ON CONFLICT(external_order_id) DO UPDATE SET
@@ -218,6 +220,8 @@ class SqliteOrderRepository(_BaseRepo):
                     supplier_cost_cents=:supplier_cost_cents,
                     freight_cents=:freight_cents,
                     logistics_code=:logistics_code,
+                    landed_cost_cents=:landed_cost_cents,
+                    realized_margin_cents=:realized_margin_cents,
                     fulfillment_state=:fulfillment_state,
                     payment_state=:payment_state,
                     tracking_number=:tracking_number,
@@ -228,7 +232,13 @@ class SqliteOrderRepository(_BaseRepo):
 
     def update_fulfillment(self, external_order_id: str, **fields) -> None:
         """Advance the order-flow columns WITHOUT touching the sale's
-        economic truth (price/commission/margin stay as saved).
+        economic truth (price/commission/`real_margin_cents` stay as
+        saved).
+
+        `realized_margin_cents` is the deliberate EXCEPTION: it is the
+        corrected margin that only exists after the real acquisition
+        cost (landed) is known — it never rewrites the frozen expected
+        margin.
 
         The idempotency anchor: the dropship flow calls this the
         MOMENT a fact exists (state change, supplier_order_id,
@@ -239,6 +249,7 @@ class SqliteOrderRepository(_BaseRepo):
             "sku_id", "destination_country", "destination_currency",
             "supplier_name", "supplier_order_id", "supplier_cost_cents",
             "freight_cents", "logistics_code",
+            "landed_cost_cents", "realized_margin_cents",
             "fulfillment_state", "payment_state",
             "tracking_number", "tracking_carrier", "tracking_status",
             "tracked_at",
@@ -277,6 +288,8 @@ class SqliteOrderRepository(_BaseRepo):
             "supplier_cost_cents": order.supplier_cost_cents,
             "freight_cents": order.freight_cents,
             "logistics_code": order.logistics_code,
+            "landed_cost_cents": order.landed_cost_cents,
+            "realized_margin_cents": order.realized_margin_cents,
             "fulfillment_state": order.fulfillment_state,
             "payment_state": order.payment_state,
             "tracking_number": order.tracking_number,
@@ -340,6 +353,8 @@ class SqliteOrderRepository(_BaseRepo):
             supplier_cost_cents=col_int("supplier_cost_cents"),
             freight_cents=col_int("freight_cents"),
             logistics_code=col("logistics_code"),
+            landed_cost_cents=col_int("landed_cost_cents"),
+            realized_margin_cents=col_int("realized_margin_cents"),
             fulfillment_state=col("fulfillment_state"),
             payment_state=col("payment_state"),
             tracking_number=col("tracking_number"),

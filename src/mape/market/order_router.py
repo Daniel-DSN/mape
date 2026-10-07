@@ -22,6 +22,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from .arbitrage import MARGIN_FLOOR_PERCENT
+from .cash_flow import POP_COMMISSION_RATE
 from .supplier_health import SupplierHealth, SupplierStatus
 
 
@@ -131,16 +133,20 @@ class CountryPricing:
     margin_cents: int
     """Your expected profit per sale in this market."""
 
-    commission_rate: Decimal = Decimal("0.08")
-    """AliExpress POP commission ~8%."""
+    commission_rate: Decimal = POP_COMMISSION_RATE
+    """AliExpress POP commission — from cash_flow.FEES, never a copy."""
+
+    margin_floor_percent: Decimal = MARGIN_FLOOR_PERCENT
+    """The 9-laws floor (MARGIN_FLOOR_PERCENT) this market must clear."""
 
     @property
     def is_viable(self) -> bool:
-        """Viable when margin > 15% of the selling price."""
+        """Viable when margin > the shared margin floor of the price."""
         if self.suggested_price_cents == 0:
             return False
         return self.margin_cents > int(
-            Decimal(self.suggested_price_cents) * Decimal("0.15")
+            Decimal(self.suggested_price_cents)
+            * (self.margin_floor_percent / Decimal("100"))
         )
 
 
@@ -259,8 +265,8 @@ class MultiCountryRouter:
     def optimize_pricing(
         retail_prices: dict[str, int],
         supplier_costs: dict[str, int],
-        commission_rate: Decimal = Decimal("0.08"),
-        floor_percent: Decimal = Decimal("15"),
+        commission_rate: Decimal = POP_COMMISSION_RATE,
+        floor_percent: Decimal = MARGIN_FLOOR_PERCENT,
     ) -> GlobalListing:
         """Calculate the optimal listing price for EACH country.
 
@@ -268,7 +274,7 @@ class MultiCountryRouter:
           suggested = max(retail_avg * 0.90, supplier_cost * 2.0)
           → 10% below local retail (competitive)
           → but never less than 2x the supplier cost (profitable)
-          → margin must clear the 15% floor after commission
+          → margin must clear the shared floor after commission
         """
         pricing = {}
         for country in set(retail_prices) | set(supplier_costs):
@@ -294,6 +300,7 @@ class MultiCountryRouter:
                 suggested_price_cents=suggested,
                 margin_cents=margin,
                 commission_rate=commission_rate,
+                margin_floor_percent=floor_percent,
             )
 
         return GlobalListing(

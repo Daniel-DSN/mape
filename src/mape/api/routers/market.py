@@ -22,7 +22,9 @@ from ..state import AppState
 
 router = APIRouter(prefix="/v1", tags=["market"])
 
-from ...market.cash_flow import COUNTRY_CURRENCIES
+from ...market.cash_flow import (
+    COUNTRY_CURRENCIES, ML_COMMISSION_RATE, ML_PLANNING_SHIPPING_CENTS,
+)
 
 CURRENCIES = {code: currency for code, (currency, _lang) in COUNTRY_CURRENCIES.items()}
 """Markets the scanner knows — the CENTRAL map (cash_flow), never a
@@ -47,6 +49,9 @@ class CashFlowRequest(BaseModel):
     sale_price_cents: int = Field(gt=0)
     supplier_cost_cents: int = Field(ge=0)
     channel: str = "mercado_livre"
+    freight_cents: int = Field(default=0, ge=0)
+    """The REAL freight quote (ds.freight.query), when the caller has
+    one — joins the supplier cost into the landed cost."""
 
 
 def _parse_money(raw: str | None) -> int | None:
@@ -116,6 +121,8 @@ def _cash_flow_out(result) -> dict:
         "marketplace_commission_cents": int(result.marketplace_commission_cents),
         "payment_processing_cents": int(result.payment_processing_cents),
         "supplier_cost_cents": int(result.supplier_cost_cents),
+        "freight_cents": int(result.freight_cents),
+        "landed_cost_cents": int(result.landed_cost_cents),
         "supplier_payment_fee_cents": int(result.supplier_payment_fee_cents),
         "gross_margin_cents": int(result.gross_margin_cents),
         "net_margin_cents": int(result.net_margin_cents),
@@ -265,8 +272,8 @@ def benchmark(
         quote = decision.chosen
         minimum = minimum_viable_price(PricingInputs(
             unit_cost_cents=quote.unit_cost_cents,
-            commission_rate=Decimal("0.14"),
-            net_shipping_cents=1990,
+            commission_rate=ML_COMMISSION_RATE,
+            net_shipping_cents=ML_PLANNING_SHIPPING_CENTS,
             minimum_margin_cents=floors.minimum_margin_cents,
             minimum_margin_percent=floors.marketplace_percent,
         ))
@@ -314,13 +321,15 @@ def cash_flow(
         ) from error
 
     result = calculate_cash_flow(
-        body.sale_price_cents, body.supplier_cost_cents, channel
+        body.sale_price_cents, body.supplier_cost_cents, channel,
+        freight_cents=body.freight_cents,
     )
     state.audit.record(
         "cash_flow",
         {
             "sale_price_cents": body.sale_price_cents,
             "supplier_cost_cents": body.supplier_cost_cents,
+            "freight_cents": body.freight_cents,
             "channel": channel.value,
         },
         user=user.email, tenant=user.tenant_id,

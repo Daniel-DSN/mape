@@ -71,6 +71,19 @@ DEFAULT_MARKET = MarketContext(
     country="BR", currency="BRL", language="pt_BR",
 )
 
+#: ISO-2 destination → international calling prefix, the value AE's
+#: `logistics_address.phone_country` expects (doc: "country code of the
+#: phone"). Only the markets COUNTRY_CURRENCIES knows — an unknown
+#: destination OMITS the field instead of shipping a Brazilian 55 to a
+#: US customer (the old default did exactly that).
+COUNTRY_PHONE_PREFIX: dict[str, str] = {
+    "BR": "55", "US": "1", "CA": "1",
+    "MX": "52", "AR": "54", "CL": "56", "CO": "57", "PE": "51",
+    "PT": "351", "ES": "34", "DE": "49", "FR": "33", "IT": "39",
+    "NL": "31", "BE": "32", "CH": "41", "SE": "46",
+    "GB": "44", "AU": "61", "JP": "81",
+}
+
 
 def market_of(country: str, currency: str = "", language: str = "") -> MarketContext:
     """Build a context from a country code, guessing currency/language

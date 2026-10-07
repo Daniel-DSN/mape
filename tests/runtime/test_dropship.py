@@ -200,6 +200,33 @@ def test_ae_shaped_address_passes_through():
     assert ae["rut_no"] == "12-K"   # already-AE field is kept
 
 
+def test_phone_country_follows_the_destination():
+    """Doc: phone_country is "country code of the phone" — the old
+    fixed "55" rang Brazil for every customer on earth."""
+    from mape.runtime.dropship import to_logistics_address
+
+    us = to_logistics_address({
+        "full_name": "John Doe", "phone": "4155551234",
+        "address1": "123 Market St", "city": "San Francisco",
+        "zip": "94105", "province": "California", "country": "US",
+    })
+    assert us["phone_country"] == "1"
+
+    br = to_logistics_address(ADDRESS)
+    assert br["phone_country"] == "55"
+
+    # An explicit caller value always wins (AE field pass-through).
+    explicit = to_logistics_address({**ADDRESS, "phone_country": "44"})
+    assert explicit["phone_country"] == "44"
+
+    # Unknown destination: the OPTIONAL field is omitted, never a lie.
+    unknown = to_logistics_address({
+        "full_name": "A B", "mobile_no": "123",
+        "country": "XX", "province": "P", "city": "C", "address": "A",
+    })
+    assert "phone_country" not in unknown
+
+
 def test_product_items_carry_only_documented_fields(stack):
     """product_price is NOT part of the ds.order.create contract."""
     captured = {}

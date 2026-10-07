@@ -33,6 +33,7 @@ from enum import Enum
 
 from ..core.formula import SaleSnapshot, compute_margin
 from ..core.laws import MarginFloors
+from .cash_flow import ML_COMMISSION_RATE, ML_PLANNING_SHIPPING_CENTS
 
 
 class CompetitiveVerdict(str, Enum):
@@ -93,8 +94,8 @@ def benchmark_product(
     cost_cents: int,
     minimum_viable_price_cents: int,
     market_price_cents: int | None,
-    channel_commission_rate: Decimal = Decimal("0.14"),
-    shipping_net_cents: int = 1990,
+    channel_commission_rate: Decimal = ML_COMMISSION_RATE,
+    shipping_net_cents: int = ML_PLANNING_SHIPPING_CENTS,
     floors: MarginFloors | None = None,
 ) -> BenchmarkResult:
     """Ask the law: can we fight at this market price?"""

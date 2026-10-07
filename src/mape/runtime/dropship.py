@@ -39,12 +39,19 @@ class DropshipResult:
     supplier_order_id: str
     """The AliExpress order ID."""
     supplier_cost_cents: int
-    """What we paid the supplier."""
+    """What we paid the supplier for the PRODUCT (freight is separate)."""
     expected_margin_cents: int
-    """The margin we expect after ML settles."""
+    """The margin the checkpoint expected when it approved the sale."""
     tracking_number: str | None = None
     status: str = "placed"
     """placed | failed | skipped"""
+    freight_cents: int = 0
+    """The REAL freight quote used in the order (0 = unknown/not quoted)."""
+    landed_cost_cents: int = 0
+    """The ACTUAL acquisition cost: product + real freight."""
+    realized_margin_cents: int = 0
+    """The margin corrected by the landed cost — the honest number
+    once the acquisition closed (0 = acquisition not placed)."""
 
 
 class DropshipOrchestrator:
@@ -145,6 +152,14 @@ class DropshipOrchestrator:
                 expected_margin_cents=order.real_margin_cents,
                 tracking_number=order.tracking_number or None,
                 status="placed",
+                freight_cents=order.freight_cents,
+                landed_cost_cents=(
+                    order.landed_cost_cents
+                    or order.supplier_cost_cents + order.freight_cents
+                ),
+                realized_margin_cents=(
+                    order.realized_margin_cents or order.real_margin_cents
+                ),
             )
 
         # Find the product to get supplier info
@@ -288,12 +303,25 @@ class DropshipOrchestrator:
             cost = product.unit_cost_cents * order.quantity
         tracking = parsed.get("tracking_number")
 
+        # The LANDED cost: product + the REAL quoted freight. The
+        # expected margin was judged on the catalog product cost; the
+        # realized margin swaps that expectation for what was actually
+        # paid (same linear formula — no invented fees).
+        landed = cost + int(freight_cents or 0)
+        realized = (
+            order.real_margin_cents
+            + product.unit_cost_cents * order.quantity
+            - landed
+        )
+
         # 6. ORDER_CREATED + supplier_order_id persisted THE MOMENT
         # they exist — the idempotency anchor for every retry.
         self._persist_flow(
             external_order_id,
             supplier_order_id=supplier_order_id,
             supplier_cost_cents=cost,
+            landed_cost_cents=landed,
+            realized_margin_cents=realized,
             fulfillment_state=FulfillmentState.ORDER_CREATED,
             payment_state=PaymentState.PENDING,
             **({"tracking_number": tracking} if tracking else {}),
@@ -305,6 +333,9 @@ class DropshipOrchestrator:
             supplier_cost_cents=cost,
             expected_margin_cents=order.real_margin_cents,
             tracking_number=tracking,
+            freight_cents=int(freight_cents or 0),
+            landed_cost_cents=landed,
+            realized_margin_cents=realized,
         )
 
         self._tracer.step(
@@ -313,6 +344,8 @@ class DropshipOrchestrator:
             supplier_order=supplier_order_id,
             cost=cost,
             freight=freight_cents,
+            landed=landed,
+            realized_margin=realized,
         )
         return result
 
@@ -462,7 +495,16 @@ def to_logistics_address(shipping_address: dict) -> dict:
     put("address", "address1", "street", "address_line1")
     put("address2", "address_line2")
     put("zip", "zipcode", "postcode", "cep")
-    put("phone_country", default="55")
+    # The phone's country code follows the DESTINATION (doc: "country
+    # code of the phone") — the old fixed "55" rang Brazil for every
+    # customer. An explicit phone_country from the caller always wins;
+    # an unknown destination omits the OPTIONAL field instead of lying.
+    from ..market.context import COUNTRY_PHONE_PREFIX
+
+    put(
+        "phone_country", "phone_country_code",
+        default=COUNTRY_PHONE_PREFIX.get(out.get("country", ""), ""),
+    )
     # AE wants bare digits: "(11) 99999-8888" → "11999998888"
     if not out.get("mobile_no"):
         digits = re.sub(r"[^0-9+]", "", pick("mobile_no", "phone", "phone_number", "tel"))
@@ -509,18 +551,27 @@ def _order_ids(order_list) -> list[str]:
     """order_list arrives as a list, a scalar or {"number": [...]}.
 
     The doc shows Number[]; the live answer sometimes wraps the ids
-    under `number` — indexing a dict would yield the KEY, not the id.
+    under `number` — as the TOP object OR as items INSIDE the list
+    ([{number: [...]}], seen in the wild) — indexing blindly would
+    yield the dict's str() as the "id".
     """
     if order_list in (None, ""):
         return []
-    if isinstance(order_list, dict):
-        nested = order_list.get("number") or order_list.get("order_ids") or []
-        if isinstance(nested, dict):
-            nested = list(nested.values())
-        order_list = nested
-    if isinstance(order_list, (list, tuple)):
-        return [str(item) for item in order_list if item not in (None, "")]
-    return [str(order_list)]
+
+    def _unwrap(candidate):
+        if isinstance(candidate, dict):
+            nested = candidate.get("number") or candidate.get("order_ids") or []
+            if isinstance(nested, dict):
+                nested = list(nested.values())
+            return _unwrap(nested) if nested else []
+        if isinstance(candidate, (list, tuple)):
+            out: list[str] = []
+            for item in candidate:
+                out.extend(_unwrap(item))
+            return out
+        return [str(candidate)] if candidate not in (None, "") else []
+
+    return _unwrap(order_list)
 
 
 def parse_create_response(response: dict) -> dict:

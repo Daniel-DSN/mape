@@ -4,6 +4,7 @@ import re
 from decimal import Decimal as D
 
 from ..env import aliexpress_client, load_env, project_root
+from ...market.cash_flow import ML_COMMISSION_RATE, ML_PLANNING_SHIPPING_CENTS
 from ...market.context import market_of
 
 def cmd_run(args) -> int:
@@ -91,7 +92,7 @@ def cmd_run(args) -> int:
             external_order_id=f"SANDBOX-{sourced.sku}",
             sku=sourced.sku, channel="marketplace", quantity=1,
             unit_price_cents=product.suggested_price_cents,
-            commission_cents=int(D(product.suggested_price_cents) * D("0.14")),
+            commission_cents=int(D(product.suggested_price_cents) * ML_COMMISSION_RATE),
         )
         checkpoint = orchestrator.process_order(order)
         print(
@@ -193,12 +194,16 @@ def cmd_source_aliexpress(args) -> int:
             continue
         suggested = minimum_viable_price(PricingInputs(
             unit_cost_cents=entry.cost_cents,
-            commission_rate=D("0.14"),
-            net_shipping_cents=1990,
+            commission_rate=ML_COMMISSION_RATE,
+            net_shipping_cents=ML_PLANNING_SHIPPING_CENTS,
             minimum_margin_cents=floors.minimum_margin_cents,
             minimum_margin_percent=floors.marketplace_percent,
         ))
-        margin = suggested - entry.cost_cents - int(D(suggested) * D("0.14")) - 1990
+        margin = (
+            suggested - entry.cost_cents
+            - int(D(suggested) * ML_COMMISSION_RATE)
+            - ML_PLANNING_SHIPPING_CENTS
+        )
         stock = f"{entry.stock}" if entry.stock is not None else "?"
         print(
             f"  {entry.sku:>12} | {entry.title[:35]:<35} | "
@@ -437,8 +442,8 @@ def cmd_benchmark(args) -> int:
             quote = decision.chosen
             minimum = minimum_viable_price(PricingInputs(
                 unit_cost_cents=quote.unit_cost_cents,
-                commission_rate=D("0.14"),
-                net_shipping_cents=1990,
+                commission_rate=ML_COMMISSION_RATE,
+                net_shipping_cents=ML_PLANNING_SHIPPING_CENTS,
                 minimum_margin_cents=floors.minimum_margin_cents,
                 minimum_margin_percent=floors.marketplace_percent,
             ))
@@ -623,13 +628,15 @@ def cmd_cheapest(args) -> int:
         print('Usage: python -m mape cheapest --keyword "capa iPhone 15"')
         return 1
 
+    market = market_of(getattr(args, "country", "") or "BR")
     raw = client._post("aliexpress.ds.text.search", {
         "keyWord": args.keyword,
         # Live probe (2026-10): pt_BR returns Portuguese titles for PT
-        # keywords (en_US answers watering cans for "caneca").
-        "local": "pt_BR",
-        "countryCode": "BR",
-        "currency": "BRL",
+        # keywords (en_US answers watering cans for "caneca"). The
+        # MARKET's language/currency localize the hunt (home = BR).
+        "local": market.language,
+        "countryCode": market.country,
+        "currency": market.currency,
         "pageSize": "50",
         "sortBy": "orders,desc",
     })
@@ -750,8 +757,18 @@ def cmd_dropship(args) -> int:
             fails EXPLICITLY — never a silent substitute). Without a
             pin (single-variant products) the cheapest in-stock SKU is
             the identity — AE's INVENTORY_HOLD_ERROR is the last wall.
+
+            The truth is asked for the DESTINATION market: stock and
+            availability are per ship-to country (a US order checks
+            US stock, in USD/en_US).
             """
-            raw = client.get_product(str(product_id))
+            market = market_of(country)
+            raw = client.get_product(
+                str(product_id),
+                ship_to_country=market.country,
+                target_currency=market.currency,
+                target_language=market.language,
+            )
             result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
             skus = result.get("ae_item_sku_info_dtos") or []
 
@@ -795,53 +812,13 @@ def cmd_dropship(args) -> int:
                 ),
             }
 
-        def real_freight_quoter(product_id, quantity, province, sku_id=""):
-            """ds.freight.query BEFORE the order → the FULL quote.
+        # ds.freight.query BEFORE the order → the FULL quote. The ONE
+        # implementation lives in market.freight (parse + tracked-first
+        # choice + the error markers the orchestrator reads); a second
+        # copy here was born to drift.
+        from ...market.freight import freight_quoter_for
 
-            Doc flow: the chosen code travels as logistics_service_name
-            (without it AE answers DELIVERY_METHOD_NOT_EXIST). The
-            freight CENTS travel with it — real decisions and reports
-            read the same number the order paid.
-            """
-            market = market_of(country)
-            raw = client.freight_query(
-                product_id, quantity,
-                ship_to_country=market.country, sku_id=sku_id,
-                province=province,
-                language=market.language, locale=market.language,
-                currency=market.currency,
-            )
-            result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
-            options = result.get("delivery_options") or []
-            if not options:
-                raise RuntimeError(
-                    f"{result.get('msg') or 'DELIVERY_INFO_EMPTY'} "
-                    f"(code {result.get('code', '?')})"
-                )
-
-            def fee(option):
-                try:
-                    return float(option.get("shipping_fee_cent") or 0)
-                except (TypeError, ValueError):
-                    return 0.0
-
-            # Prefer a TRACKED option, then the cheapest shipping fee
-            tracked = [o for o in options
-                       if str(o.get("tracking")).lower() == "true"]
-            pool = tracked or options
-            chosen = min(pool, key=fee)
-            return {
-                "code": str(chosen.get("code") or ""),
-                "freight_cents": int(
-                    round(float(chosen.get("shipping_fee_cent") or 0))
-                ),
-                "currency": str(chosen.get("shipping_fee_currency") or ""),
-                "min_delivery_days": int(chosen.get("min_delivery_days") or 0),
-                "max_delivery_days": int(chosen.get("max_delivery_days") or 0),
-                "ship_from_country": str(chosen.get("ship_from_country") or ""),
-                "company": str(chosen.get("company") or ""),
-                "tracking": str(chosen.get("tracking")).lower() == "true",
-            }
+        real_freight_quoter = freight_quoter_for(client, market_of(country))
 
         order_placer = real_supplier_order
         print("  → REAL MODE: freight → product.get → ds.order.create (GOP)")
@@ -1566,3 +1543,50 @@ def cmd_dropship_status(args) -> int:
             print(f"      {stamp}  {node.get('tracking_name', '')} "
                   f"— {node.get('tracking_detail_desc', '')}")
     return 0
+
+
+def cmd_dropship_pay(args) -> int:
+    """Pay a CREATED DS order — the money step, separate from creation.
+
+    Doc flow: ds.order.create with try_to_pay=false leaves the order
+    awaiting payment; aliexpress.ds.order.afterpay settles it. This
+    command is the reachable seam for that step.
+
+    IDEMPOTENT (the same doctrine as creation): the row is read FIRST
+    — a PAID order answers "already paid" and the platform call never
+    repeats; a failed pay marks PAYMENT_FAILED and a retry re-attempts
+    the PAY only, never the creation (supplier_order_id is untouched).
+    """
+    external_id = getattr(args, "external_id", "") or ""
+    if not external_id:
+        print("Usage: python -m mape dropship-pay --external-id ORDER-123")
+        return 1
+
+    from ...persistence import create_engine_from_config
+    from ...persistence.repositories import SqliteOrderRepository
+    from ..order_flow import OrderFlow
+
+    client = aliexpress_client(require_tokens=True)
+    if client is None:
+        return 1
+
+    engine = create_engine_from_config()
+    try:
+        flow = OrderFlow(
+            SqliteOrderRepository(engine, tenant_id="default"),
+            afterpay=client.order_afterpay,
+            # Scenario C: re-pay only after the PLATFORM confirms it
+            # is still unpaid (order_status < 6).
+            order_get=client.get_order,
+        )
+        verdict = flow.pay(external_id)
+    finally:
+        engine.dispose()
+
+    if verdict is None:
+        print(f"  ✗ order {external_id} not found "
+              f"(or no repository configured)")
+        return 1
+    icon = "✓" if verdict.ok else "•"
+    print(f"  {icon} {external_id}: {verdict.state} — {verdict.detail}")
+    return 0 if verdict.ok else 1

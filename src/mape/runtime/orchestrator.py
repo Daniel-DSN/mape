@@ -41,6 +41,7 @@ from ..core.laws import MarginFloors
 from ..core.money import format_brl
 from ..core.pipeline import Stage
 from ..debug.trace import Tracer
+from ..market.cash_flow import ML_COMMISSION_RATE, ML_PLANNING_SHIPPING_CENTS
 from ..security.audit import AuditLog
 
 
@@ -96,8 +97,8 @@ class Orchestrator:
     def source_from_trend(
         self,
         trend: ConsolidatedTrend,
-        commission_rate: Decimal = Decimal("0.14"),
-        shipping_cost_cents: int = 1990,
+        commission_rate: Decimal = ML_COMMISSION_RATE,
+        shipping_cost_cents: int = ML_PLANNING_SHIPPING_CENTS,
     ) -> SourcingResult | None:
         """Find a supplier product matching a trend and price it.
 

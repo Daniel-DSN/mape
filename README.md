@@ -58,7 +58,8 @@ Comandos principais (`python -m mape <comando>`):
 | `source-alibaba` | busca produtos na AliExpress |
 | `pdv` | venda de balcão (interativa ou one-shot) |
 | `dropship` | fulfillment: pedido ML → pedido AliExpress |
-| `dropship-status` | status/tracking de um pedido na AliExpress |
+| `dropship-status` | status/tracking de um pedido na AliExpress (com `--external-id`, persiste o tracking) |
+| `dropship-pay` | paga um pedido AE já criado (`ds.order.afterpay`; nunca paga duas vezes) |
 | `listing-factory` | anúncio global POP (`--publish`/`--online` no AE; trava nas qualificações da categoria, `--skip-qualifications` p/ ignorar) |
 | `listing-categories` | PASSO 1 do guia POP: categorias em que você pode anunciar |
 | `listing-attributes` | PASSO 2: atributos obrigatórios da categoria |

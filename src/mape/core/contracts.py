@@ -296,6 +296,14 @@ class StoredOrder:
     logistics_code: str = ""
     """The chosen delivery option's code (ds.freight.query) — travels
     as logistics_service_name into ds.order.create and back."""
+    landed_cost_cents: int = 0
+    """The ACTUAL acquisition cost paid once known: the supplier's
+    product cost + the REAL quoted freight. The verdict judged the
+    margin on the catalog cost; this is what the money actually paid."""
+    realized_margin_cents: int = 0
+    """The expected margin CORRECTED when the acquisition closed:
+    real_margin + catalog cost − landed cost. 0 until an order is
+    actually placed (the expected margin still rules before that)."""
     fulfillment_state: str = ""
     """ready → quote_confirmed → order_creating → order_created →
     payment_pending → paid → fulfilling → shipped → delivered

@@ -165,6 +165,28 @@ class TestListingFactory:
         assert "sku_code" in entry
         assert "sku_id" not in entry
 
+    def test_country_cost_uses_that_market_currency(self):
+        """A US cost is quoted in USD/en_US — the old probe asked every
+        country in BRL/pt_BR (a US price in the wrong currency)."""
+        captured = {}
+
+        class CapturingClient(TestListingFactory.MockClient):
+            def _post(self, method, params):
+                if params.get("ship_to_country") == "US":
+                    captured.update(params)
+                return super()._post(method, params)
+
+        factory = self._factory(client=CapturingClient())
+        cost = factory._get_country_cost("100500", "US")
+        assert captured["target_currency"] == "USD"
+        assert captured["target_language"] == "en_US"
+        assert cost is not None
+
+    def test_unknown_country_cost_is_refused(self):
+        """An unmapped market is refused (None), never priced on an
+        invented conversion."""
+        assert self._factory()._get_country_cost("100500", "XX") is None
+
     def test_required_post_fields_present(self):
         """Doc: required by solution.product.post (weight, package_*,
         inventory_deduction_strategy, freight_template_id, language)."""

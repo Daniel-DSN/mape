@@ -37,6 +37,96 @@ class FlowVerdict:
     detail: str = ""
 
 
+def afterpay_paid(raw: dict) -> bool:
+    """True when the ds.order.afterpay answer confirms the payment.
+
+    Shape-honest: the doc (7529) declares ``result`` as a Boolean
+    while builds also answer a string or a dict wrapper — the old
+    parser read ``result.ret`` and CRASHED on the documented boolean
+    (``True.get`` → AttributeError after a SUCCESSFUL payment).
+
+    Rules:
+    - an explicit false-ish flag (False / "false" / "0" / "no") → NOT paid
+    - an explicit true-ish flag ("true" / "success" / "ok" / "1") → paid
+    - no flag at all after the gateway accepted the envelope (code 0)
+      → the pay request was accepted → paid
+    """
+    if not isinstance(raw, dict):
+        return False
+    result = raw.get("result")
+    if isinstance(result, dict):
+        for key in ("ret", "success", "is_success", "paid"):
+            if key in result:
+                value = str(result[key]).strip().lower()
+                if value in ("false", "0", "no", "fail", "failed"):
+                    return False
+                if value in ("true", "1", "yes", "success", "ok"):
+                    return True
+        result = None  # wrapper without a flag: the envelope code decides
+    if isinstance(result, bool):
+        return result
+    if result is not None and str(result).strip():
+        value = str(result).strip().lower()
+        if value in ("false", "0", "no", "fail", "failed"):
+            return False
+        if value in ("true", "1", "yes", "success", "ok"):
+            return True
+        # An unrecognized non-empty value: fall through to the code —
+        # the gateway already raised on a non-zero platform code.
+    code = str(raw.get("rsp_code") or raw.get("code") or "")
+    return code in ("0", "200")
+
+
+def parse_order_status(raw: dict) -> int | None:
+    """trade.ds.order.get answer → the canonical order_status NUMBER.
+
+    The guide's map (ORDER_GUIDE.md — both forms appear in the wild):
+        1 PLACE_ORDER_SUCCESS   — created, awaiting payment
+        2 PAYMENT_PROCESSING    — payment in flight
+        3 WAIT_SELLER_EXAMINE_MONEY
+        4 RISK_CONTROL / 5 RISK_CONTROL_HOLD
+        6 WAIT_SELLER_SEND_GOODS — PAID (seller must ship)
+        7 SELLER_PART_SEND_GOODS
+        8 WAIT_BUYER_ACCEPT_GOODS
+        9 FINISH
+        10 IN_CANCEL
+    None when the answer carries no status (not indexed yet).
+    """
+    result = raw.get("result") if isinstance(raw, dict) else {}
+    if not isinstance(result, dict):
+        return None
+    raw_status = result.get("order_status")
+
+    _STRING_MAP = {
+        "PLACE_ORDER_SUCCESS": 1,
+        "PAYMENT_PROCESSING": 2,
+        "WAIT_SELLER_EXAMINE_MONEY": 3,
+        "RISK_CONTROL": 4,
+        "RISK_CONTROL_HOLD": 5,
+        "WAIT_SELLER_SEND_GOODS": 6,
+        "SELLER_PART_SEND_GOODS": 7,
+        "WAIT_BUYER_ACCEPT_GOODS": 8,
+        "FINISH": 9,
+        "IN_CANCEL": 10,
+    }
+    if isinstance(raw_status, bool) or raw_status in (None, ""):
+        return None
+    if isinstance(raw_status, (int, float)):
+        return int(raw_status)
+    as_string = str(raw_status).strip().upper()
+    if as_string.isdigit():
+        return int(as_string)
+    return _STRING_MAP.get(as_string)
+
+
+def platform_says_paid(raw: dict) -> bool:
+    """True when the platform's own state says the money landed:
+    order_status ≥ 6 (WAIT_SELLER_SEND_GOODS and beyond — the seller
+    OWES a shipment, which only happens after payment)."""
+    status = parse_order_status(raw)
+    return status is not None and status >= 6
+
+
 def parse_tracking(raw: dict) -> dict | None:
     """ds.order.tracking.get answer → the tracking truth.
 
@@ -107,6 +197,7 @@ class OrderFlow:
         order_store=None,
         afterpay=None,
         tracking_get=None,
+        order_get=None,
         tracer: Tracer | None = None,
     ) -> None:
         """Args:
@@ -114,10 +205,15 @@ class OrderFlow:
             update_fulfillment — the real repo; fakes get save()).
         afterpay: (ae_order_id) → the ds.order.afterpay answer.
         tracking_get: (ae_order_id) → the ds.order.tracking.get answer.
+        order_get: (ae_order_id) → the trade.ds.order.get answer —
+            the SCENARIO C reconciler: before re-paying a
+            locally-unpaid order, the platform's own order_status is
+            the truth (≥ 6 = paid → no afterpay call, ever).
         """
         self._orders = order_store
         self._afterpay = afterpay
         self._tracking = tracking_get
+        self._order_get = order_get
         self._tracer = tracer or Tracer()
 
     # ------------------------------------------------------------------
@@ -149,6 +245,40 @@ class OrderFlow:
         if order.payment_state == PaymentState.PAID:
             return FlowVerdict(True, FulfillmentState.PAID, "already paid")
 
+        # ── SCENARIO C reconciliation: the money may have LANDED on
+        # the platform while we crashed before persisting it. Re-pay
+        # blind and a non-idempotent gateway could double-charge —
+        # the doc declares NO idempotency for afterpay. So when a
+        # reconciler is wired, ASK the platform first: order_status
+        # ≥ 6 (WAIT_SELLER_SEND_GOODS+) = paid → persist locally and
+        # NEVER call afterpay.
+        if self._order_get is not None:
+            try:
+                platform_raw = self._order_get(order.supplier_order_id)
+            except Exception as exc:
+                # The reconciler failing is NOT license to re-pay
+                # blind — surface it and let the caller decide.
+                self._tracer.step("order_flow", "reconcile_failed",
+                                  order=external_order_id, error=str(exc))
+                return FlowVerdict(
+                    False, order.fulfillment_state,
+                    f"cannot reconcile platform state — {exc} "
+                    "(refusing to re-pay blind)",
+                )
+            if platform_says_paid(platform_raw):
+                self._persist(
+                    external_order_id,
+                    payment_state=PaymentState.PAID,
+                    fulfillment_state=FulfillmentState.PAID,
+                )
+                self._tracer.step("order_flow", "reconciled_paid",
+                                  order=external_order_id)
+                return FlowVerdict(
+                    True, FulfillmentState.PAID,
+                    "reconciled: the platform already shows PAID "
+                    "(order_status ≥ 6) — no afterpay call",
+                )
+
         try:
             raw = self._afterpay(order.supplier_order_id)
         except Exception as exc:
@@ -163,10 +293,10 @@ class OrderFlow:
                 False, FulfillmentState.PAYMENT_FAILED, f"afterpay: {exc}"
             )
 
-        # Doc: result.ret true = paid; error envelopes raise upstream,
-        # a false ret is the platform saying "not paid (yet)".
-        result = raw.get("result") if isinstance(raw, dict) else {}
-        paid = str((result or {}).get("ret")).lower() == "true"
+        # Doc: the response is {result: Boolean|String|{...}, code,
+        # rsp_code, rsp_msg} — afterpay_paid() reads every shape; the
+        # gateway already raised on a non-zero platform code.
+        paid = afterpay_paid(raw)
 
         if paid:
             self._persist(
@@ -182,7 +312,7 @@ class OrderFlow:
                       fulfillment_state=FulfillmentState.PAYMENT_PENDING)
         return FlowVerdict(
             False, FulfillmentState.PAYMENT_PENDING,
-            f"afterpay answered ret={result.get('ret')!r} — still pending",
+            f"afterpay not confirmed: {str(raw)[:200]}",
         )
 
     # ------------------------------------------------------------------

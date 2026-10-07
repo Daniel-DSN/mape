@@ -82,8 +82,18 @@ class WebhookReceiver:
                 if router is not None:
                     try:
                         router(payload)
-                    except Exception:
-                        pass  # never crash the HTTP server
+                    except Exception as exc:
+                        # The server answers 200 regardless (AE's
+                        # contract) — but a FAILED ROUTING is a sale
+                        # that arrived and got lost: it lands in the
+                        # log, never in silence.
+                        import logging
+
+                        logging.getLogger("mape.webhook").error(
+                            "webhook payload routed but FAILED — a sale "
+                            "may be lost: %s: %s | payload=%s",
+                            type(exc).__name__, exc, str(payload)[:300],
+                        )
 
             def log_message(self, format, *args) -> None:
                 pass  # quiet mode

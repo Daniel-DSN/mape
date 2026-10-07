@@ -668,6 +668,58 @@ class AliexpressClient:
             "aliexpress.solution.batch.product.inventory.update", products
         )
 
+    # ── product quality (aliexpress.product.diagnosis.*) ─────────────
+    # The one input whose author is the marketplace itself: not "is
+    # this buyable" but "does AliExpress think THIS listing is good",
+    # with an optimization_suggestion attached.
+
+    def quality_problem_types(self) -> dict:
+        """The catalogue of problem kinds (diagnosis.queryProblem).
+
+        The input for problem_type_list: the platform's own vocabulary
+        of what can be wrong with a listing.
+        """
+        return self._post("aliexpress.product.diagnosis.queryProblem", {})
+
+    def products_needing_optimization(
+        self,
+        operate_status: int = 0,
+        problem_types: list[str] | None = None,
+        page_size: int = 20,
+        current_page: int = 1,
+    ) -> dict:
+        """Listings the platform flagged (diagnosis.pageQueryProblem).
+
+        `operate_status` 0 = pending optimization (the doc's default
+        queue); 1 = being checked. Answer carries
+        `optimization_suggestion` per product — the actionable text.
+        """
+        params: dict = {
+            "operate_status": str(int(operate_status)),
+            "page_size": str(int(page_size)),
+            "current_page": str(int(current_page)),
+        }
+        if problem_types:
+            params["problem_type_list"] = json.dumps(
+                list(problem_types), ensure_ascii=False
+            )
+        return self._post(
+            "aliexpress.product.diagnosis.pageQueryProblem", params
+        )
+
+    def optimized_products(
+        self, current: int = 1, page_size: int = 20
+    ) -> dict:
+        """Listings already optimized (diagnosis.result.list).
+
+        Useful as a regression check: a product that was fixed should
+        stop appearing in the pending queue and appear here.
+        """
+        return self._post(
+            "aliexpress.product.diagnosis.result.list",
+            {"current": str(int(current)), "page_size": str(int(page_size))},
+        )
+
     # ── promotions (aliexpress.marketing.*) ────────────────────────────
     #
     # The doc's own example is the only definition of `discount`:

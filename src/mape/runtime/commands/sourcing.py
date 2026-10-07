@@ -954,12 +954,34 @@ def cmd_listing_factory(args) -> int:
         except ValueError:
             return 0
 
+    # The quality gate: ONE fetch of the platform's flagged queue,
+    # indexed in memory. A blocked listing is still BUILT and saved
+    # (the operator can fix it by hand) but is never posted.
+    quality_gate = None
+    if getattr(args, "quality_gate", False):
+        from ...market.quality import parse_diagnoses, queue_gate
+
+        try:
+            raw = client.products_needing_optimization(page_size=100)
+            diagnoses = parse_diagnoses(raw)
+            quality_gate = queue_gate(diagnoses)
+            blocking = sum(1 for d in diagnoses if d.needs_work)
+            print(f"  → portão de qualidade: {len(diagnoses)} na fila, "
+                  f"{blocking} bloqueiam publicação")
+        except Exception as exc:
+            print(f"  ⚠ portão de qualidade indisponível "
+                  f"({str(exc)[:80]}) — seguindo sem ele")
+            quality_gate = None
+    else:
+        print("  → portão de qualidade: desligado (--quality-gate)")
+
     factory = ListingFactory(
         client,
         llm_config,
         data_dir=project_root() / "data",
         freight_template_id=_int_env("MAPE_AE_FREIGHT_TEMPLATE_ID") or None,
         category_id=_int_env("MAPE_AE_CATEGORY_ID") or None,
+        quality_gate=quality_gate,
     )
 
     # Determine product IDs
@@ -998,9 +1020,16 @@ def cmd_listing_factory(args) -> int:
                 json_mod.dumps(result.listing_payload, indent=2, ensure_ascii=False),
                 encoding="utf-8",
             )
-            print(f"  ✓ {result.product_id} | {result.title[:40]}")
+            gate = result.quality_verdict
+            icon = "✓" if gate in ("", "publish") else "⊘"
+            print(f"  {icon} {result.product_id} | {result.title[:40]}"
+                  + (f"  [{gate}]" if gate else ""))
             print(f"    Languages: {len(result.languages_generated)}")
             print(f"    Saved: {path}")
+            if gate == "blocked":
+                print(f"    ⊘ NÃO PUBLICADO: {result.quality_reason}")
+                print("      O payload foi salvo para inspeção/correção.")
+                continue
             if getattr(args, "publish", False):
                 category = int(
                     (result.listing_payload or {}).get(

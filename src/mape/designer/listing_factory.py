@@ -79,6 +79,13 @@ class FactoryResult:
     languages_generated: list[str] = None
     error_message: str = ""
 
+    quality_verdict: str = ""
+    """What the quality gate decided: publish | blocked | unknown.
+    Empty when no gate ran (the pipeline may be used without one)."""
+
+    quality_reason: str = ""
+    """Why — the platform's `optimization_suggestion` when it blocked."""
+
 
 class ListingFactory:
     """The automated pipeline: catalog products → global POP listings."""
@@ -93,6 +100,7 @@ class ListingFactory:
         category_id: int | None = None,
         inventory_deduction_strategy: str = "place_order_withhold",
         downloader=None,
+        quality_gate=None,
     ) -> None:
         """Args:
         client: AliexpressClient (DS API for data, POP APIs for listing)
@@ -102,10 +110,15 @@ class ListingFactory:
         inventory_deduction_strategy: doc values place_order_withhold /
             payment_success_deduct
         downloader: image fetcher (tests inject bytes without network)
+        quality_gate: optional callable(product_id) ->
+            market.quality.QualityVerdict. When it refuses, the listing
+            is BUILT but not marked publishable. None disables the
+            gate (the pipeline must keep working without it).
         """
         self._client = client
         self._llm = llm_config
         self._data_dir = data_dir or Path("data")
+        self._quality_gate = quality_gate
         self._freight = (
             _env_int("MAPE_AE_FREIGHT_TEMPLATE_ID")
             if freight_template_id is None
@@ -235,12 +248,23 @@ class ListingFactory:
                 package=package,
             )
 
+            # The quality gate runs AFTER the payload is built and
+            # BEFORE anyone posts it. Building first is deliberate: a
+            # blocked product still yields a payload the operator can
+            # inspect, translate or fix by hand — the gate refuses to
+            # PUBLISH, not to prepare.
+            verdict_label, verdict_reason = self._run_quality_gate(
+                product_id
+            )
+
             return FactoryResult(
                 product_id=product_id,
                 title=title,
                 status="success",
                 listing_payload=payload,
                 languages_generated=list(translations.keys()),
+                quality_verdict=verdict_label,
+                quality_reason=verdict_reason,
             )
 
         except Exception as exc:
@@ -266,6 +290,26 @@ class ListingFactory:
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
+
+    def _run_quality_gate(self, product_id: str) -> tuple[str, str]:
+        """(label, reason) from the quality gate — never raises.
+
+        A gate that throws must not take the pipeline down with it: the
+        failure is reported as "unknown", which the caller treats as
+        publishable. The alternative — a broken quality check silently
+        halting every listing — would be worse than no gate at all.
+        """
+        if self._quality_gate is None:
+            return "", ""
+        try:
+            verdict = self._quality_gate(product_id)
+        except Exception as exc:
+            return "unknown", f"portão de qualidade falhou: {str(exc)[:120]}"
+        if verdict is None:
+            return "", ""
+        publish = getattr(verdict, "publish", True)
+        return ("publish" if publish else "blocked",
+                str(getattr(verdict, "reason", "")))
 
     def _resolve_freight_template(self) -> int:
         """The REQUIRED freight_template_id (doc: id 1000 won't do).

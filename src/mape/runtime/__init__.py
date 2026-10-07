@@ -11,6 +11,7 @@ import argparse
 from .commands import admin as _admin
 from .commands import probe as _probe
 from .commands import promo as _promo
+from .commands import quality as _quality
 from .commands import auth as _auth
 from .commands import sales as _sales
 from .commands import sourcing as _sourcing
@@ -158,6 +159,19 @@ def main(argv: list[str] | None = None) -> int:
         "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
     )
 
+    quality_parser = sub.add_parser(
+        "quality",
+        help="Fila de qualidade: o que a plataforma aponta nos SEUS "
+             "listings + o que o portão de publicação decidiria",
+    )
+    quality_parser.add_argument("--status", type=int, default=0,
+                                help="0 pendente (padrão), 1 em verificação")
+    quality_parser.add_argument("--limit", type=int, default=20,
+                                help="Produtos por página (padrão 20)")
+    quality_parser.add_argument("--types", action="store_true",
+                                help="Lista os tipos de problema que a "
+                                     "plataforma verifica")
+
     promo_parser = sub.add_parser(
         "promo",
         help="Precifica uma promoção (gate de margem) e, com --apply, "
@@ -246,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
     listing_factory_parser.add_argument("--sku", default=None, help="One product SKU")
     listing_factory_parser.add_argument("--keyword", default=None, help="Search keyword")
     listing_factory_parser.add_argument("--limit", type=int, default=5, help="Max products")
+    listing_factory_parser.add_argument(
+        "--quality-gate", action="store_true",
+        help="Consulta a fila de qualidade da plataforma e NÃO publica "
+             "produto que ela marcou como pendente",
+    )
     listing_factory_parser.add_argument(
         "--publish", action="store_true",
         help="POST each payload via aliexpress.solution.product.post",
@@ -444,6 +463,7 @@ def main(argv: list[str] | None = None) -> int:
         "catalog-aliexpress": _sourcing.cmd_catalog_aliexpress,
         "probe-api": _probe.cmd_probe_api,
         "promo": _promo.cmd_promo,
+        "quality": _quality.cmd_quality,
     }
     args = parser.parse_args(argv)
     if args.command in handlers:

@@ -287,9 +287,30 @@ razão 1:1–1:1:3.
 | `product.diagnosis.result.list` | `optimized_product_list`, `total_count` |
 
 Cada `optimization_suggestion` é a plataforma dizendo o que aumenta
-conversão no produto. Encaixe: **gate de publicação** — produto com
-`operate_status=0` não entra em `solution.product.post` nem recebe
-batch price/inventory; e a sugestão vira tarefa, não texto de relatório.
+conversão no produto. Implementado em `market/quality.py`:
+
+- **O portão roda DEPOIS de montar o payload e ANTES de postar.** Um
+  produto bloqueado ainda gera payload salvo para o operador corrigir à
+  mão — o portão recusa PUBLICAR, não preparar.
+- `operate_status` 3 (已忽略, ignorado pelo seller) **não bloqueia**: a
+  plataforma já registra que um humano olhou e aceitou. Um portão que
+  recusasse viraria a decisão de uma pessoa.
+- Status 0/1/2 bloqueiam, com a sugestão da plataforma no motivo.
+- **Ausência de diagnóstico não é aprovação.** Produto fora da fila
+  publica com `known=False` e o motivo dizendo que é ausência — porque
+  um portão de qualidade quebrado não pode parar um pipeline que
+  funciona (e é esse medo que faz as pessoas ignorarem o portão).
+- A fila vem **inteira em uma chamada** e é indexada em memória
+  (`queue_gate`). Buscar a fila por produto seria N× as chamadas pela
+  mesma resposta.
+- Se o portão **lançar exceção**, o resultado é `unknown` — nunca uma
+  queda do publisher.
+
+```bash
+python -m mape quality --types                  # o que a plataforma verifica
+python -m mape quality --status 0               # a fila de pendentes
+python -m mape listing-factory --sku AE-1005 --quality-gate --publish
+```
 
 ⚠️ Só vale para **produtos POP seus** (não para produto DS de terceiro).
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from .commands import admin as _admin
+from .commands import probe as _probe
 from .commands import auth as _auth
 from .commands import sales as _sales
 from .commands import sourcing as _sourcing
@@ -154,6 +155,32 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser(
         "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
+    )
+
+    probe_parser = sub.add_parser(
+        "probe-api",
+        help="Sonda quais APIs o app key pode chamar (corpo vazio, "
+             "read-only) e grava ACCESS_MATRIX.csv",
+    )
+    probe_parser.add_argument(
+        "--preset", default="",
+        help="sanity | b1_preco_margem | b2_promocoes | b3_listing | "
+             "b4_operacao | b5_multipais (separados por vírgula)",
+    )
+    probe_parser.add_argument(
+        "--paths", default="",
+        help="Paths explícitos separados por vírgula (ignora --preset)",
+    )
+    probe_parser.add_argument(
+        "--out", default="",
+        help="CSV de saída (default docs/aliexpress/ACCESS_MATRIX.csv)",
+    )
+    probe_parser.add_argument(
+        "--delay", type=float, default=0.2,
+        help="Pausa entre sondas, em segundos (gentileza com a plataforma)",
+    )
+    probe_parser.add_argument(
+        "--verbose", action="store_true", help="Mostra a mensagem de cada API",
     )
     catalog_ae_parser =     arbitrage_parser = sub.add_parser(
         "arbitrage", help="Geographic arbitrage: same product × two countries"
@@ -383,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
         "panel": _admin.cmd_panel,
         "auth-aliexpress": _auth.cmd_auth_aliexpress,
         "catalog-aliexpress": _sourcing.cmd_catalog_aliexpress,
+        "probe-api": _probe.cmd_probe_api,
     }
     args = parser.parse_args(argv)
     if args.command in handlers:

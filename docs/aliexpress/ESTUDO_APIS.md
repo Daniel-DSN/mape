@@ -1,0 +1,327 @@
+# Estudo das APIs AliExpress — onde está o lucro
+
+> Fonte: 557 contratos em `docs/aliexpress/raw/` (197 EN do portal global +
+> 360 ZH do portal chinês, baixados de `/handler/share/apidoc/getApiCategoryMixed`
+> e `/handler/share/apidoc/getApi?cid=&path=&methodType=`).
+> Uso atual: **27/557** APIs.
+>
+> **Regra de ouro deste documento:** um caminho listado aqui é um *contrato
+> lido*, não uma suposição. Onde a doc traz código de erro, o erro está
+> citado — é ele que diz se a operação pode silenciar ou precisa explodir.
+
+## Índice
+
+- [0. Como gerar acesso (a parte que trava tudo)](#0-como-gerar-acesso)
+- [B1. Preço, margem e frete](#b1-preço-margem-e-frete)
+- [B2. Promoções](#b2-promoções)
+- [B3. Listing e conversão](#b3-listing-e-conversão)
+- [B4. Operação e risco](#b4-operação-e-risco)
+- [B5. Escala multi-país](#b5-escala-multi-país)
+- [O que NÃO investir](#o-que-não-investir)
+- [Ondas de implementação](#ondas-de-implementação)
+
+---
+
+## 0. Como gerar acesso
+
+A documentação diz que uma API existe. Ela **nunca** diz se o *seu* app key
+pode chamá-la: 360 APIs vieram do portal chinês e não são automaticamente
+concedidas a um app do portal global. `apitest/getApiInfo` responderia isso,
+mas exige sessão de browser logada (`"Not Login"`).
+
+A única sondagem honesta é a própria chamada. `python -m mape probe-api`
+faz exatamente isso, com uma técnica que a torna segura:
+
+> **Corpo vazio.** A plataforma responde *antes* de fazer qualquer coisa.
+> Erro de validação ("product_id é obrigatório") ⇒ passamos da autenticação e
+> da autorização ⇒ **acesso concedido**, e nada foi escrito (não mandamos
+> parâmetro nenhum). `NO_PERMISSION`/403 ⇒ porta fechada. `SYSTEM`/`ISP` ⇒
+> falha de plataforma, que **não diz nada** sobre autorização e por isso
+> nunca é lida como acesso.
+
+```bash
+python -m mape auth-aliexpress     # 1. reautorizar (token expira)
+python -m mape probe-api --preset sanity   # 2. provar que a sondagem funciona
+python -m mape probe-api --preset b1_preco_margem,b2_promocoes,b3_listing
+```
+
+Saída: `docs/aliexpress/ACCESS_MATRIX.csv` (`path, verdict, http, code,
+category, message, request_id, last_modified`). Veredictos: `ACCESS`,
+`NO_ACCESS`, `ENROLL` (exige enrollment — decisão de negócio), `OK`,
+`ERROR` (repetir).
+
+**O preset `sanity` primeiro.** Se ele falhar, as outras linhas não valem
+nada (token expirado, host errado) — o comando avisa.
+
+---
+
+## B1. Preço, margem e frete
+
+### B1.1 O gap real: preço/estoque unitário por SKU
+
+Hoje o gateway usa **batch** (`aliexpress.solution.batch.product.*.update`,
+`gateway/aliexpress.py:520` e `:535`), 20 produtos por chamada. O batch
+devolve `update_success` booleano e **engole o motivo da recusa**. As APIs
+unitárias devolvem o motivo:
+
+| API | Params | Saída |
+|---|---|---|
+| `postproduct.redefining.editsingleskuprice` | REQ `product_id`, `sku_id`, `sku_price`; opt `sale_price` | `modify_count`, `error_code`, `error_details[]` |
+| `offer.product.skuprices.edit` | `product_id`, `sku_id_price_map` (`{"id1":price1}`) | `modify_count`, `success` |
+| `postproduct.redefining.editsingleskustock` | `product_id`, `sku_id`, `ipm_sku_stock` | `modify_count` |
+| `postproduct.redefining.editmutilpleskustocks` | `product_id`, `sku_stocks` (`{"id":n}`) | `modify_count` + erros |
+
+**A taxonomia que o batch esconde** (citada da própria doc):
+
+```
+1307001032  The merchant does not have the permission to ship
+13080013    It's necessary to add the retail price
+13080044    The daily promotional price must be 50% greater than ...
+ISP ERROR   SKU零售价低于货值            ← preço de venda ABAIXO do valor de custo
+            商品处于审核中/锁价          ← em auditoria / preço travado
+13656018    卖家账号操作权限已被平台暂停   ← permissão suspensa
+isv.13CHK_SKU_LOGISTIC_ATTR_EMPTY  atributos logísticos mudaram — recarregar
+```
+
+Consequência prática: hoje um preço que a plataforma **rejeita** por estar
+abaixo do valor de custo passa por sucesso. Com a API unitária, a
+recusa vira um erro nomeado — e "abaixo do valor de custo" é
+informação de negócio (margem insuficiente), não exceção técnica.
+
+Bônus: `sku_price` e `sale_price` são campos separados. O batch trata
+preço como um valor só; o unitário separa **preço de venda** de **preço
+promocional** — que é exatamente o par que uma promoção manipula (B2).
+
+⚠️ `offer.product.edit` exige o objeto **completo**: a doc avisa que se
+qualquer campo for omitido no envio, a API **rejeita**. Editar "só o
+preço" por ali significa reenviar o produto inteiro.
+
+### B1.2 Diagnóstico de preço e frete (as APIs mais novas: 2026-03-06)
+
+| API | O que faz |
+|---|---|
+| `product.task.product.list` | Lista tarefas de produto → devolve `task_id` |
+| `product.task.type.query` | Tipos de tarefa |
+| `product.price.task.detail` | Diagnóstico: `suggestion_list[]`, `percent` (melhoria), `price_diagnosis_problem_desc[]`, `md5hash` (reenviar assim), `new_logistics_template` |
+| `product.freight.price.detail` | Diagnóstico de **frete** por SKU: `suggest_country_list`, `special_type` (pure electric, weak magnetic), `error_message` |
+| `product.freight.price.save` | **Aplica** o frete sugerido (`sku_freight_mapping_list[]`) |
+| `product.price.line.calculate` | Calcula a regra de cobrança de frete exposta |
+| `freight.redefining.calculatefreight` | Simulação de frete por peso/dimensão: REQ `height`, `weight`, `count`, `freight_template_id`, `is_custom_pack_weight`, `width`, `length`, `country` → `service_name`, `freight`, `standard_freight` |
+| `freight.redefining.recommendFreightTemplate` | **AI** — recommend template por SKU. Parâmetros `compressFlag`/`compressedData` comprimidos; erro `ISV_GRAY_CHECK_FAILED` (gray-list) |
+
+Isto fecha o ciclo mais caro do negócio: hoje o frete do anúncio é uma
+**estimativa** (`ML_PLANNING_SHIPPING_CENTS`). A plataforma tem o modelo
+real, por SKU, com sugestão de melhoria e lista de países. Com acesso, o piso de
+preço passa a ser um dado, não uma suposição.
+
+### B1.3 Ler o que está realmente salvo
+
+`offer.product.query` (QPS 20 por seller) devolve o produto inteiro:
+`product_status_type` (`onSelling/offline/auditing/editingRequired`),
+`ws_display` (motivo da baixa: `user_offline`, `expire_offline`,
+`punish_offline`, `violate_offline`), **`aeop_national_quote_configuration`**
+(a config de preço por país efetivamente salva), `hscode`, `tax_type`,
+`ladder_price` (preço escalonado por quantidade), `aeop_qualification_struct_list`,
+`add_unit`/`add_weight`/`base_unit` (venda a peso).
+
+Duas utilizações imediatas:
+1. **`auditing` é estado que o pipeline precisa respeitar** antes de
+   batch-editar preço/estoque.
+2. `aeop_national_quote_configuration` fecha a verificação do que o
+   `listing_factory` **pretende** salvar contra o que **está** salvo.
+
+---
+
+## B2. Promoções
+
+Dez APIs. A alavanca mais direta de margem do seller POP.
+
+### Leitura (saber o que está em promoção)
+
+| API | Params | Devolve |
+|---|---|---|
+| `marketing.storepromotions.list` | REQ `promotion_type`, `current_page`, `page_size`; opt `promotion_name`, `promotion_id`, `status` | `data_list[]`: `promotion_id`, `status` (`NotStarted/Ongoing/Invalid/Finished`), `start_time`, `end_time` |
+| `marketing.storepromotions.querybyproduct` | `product_id` | `promotion_list[]` **do produto** |
+| `marketing.storepromotion.products.query` | REQ `promotion_id`, `page_no`, `page_size` | `product_list[]` da atividade |
+| `marketing.redefining.getactlist` | `status` (`not_started/releasing/release_end/closed`), faixa de datas | `activity_list[]` de cupons |
+| `marketing.redefining.findsellercouponactivity` | — | cupons do seller |
+
+`promotion_type` aceita: `ProductDiscount`, `BundleDeals`, `GroupBuy`,
+`OrderQuantityDiscount`, `OrderPriceDiscount`, `FreeShipping`.
+
+### Escrita (criar/ajustar)
+
+| API | Params | Erros que importam |
+|---|---|---|
+| `marketing.limitdiscountpromotion.create` | REQ `promotion_name`, `promotion_start_time`, `promotion_end_time`, `has_promo` | `40031` sem permissão · `GMP-F-0010` período < N dias · `GMP-F-0005` início no passado · `GMP-B-0400` sem investimento |
+| `marketing.limitdiscountpromotion.edit` | — | — |
+| `marketing.limiteddiscountpromotion.addpromotionproduct` | REQ `promotion_id`, `product_objects[]` | `40001`/`40011` product id illegal; retorno traz `conflict_products[]` |
+| `marketing.limitdiscountpromotionproduct.edit` | REQ `promotion_id`, `product_objects[]`; opt `store_club_discount_rate` | idem |
+| `marketing.limitdiscountpromotionproduct.del` | — | — |
+
+### Como isso vira mecanismo, não bot
+
+O motor já tem o que decide: `compute_margin` (`core/formula.py`) e
+`MARGIN_FLOOR_PERCENT` (`market/arbitrage.py`). Regra proposta:
+
+> Promoção só é criada se `net_margin` **depois** do desconto continuar
+> acima de `MARGIN_FLOOR_PERCENT`. O desconto é um **input** do cálculo,
+> nunca um ajuste depois.
+
+`conflict_products[]` precisa entrar no log: um produto que conflita não
+entrou na promoção, e silêncio aqui é margem que se perde sem ninguém ver.
+
+Não há polling necessário para **suas** promoções: `querybyproduct` por
+produto do catálogo é leitura barata. Message push (tabela `message_type`)
+cobre pedido, cancelamento, entrega e pagamento — **não** promoção.
+
+---
+
+## B3. Listing e conversão
+
+### B3.1 Geração de texto por IA
+
+| API | REQ | Opt | Notas |
+|---|---|---|---|
+| `ai/product/title/generation` | `targetLanguage`, `productName`, `productCategory[]` | `productDescription`, `generateCounts` (1–6), `productKeyword[]`, `itemSpec` | até 6 variações |
+| `ai/product/description/generation` | `targetLanguage`, `productTitle`, `productCategory` | `productKeyWords[]`, `itemSpecs` (CPV `K:V`), `productDescription` | doc: "提升商品转化率" |
+| `ai/multimodal/product/feature/extraction` | `requestParams{imageUrl \| imageBase64}`, `platform` (`AliExpress`) | `productTitle` | **infere categoria e atributos da foto** |
+
+Erros (idênticos nos três): `501` rate limit · `700` invalid input ·
+`801` model failed · `1000` sensitive data · `1001` content control ·
+`1002` risk filter. `703`/`701`/`704` são só de imagem.
+
+Encaixe: `designer/listing_factory.py` monta hoje `solution.product.post`
+com o texto que veio do DS. `targetLanguage` casa com o
+`MarketContext.language` do listing multi-país — a mesma peça de texto,
+gerada por idioma, é o que a doc promete.
+`feature/extraction` ataca o ponto mais frágil do `offer.product.post`:
+`aeop_ae_product_propertys` (atributos obrigatórios, erro
+`isv.07004007...`).
+
+⚠️ **Transporte diferente.** `/ai/*` não é `/rest{method}` — é REST simples
+com `app_key`/`timestamp`/`sign` próprios, e `chargeable: true` (consome
+cota). O `_post` atual não serve; precisa de um cliente separado no gateway.
+
+### B3.2 Imagem (26 APIs `/ai/image/*`)
+
+`background/generation/batch`, `image/removal`, `cropping`, `cut/out`,
+`cut/iframe`, `super/resolution`, `translation` (traduz texto na imagem),
+`specify/detection`, `Human/Detection`, `virtual/try/online` +
+`virtual/model/generation/batch`, `livechat/translation/and/polishment`,
+`text/marco/translator`, `review/auto/reply`, `marketing/generate`.
+
+Todas `chargeable`. Relevância comercial: **remoção de fundo** e
+**super-resolution** atacam a qualidade de foto — o principal driver de
+conversão em marketplace, e `offer.product.post` exige JPEG <5MB, >800×800,
+razão 1:1–1:1:3.
+
+### B3.3 Gate de qualidade
+
+| API | Devolve |
+|---|---|
+| `product.diagnosis.queryProblem` | tipos de problema (`problem_type`, `problem_description`) |
+| `product.diagnosis.pageQueryProblem` | `operate_status` (0 pendente), `optimization_suggestion`, `product_impact`, `product_id`, `main_picture` |
+| `product.diagnosis.result.list` | `optimized_product_list`, `total_count` |
+
+Cada `optimization_suggestion` é a plataforma dizendo o que aumenta
+conversão no produto. Encaixe: **gate de publicação** — produto com
+`operate_status=0` não entra em `solution.product.post` nem recebe
+batch price/inventory; e a sugestão vira tarefa, não texto de relatório.
+
+⚠️ Só vale para **produtos POP seus** (não para produto DS de terceiro).
+
+`postproduct.redefining.findaeproductprohibitedwords` (título, keywords,
+atributos, descrição) está marcada *"暂停维护，返回空集合"* — retorna vazio.
+Serve como aviso, **não** como bloqueio.
+
+---
+
+## B4. Operação e risco
+
+### B4.1 Pedido (seller POP) — complementa o `ds.order.afterpay`
+
+`trade.redefining.findorderbaseinfo` devolve `order_status`, **`fund_status`**
+(`NOT_PAY/PAY_SUCCESS/WAIT_SELLER_CHECK`), **`issue_status`**
+(`NO_ISSUE/IN_ISSUE/END_ISSUE`), **`frozen_status`** (`NO_FROZEN/IN_FROZEN`),
+`loan_status` (放款), `logistics_status`. Também
+`findorderlistsimplequery`, `findordertradeinfo`, `findorderreceiptinfo`.
+
+**`issue_status=IN_ISSUE` é uma ordem com disputa aberta** — mexe no lucro
+e o motor de margem precisa saber. Hoje a linha do pedido guarda
+`landed_cost_cents` e `realized_margin_cents` (`core/contracts.py`) mas
+não tem um campo de disputa.
+
+### B4.2 Cancelamento
+
+`trade.seller.order.acceptcancel` / `refusecancel` (REQ `order_id`, opt
+`buyer_login_id`) → devolvem `result.target`. Cancelamento aceito devolve
+o estoque; recusar pode gerar disputa. Decisão suportada por
+`findorderbaseinfo` + a regra de margem.
+
+### B4.3 Logística e pós-venda
+
+`logistics.redefining.querytrackingresult` (REQ `logistics_no`,
+`service_name`, `out_ref`, `to_area`, `origin="ESCROW"`) → `details[]` com
+**`action_code`** (`CONSIGN`, `OM_CONSIGN`, `GTMS_ASN`, `PU_PICKUP_SUCCESS`,
+`PU_PICKUP_FAIL`…) e `official_website`. `status` está **deprecado** — a doc
+manda usar `action_code`.
+
+⚠️ `to_area` usa **ISO 3166-2** (`"FJ,Fiji;FI,Finland;FR,France"`), não
+ISO-2 simples: exige mapa de região da `province` do pedido.
+
+Pós-venda: `evaluation.listorderevaluation.get` (REQ `parent_order_ids[]`,
+até 50) → estrelas, texto e datas de comprador e vendedor;
+`appraise.redefining.savesellerfeedback` responde review;
+`ai/review/auto/reply` responde sozinho.
+
+---
+
+## B5. Escala multi-país
+
+`global.product.*` (query, list, create, update, online, offline, price,
+stock), `global.category.tree.list`, `global.category.attributes.list`,
+`global.hscode.forecast.query`, `global.mediacenter.*` (12: upload/list
+de imagem e vídeo, `video.uploadbyurl`), `global.publish.task.*`.
+Escolha: `pop.choice.*` (12, semi-managed), `choice.product.*` (8,
+fully-managed).
+
+`hscode.forecast.query` + `tax_type` (`1` sem imposto, `2` com imposto) +
+`aeop_national_quote_configuration` dão a base para o `MarketContext` sair
+de "preço fixado" e ir a "preço por país **verificado**".
+
+---
+
+## O que NÃO investir
+
+| Família | Motivo |
+|---|---|
+| `data.redefining.*` (6) | marcadas *"暂停维护，不推荐使用"*, `(试用)`. Vendas/exposição diárias fora de manutenção. Para dado, use `ds.text.search` (`sort=orders,desc`) e `solution.product.list.get`. |
+| `ascp.*` (59), `cainiao.*` (26) |supply chain / Cainiao — programas com enrollment; valor para quem opera estoque próprio. |
+| `arise.*` (33) | MIRAVIA — outro marketplace; só faz sentido se a operação entrar nele. |
+| `taobao.vas.*`, `aepay.*`, `com.alibaba.aidc.*` | serviço financeiro/marketplace de serviços; fora do fluxo. |
+| `ae.merchant.assortment.*` | seller center assortment/plan — sem uso no fluxo de compra. |
+| `recommendFreightTemplate` sem solver gray-list | erro `ISV_GRAY_CHECK_FAILED` é pré-condição de conta, não bug. |
+
+**Frescura como sinal:** dos 557 contratos, 263 são de 2022 (a "geração
+redefining"), 96 de 2024, 82 de 2023, 63 de 2025 e **53 de 2026**. As mais
+novas (`product.freight.price.*`, `product.price.*`, `product.task.*`,
+`freight.redefining.recommendFreightTemplate`) são o que a plataforma
+involvida agora — é por aí que vale investir.
+
+---
+
+## Ondas de implementação
+
+| Onda | Escopo | Risco | Retorno |
+|---|---|---|---|
+| **0** | `probe-api` + `ACCESS_MATRIX.csv` | zero (read-only) | destrava a decisão de todo o resto |
+| **1** | Preço/estoque unitário por SKU com erro nomeado; separar `sku_price` de `sale_price` | baixo | para de perder preço rejeitado |
+| **2** | Leitura de promoção por produto; criação com gate de `MARGIN_FLOOR_PERCENT`; `conflict_products` no log | baixo | margem direta |
+| **3** | Gate `product.diagnosis` antes de publicar/editar | baixo | para de才是最em produto ruim |
+| **4** | IA de listing (título/descrição/imagem) + extração multimodal de atributos | médio (transporte novo, `chargeable`) | conversão |
+| **5** | Frete real via `product.freight.price.*` no piso do anúncio | médio (gray-list) | freight deixa de ser estimativa |
+| **6** | `issue_status`/`frozen_status` no pedido; `acceptcancel`; `action_code` no tracking | médio | blindar margem |
+
+Cada onda: método no `gateway/aliexpress.py` → teste com mock no formato
+exato da doc → teste de integração → suíte.

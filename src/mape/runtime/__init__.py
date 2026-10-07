@@ -261,6 +261,17 @@ def main(argv: list[str] | None = None) -> int:
     listing_factory_parser.add_argument("--keyword", default=None, help="Search keyword")
     listing_factory_parser.add_argument("--limit", type=int, default=5, help="Max products")
     listing_factory_parser.add_argument(
+        "--ai-copy", action="store_true",
+        help="Gera título/descrição por idioma com a IA da plataforma "
+             "(CHARGEABLE — cada chamada gasta cota). Opt-in; "
+             "resultado cacheado por hash das entradas.",
+    )
+    listing_factory_parser.add_argument(
+        "--ai-languages", default="",
+        help="Idiomas para a IA (ex.: pt,es). Vazio usa pt,es. "
+             "Requer MAPE_AE_CATEGORY_ID: sem categoria a doc recusa.",
+    )
+    listing_factory_parser.add_argument(
         "--quality-gate", action="store_true",
         help="Consulta a fila de qualidade da plataforma e NÃO publica "
              "produto que ela marcou como pendente",

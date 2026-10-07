@@ -261,9 +261,28 @@ gerada por idioma, é o que a doc promete.
 `aeop_ae_product_propertys` (atributos obrigatórios, erro
 `isv.07004007...`).
 
-⚠️ **Transporte diferente.** `/ai/*` não é `/rest{method}` — é REST simples
-com `app_key`/`timestamp`/`sign` próprios, e `chargeable: true` (consome
-cota). O `_post` atual não serve; precisa de um cliente separado no gateway.
+✅ **Transporte: o mesmo GOP (verificado ao vivo).** Uma sondagem sem
+credencial em `{BASE}/rest/ai/product/title/generation` respondeu **200**
+com o envelope GOP (`{"type":"ISV","code":"MissingParameter","message":
+"...app_key..."}`), enquanto as variações sem `/rest` deram 404. Ou
+seja: `{BASE}/rest{path}` — o `_post` assinado existente serve, sem
+cliente novo. (Minha hipótese anterior de "precisa de cliente
+separado" estava errada; o dado do sonda corrigiu.)
+
+`chargeable: true` é a outra metade da história e rege o módulo
+(`designer/ai_copy.py`):
+- **valida antes de ligar.** `productName` e `productCategory` são REQ;
+  ligar para ser recusado gasta cota à toa.
+- **cache por hash das entradas** (`data/ai_cache/`): re-rodar um
+  listing não re-compra o mesmo texto. Cache danificado = miss, cache
+  não gravável = lentidão (nunca falha de listing).
+- **seis variantes custam uma chamada** (`generateCounts` 1–6), não seis.
+- **501 (rate limit) é retentado; 700/801/1000/1001/1002 não.** Uma
+  recusa permanente repetida só gasta cota para receber a mesma
+  resposta.
+- O envelope **não é o do GOP**: sucesso não tem `code`, tem
+  `resCode`/`success`/`data`. Ler com as regras do GOP daria toda
+  resposta como falha.
 
 ### B3.2 Imagem (26 APIs `/ai/image/*`)
 
@@ -403,7 +422,7 @@ involvida agora — é por aí que vale investir.
 | **1** ✅ | Preço/estoque unitário por SKU (`SkuWriteOutcome`); `sku_price` separado de `sale_price` — **feito** | baixo | para de perder preço rejeitado |
 | **2** ✅ | Promoções: semântica do `discount`, gate por `cash_flow`, `max_safe_discount_percent`, `conflict_products` — **feito** (domain + gateway + `python -m mape promo`, dry-run por padrão) | baixo | margem direta |
 | **3** | Gate `product.diagnosis` antes de publicar/editar | baixo | para de才是最em produto ruim |
-| **4** | IA de listing (título/descrição/imagem) + extração multimodal de atributos | médio (transporte novo, `chargeable`) | conversão |
+| **4** ✅ | IA de listing: `designer/ai_copy.py` + `--ai-copy`/`--ai-languages` no `listing-factory` (opt-in, cacheado). Transporte GOP verificado ao vivo | médio (`chargeable`) | conversão |
 | **5** | Frete real via `product.freight.price.*` no piso do anúncio | médio (gray-list) | freight deixa de ser estimativa |
 | **6** | `issue_status`/`frozen_status` no pedido; `acceptcancel`; `action_code` no tracking | médio | blindar margem |
 

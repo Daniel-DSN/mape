@@ -957,6 +957,26 @@ def cmd_listing_factory(args) -> int:
     # The quality gate: ONE fetch of the platform's flagged queue,
     # indexed in memory. A blocked listing is still BUILT and saved
     # (the operator can fix it by hand) but is never posted.
+    # AI copy: OPT-IN because the endpoints are chargeable (every call
+    # spends quota). Opting in explicitly is the only honest default.
+    ai_writer = None
+    ai_languages = ()
+    if getattr(args, "ai_copy", False):
+        from ...designer.ai_copy import AiCopyWriter
+
+        ai_writer = AiCopyWriter(
+            client, cache_dir=project_root() / "data" / "ai_cache"
+        )
+        wanted = [x.strip() for x in
+                  (getattr(args, "ai_languages", "") or "").split(",")
+                  if x.strip()]
+        # Never let it run on every language by accident: it is money.
+        ai_languages = tuple(wanted or ("pt", "es"))
+        print(f"  → IA de copy: ATIVA (chargeable) em {ai_languages} "
+              f"— cache em data/ai_cache")
+    else:
+        print("  → IA de copy: desligada (--ai-copy liga)")
+
     quality_gate = None
     if getattr(args, "quality_gate", False):
         from ...market.quality import parse_diagnoses, queue_gate
@@ -982,6 +1002,8 @@ def cmd_listing_factory(args) -> int:
         freight_template_id=_int_env("MAPE_AE_FREIGHT_TEMPLATE_ID") or None,
         category_id=_int_env("MAPE_AE_CATEGORY_ID") or None,
         quality_gate=quality_gate,
+        ai_copy=ai_writer,
+        ai_languages=ai_languages,
     )
 
     # Determine product IDs
@@ -1026,6 +1048,8 @@ def cmd_listing_factory(args) -> int:
                   + (f"  [{gate}]" if gate else ""))
             print(f"    Languages: {len(result.languages_generated)}")
             print(f"    Saved: {path}")
+            for note in (getattr(result, "ai_notes", None) or []):
+                print(f"    IA: {note}")
             if gate == "blocked":
                 print(f"    ⊘ NÃO PUBLICADO: {result.quality_reason}")
                 print("      O payload foi salvo para inspeção/correção.")

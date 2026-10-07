@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..market.global_listing import build_global_listing
@@ -86,6 +86,12 @@ class FactoryResult:
     quality_reason: str = ""
     """Why — the platform's `optimization_suggestion` when it blocked."""
 
+    ai_notes: list[str] = field(default_factory=list)
+    """What the AI copy writer did per language — 'pt: gerado',
+    'es: caiu para a tradução (resCode 501)'. The chargeable calls this
+    run made are an expense; leaving no trace of them is how a bill
+    grows unnoticed."""
+
 
 class ListingFactory:
     """The automated pipeline: catalog products → global POP listings."""
@@ -101,6 +107,8 @@ class ListingFactory:
         inventory_deduction_strategy: str = "place_order_withhold",
         downloader=None,
         quality_gate=None,
+        ai_copy=None,
+        ai_languages: tuple[str, ...] = (),
     ) -> None:
         """Args:
         client: AliexpressClient (DS API for data, POP APIs for listing)
@@ -114,11 +122,18 @@ class ListingFactory:
             market.quality.QualityVerdict. When it refuses, the listing
             is BUILT but not marked publishable. None disables the
             gate (the pipeline must keep working without it).
+        ai_copy: optional designer.ai_copy.AiCopyWriter. The AI
+            endpoints are `chargeable: true`, so this is opt-in and the
+            writer caches by input hash — a re-run costs nothing.
+        ai_languages: which languages the AI writes. Empty = never call
+            it (the LLM/rule translation stays).
         """
         self._client = client
         self._llm = llm_config
         self._data_dir = data_dir or Path("data")
         self._quality_gate = quality_gate
+        self._ai_copy = ai_copy
+        self._ai_languages = tuple(ai_languages or ())
         self._freight = (
             _env_int("MAPE_AE_FREIGHT_TEMPLATE_ID")
             if freight_template_id is None
@@ -235,6 +250,14 @@ class ListingFactory:
             # locale (language=en here — it is the main language).
             translations.setdefault("en", (title, description))
 
+            # The AI writer replaces the per-language text where it is
+            # configured. Opt-in (chargeable) and it NEVER removes a
+            # language: a refusal falls back to the translation already
+            # in hand, and the reason is reported.
+            ai_notes = self._apply_ai_copy(
+                title, description, translations
+            )
+
             payload = self._build_payload(
                 product_id=product_id,
                 title=title,
@@ -265,6 +288,7 @@ class ListingFactory:
                 languages_generated=list(translations.keys()),
                 quality_verdict=verdict_label,
                 quality_reason=verdict_reason,
+                ai_notes=ai_notes,
             )
 
         except Exception as exc:
@@ -290,6 +314,72 @@ class ListingFactory:
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
+
+    def _apply_ai_copy(
+        self, title: str, description: str, translations: dict
+    ) -> list[str]:
+        """Replace per-language copy with the platform's AI, where asked.
+
+        Rules, in order of importance:
+        - it never REMOVES a language. `multi_language_subject_list` must
+          cover the markets we priced, so a refused generation falls
+          back to the translation already in hand;
+        - it never raises. These endpoints are chargeable AND failable
+          (501 rate limit, 1000 sensitive data, 1002 risk filter), and a
+          listing must still ship when the copy writer refuses;
+        - it reports every call's outcome, because a chargeable call
+          that nobody sees is a bill that grows unnoticed.
+        """
+        notes: list[str] = []
+        if not self._ai_copy or not self._ai_languages:
+            return notes
+
+        from .ai_copy import AiCallError
+
+        # The category drives the generation quality; without one the
+        # doc's endpoint refuses, so ask with what we actually know.
+        categories = [str(self._category)] if self._category else []
+
+        for language in self._ai_languages:
+            if language not in translations:
+                notes.append(f"{language}: não traduzido — IA não chamada")
+                continue
+            try:
+                if categories:
+                    titles = self._ai_copy.titles(
+                        product_name=title, category=categories,
+                        language=language, description=description[:500],
+                    )
+                    if titles.variants:
+                        new_title = titles.best
+                        body = self._ai_copy.description(
+                            title=new_title, category=categories,
+                            language=language,
+                            original=description[:2000] or "",
+                        )
+                        new_desc = body.best or translations[language][1]
+                        translations[language] = (new_title, new_desc)
+                        notes.append(f"{language}: IA"
+                                     + (" (cache)" if titles.cached else ""))
+                    else:
+                        notes.append(
+                            f"{language}: IA sem variantes — "
+                            f"mantida a tradução"
+                        )
+                else:
+                    notes.append(
+                        f"{language}: sem categoria (MAPE_AE_CATEGORY_ID) — "
+                        f"IA não chamada"
+                    )
+            except (AiCallError, ValueError) as exc:
+                # The doc's refusals are actionable text: report it
+                # instead of swallowing it into a generic failure.
+                notes.append(f"{language}: caiu para a tradução "
+                             f"({str(exc)[:80]})")
+            except Exception as exc:
+                notes.append(f"{language}: erro inesperado na IA "
+                             f"({type(exc).__name__}: {str(exc)[:60]})")
+        return notes
 
     def _run_quality_gate(self, product_id: str) -> tuple[str, str]:
         """(label, reason) from the quality gate — never raises.

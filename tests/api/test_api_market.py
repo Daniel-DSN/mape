@@ -141,6 +141,7 @@ TS_BENCHMARK_KEYS = {
 TS_CASH_FLOW_KEYS = {
     "sale_price_cents", "channel", "marketplace_commission_cents",
     "payment_processing_cents", "supplier_cost_cents",
+    "freight_cents", "landed_cost_cents",
     "supplier_payment_fee_cents", "gross_margin_cents", "net_margin_cents",
     "net_margin_percent", "pay_supplier_day", "receive_payment_day_min",
     "receive_payment_day_max", "capital_gap_days", "working_capital_cents",
@@ -361,6 +362,31 @@ class TestCashFlow:
         assert body["net_margin_cents"] == expected.net_margin_cents
         assert body["net_margin_percent"] == str(expected.net_margin_percent)
         assert body["channel"] == "Mercado Livre"
+
+    def test_freight_joins_the_landed_cost(self, admin_client):
+        """The panel can pass the REAL freight quote — it lands in the
+        cost and every margin without hiding the product cost."""
+        from mape.market.cash_flow import Channel, calculate_cash_flow
+
+        expected = calculate_cash_flow(
+            10000, 3000, Channel.MERCADO_LIVRE, freight_cents=500,
+        )
+        response = admin_client.post(
+            "/v1/market/cash-flow",
+            json={
+                "sale_price_cents": 10000,
+                "supplier_cost_cents": 3000,
+                "freight_cents": 500,
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["supplier_cost_cents"] == 3000    # product stays visible
+        assert body["freight_cents"] == 500
+        assert body["landed_cost_cents"] == 3500
+        assert body["net_margin_cents"] == expected.net_margin_cents
+        assert body["working_capital_cents"] == expected.working_capital_cents
 
     def test_own_store_has_no_marketplace_commission(self, admin_client):
         response = admin_client.post(

@@ -605,6 +605,11 @@ class TestIdempotentRetry:
         assert order.sku_id == "42"
         assert order.fulfillment_state == "order_created"
         assert order.payment_state == "pending"
+        # the LANDED cost and the corrected margin persisted with it:
+        # catalog cost 1200 (no amount in the answer) + 300 freight;
+        # expected margin 950 + 1200 − 1500.
+        assert order.landed_cost_cents == 1500
+        assert order.realized_margin_cents == 650
 
         # a FRESH process resumes — zero placements, the known answer
         replays = []
@@ -613,3 +618,47 @@ class TestIdempotentRetry:
         resumed = fresh.fulfill("DS-1", ADDRESS)
         assert resumed.supplier_order_id == "AE-901"
         assert replays == []
+        # the resumed answer carries the persisted economics
+        assert resumed.landed_cost_cents == 1500
+        assert resumed.realized_margin_cents == 650
+
+    def test_realized_margin_uses_the_landed_cost(self, stack):
+        """The engine's honest number: the expected margin corrected by
+        what the acquisition ACTUALLY cost (product + real freight)."""
+        stack["products"].save(_product("MUG-01"))   # catalog 1200
+        stack["orders"].save(_verified_order())       # expected margin 950
+
+        result = _orchestrator(
+            stack,
+            lambda p: {"order_id": "AE-9", "order_amount": "12.00"},
+            freight=lambda pid, q, prov, sku_id="": {
+                "code": "CAINIAO_STD", "freight_cents": 300,
+            },
+        ).fulfill("DS-1", ADDRESS)
+
+        assert result.supplier_cost_cents == 1200    # 12.00 product
+        assert result.freight_cents == 300           # the real quote
+        assert result.landed_cost_cents == 1500      # product + freight
+        assert result.realized_margin_cents == 650   # 950 + 1200 − 1500
+        order = stack["orders"].find_by_external_id("DS-1")
+        assert order.landed_cost_cents == 1500
+        assert order.realized_margin_cents == 650
+
+    def test_realized_margin_without_a_freight_quote(self, stack):
+        """No quote ≠ invented zero: the landed cost is what was known
+        (the product), and the correction still happens."""
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def broken_freight(pid, qty, province, sku_id):
+            raise RuntimeError("connection reset")
+
+        result = _orchestrator(
+            stack, lambda p: {"order_id": "AE-10"},
+            freight=broken_freight,
+        ).fulfill("DS-1", ADDRESS)
+
+        assert result.status == "placed"
+        assert result.freight_cents == 0
+        assert result.landed_cost_cents == 1200      # product only, known
+        assert result.realized_margin_cents == 950   # catalog == paid

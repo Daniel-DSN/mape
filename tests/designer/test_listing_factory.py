@@ -68,7 +68,8 @@ class TestListingFactory:
                 "mobile_detail": "mobile detail",
             },
             "ae_item_sku_info_dtos": [
-                {"offer_sale_price": "21.69", "sku_attr": "14:366"},
+                {"offer_sale_price": "21.69", "sku_attr": "14:366",
+                 "sku_id": "12000023999200390"},
             ],
             "ae_multimedia_info_dto": {
                 "image_urls": [
@@ -86,11 +87,24 @@ class TestListingFactory:
     }
 
     class MockClient:
-        def __init__(self, package=None, freight_templates=None, images=None):
+        def __init__(self, package=None, freight_templates=None, images=None,
+                     freight_cents=300):
             self.package = package
             self.freight_templates = freight_templates
             self.images = images
+            self.freight_cents = freight_cents
             self.uploads = []
+
+        def freight_query(self, product_id, quantity, **kwargs):
+            """ds.freight.query — the REAL quote the landed cost uses."""
+            return {"code": "0", "result": {"delivery_options": [{
+                "code": "CAINIAO_STD",
+                "shipping_fee_cent": str(self.freight_cents),
+                "shipping_fee_currency": kwargs.get("currency", "BRL"),
+                "min_delivery_days": 5,
+                "max_delivery_days": 12,
+                "tracking": "true",
+            }]}}
 
         def _post(self, method, params):
             if method == "aliexpress.freight.redefining.listfreighttemplate":
@@ -181,6 +195,26 @@ class TestListingFactory:
         assert captured["target_currency"] == "USD"
         assert captured["target_language"] == "en_US"
         assert cost is not None
+
+    def test_country_cost_includes_the_real_freight(self):
+        """Landed: the SKU price PLUS its ds.freight.query quote —
+        the same cost the order will actually pay."""
+        factory = self._factory(
+            client=TestListingFactory.MockClient(freight_cents=500)
+        )
+        # 21.69 → 2169 + 500 = 2669
+        assert factory._get_country_cost("100500", "BR") == 2669
+
+    def test_country_cost_refuses_without_a_real_quote(self):
+        """No freight quote for any SKU ≠ zero freight: the market is
+        refused (None) instead of listing at a fictional cost."""
+
+        class NoFreightClient(TestListingFactory.MockClient):
+            def freight_query(self, product_id, quantity, **kwargs):
+                raise RuntimeError("DELIVERY_INFO_EMPTY")
+
+        factory = self._factory(client=NoFreightClient())
+        assert factory._get_country_cost("100500", "BR") is None
 
     def test_unknown_country_cost_is_refused(self):
         """An unmapped market is refused (None), never priced on an

@@ -93,6 +93,37 @@ class TestPerSaleCalculation:
         assert r.net_margin_cents < 0
         assert r.final_pocket_cents < 0
 
+    def test_freight_joins_the_landed_cost(self):
+        """The REAL quoted freight (ds.freight.query) lands in the cost:
+        the product cost stays identifiable, the fee applies to the
+        landed total, and the margins drop by freight + its fee delta."""
+        base = calculate_cash_flow(5000, 1200, Channel.MERCADO_LIVRE)
+        with_freight = calculate_cash_flow(
+            5000, 1200, Channel.MERCADO_LIVRE, freight_cents=300,
+        )
+        assert with_freight.supplier_cost_cents == 1200   # product only
+        assert with_freight.freight_cents == 300          # the real quote
+        assert with_freight.landed_cost_cents == 1500     # product + freight
+        # 2.5% now applies to the LANDED cost: 37 (not 30)
+        assert with_freight.supplier_payment_fee_cents == 37
+        assert with_freight.gross_margin_cents == base.gross_margin_cents - 300
+        # net: −300 freight and −7 extra fee
+        assert with_freight.net_margin_cents == base.net_margin_cents - 307
+        # working capital fronts the landed cost + its fee
+        assert with_freight.working_capital_cents == 1537
+
+    def test_zero_freight_never_changes_the_old_numbers(self):
+        """Backward compatibility: freight omitted (or zero) keeps the
+        exact pre-freight result."""
+        base = calculate_cash_flow(5000, 1200, Channel.MERCADO_LIVRE)
+        explicit = calculate_cash_flow(
+            5000, 1200, Channel.MERCADO_LIVRE, freight_cents=0,
+        )
+        assert base.landed_cost_cents == 1200
+        assert base.freight_cents == 0
+        assert explicit.net_margin_cents == base.net_margin_cents
+        assert explicit.final_pocket_cents == base.final_pocket_cents
+
 
 class TestMonthlyCashFlow:
     """The business view: 100 sales/month."""
@@ -127,6 +158,22 @@ class TestMonthlyCashFlow:
         )
         # ROI > 100% means you more than double your supplier investment
         assert float(m["roi_percent"]) > 100
+
+    def test_monthly_freight_lands_in_cost_and_capital(self):
+        """The monthly view fronts the LANDED cost: freight increases
+        both the supplier cost total and the working capital."""
+        base = calculate_monthly_cash_flow(
+            5000, 1200, 100, Channel.MERCADO_LIVRE,
+        )
+        with_freight = calculate_monthly_cash_flow(
+            5000, 1200, 100, Channel.MERCADO_LIVRE, freight_cents=300,
+        )
+        # (1200 + 300 + 2.5% of 1500) × 100 sales
+        assert with_freight["total_supplier_cost_cents"] == 1537 * 100
+        assert with_freight["total_supplier_cost_cents"] \
+            > base["total_supplier_cost_cents"]
+        assert with_freight["working_capital_needed_cents"] \
+            > base["working_capital_needed_cents"]
 
 
 class TestFeeTableIntegrity:

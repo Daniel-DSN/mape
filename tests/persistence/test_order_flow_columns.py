@@ -28,6 +28,7 @@ def _flow_order(**overrides):
         supplier_name="aliexpress", supplier_order_id="AE-88771",
         supplier_cost_cents=9600, freight_cents=300,
         logistics_code="CAINIAO_STD",
+        landed_cost_cents=9900, realized_margin_cents=1600,
         fulfillment_state=FulfillmentState.ORDER_CREATED,
         payment_state=PaymentState.PENDING,
         tracking_number="LP0099", tracking_carrier="CAINIAO",
@@ -52,6 +53,8 @@ def test_full_flow_row_roundtrips(tmp_path):
     assert loaded.supplier_cost_cents == 9600
     assert loaded.freight_cents == 300               # the real freight
     assert loaded.logistics_code == "CAINIAO_STD"    # the order's key
+    assert loaded.landed_cost_cents == 9900          # product + freight
+    assert loaded.realized_margin_cents == 1600      # corrected margin
     assert loaded.fulfillment_state == FulfillmentState.ORDER_CREATED
     assert loaded.payment_state == PaymentState.PENDING
     assert loaded.tracking_number == "LP0099"
@@ -145,5 +148,7 @@ def test_crash_recovery_reads_the_whole_truth(tmp_path):
     assert order.sku_id                       # → the exact variant
     assert order.logistics_code               # → the delivery method
     assert order.freight_cents == 300         # → the real freight paid
+    assert order.landed_cost_cents == 9900    # → what the acquisition cost
+    assert order.realized_margin_cents == 1600  # → the honest margin
     assert order.fulfillment_state == FulfillmentState.ORDER_CREATED
     fresh_engine.dispose()

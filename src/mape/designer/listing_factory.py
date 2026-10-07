@@ -323,24 +323,25 @@ class ListingFactory:
         }
 
     def _get_country_cost(self, product_id: str, country: str) -> int | None:
-        """Get the cheapest supplier cost for delivery to a country.
+        """Get the cheapest LANDED supplier cost for delivery to a country.
 
-        Quoted in THAT market's currency/language (market_of(country)):
-        a US cost asked in BRL/pt_BR is not the price a US sale pays.
-        An unknown market is refused (None) — inventing a conversion
-        would price the listing on fiction.
+        Landed = the SKU's price in THAT market's currency/language
+        (market_of(country)) + its REAL freight quote (ds.freight.query,
+        the same API the order flow pays). A SKU without a real freight
+        quote is SKIPPED — pricing on an invented zero would list at a
+        cost the order can't honor. An unknown market is refused (None).
         """
+        import logging
+
         from ..core.money import to_cents
         from ..market.context import market_of
+        from ..market.freight import freight_quoter_for
 
+        logger = logging.getLogger("mape.listing_factory")
         try:
             market = market_of(country)
         except ValueError as exc:
-            import logging
-
-            logging.getLogger("mape.listing_factory").warning(
-                "min-price probe skipped for %s — %s", country, exc,
-            )
+            logger.warning("min-price probe skipped for %s — %s", country, exc)
             return None
         try:
             raw = self._client._post("aliexpress.ds.product.get", {
@@ -349,22 +350,38 @@ class ListingFactory:
                 "target_currency": market.currency,
                 "target_language": market.language,
             })
-            skus = raw.get("result", {}).get("ae_item_sku_info_dtos", [])
-            if skus:
-                return min(
-                    to_cents(str(s.get("offer_sale_price") or "0"))
-                    for s in skus
-                )
         except Exception as exc:
             # REPORTED: a failed price probe means the listing prices
             # blind — the caller must know why.
-            import logging
-
-            logging.getLogger("mape.listing_factory").warning(
+            logger.warning(
                 "min-price probe failed for %s — %s: %s",
                 getattr(self, "_last_product_id", "?"), type(exc).__name__, exc,
             )
-        return None
+            return None
+
+        skus = raw.get("result", {}).get("ae_item_sku_info_dtos", []) or []
+        quoter = freight_quoter_for(self._client, market)
+        best: int | None = None
+        for sku in skus:
+            price = to_cents(str(sku.get("offer_sale_price") or "0"))
+            if price <= 0:
+                continue
+            try:
+                quote = quoter(
+                    product_id, 1, "", str(sku.get("sku_id") or ""),
+                ) or {}
+            except Exception as exc:
+                # No real quote for THIS sku/destination: skip it, never
+                # fall back to a fabricated zero freight.
+                logger.warning(
+                    "freight probe failed for %s → %s (sku %s) — %s: %s",
+                    product_id, market.country, sku.get("sku_id"),
+                    type(exc).__name__, exc,
+                )
+                continue
+            landed = price + int(quote.get("freight_cents") or 0)
+            best = landed if best is None else min(best, landed)
+        return best
 
     def _upload_to_photobank(self, image_urls: list[str]) -> list[str]:
         """Upload images to the Photobank (docId 617).

@@ -863,6 +863,11 @@ def cmd_dropship(args) -> int:
               f"{result.supplier_order_id or '(id pending)'}")
         print(f"    Supplier cost: {from_cents(result.supplier_cost_cents)}")
         print(f"    Expected margin: {from_cents(result.expected_margin_cents)}")
+        if result.landed_cost_cents:
+            print(f"    Landed cost: {from_cents(result.landed_cost_cents)} "
+                  f"(product + real freight)")
+            print(f"    Realized margin: "
+                  f"{from_cents(result.realized_margin_cents)}")
         print(f"    Tracking: {result.tracking_number or 'pending'}")
         if result.supplier_order_id:
             # Doc flow: AE indexes the order in ~10s → poll it

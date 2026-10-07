@@ -668,6 +668,180 @@ class AliexpressClient:
             "aliexpress.solution.batch.product.inventory.update", products
         )
 
+    # ── promotions (aliexpress.marketing.*) ────────────────────────────
+    #
+    # The doc's own example is the only definition of `discount`:
+    #   product_discount_list: [{"discount": 90, "terminal": "MOBILE"}]
+    # `discount` is the PERCENT OF THE LISTED PRICE THE BUYER PAYS
+    # (90 = 打9折 = 10% off). That is the OPPOSITE of `bulk_discount` in
+    # offer.product.post, which the doc spells out as "打68折则存32"
+    # (stores 100−68). Sending 10 where 90 belongs is a 90% price cut,
+    # so the conversion lives in ONE named helper below and nowhere else.
+
+    def list_promotions(
+        self,
+        promotion_type: str,
+        page_no: int = 1,
+        page_size: int = 50,
+        status: str = "",
+        promotion_name: str = "",
+    ) -> dict:
+        """List the seller's promotions of one type (storepromotions.list).
+
+        `promotion_type` is REQUIRED and one of the doc's names:
+        ProductDiscount, BundleDeals, GroupBuy, OrderQuantityDiscount,
+        OrderPriceDiscount, FreeShipping.
+        """
+        query: dict = {
+            "promotion_type": promotion_type,
+            "current_page": str(int(page_no)),
+            "page_size": str(int(page_size)),
+        }
+        if status:
+            query["status"] = status
+        if promotion_name:
+            query["promotion_name"] = promotion_name
+        return self._post(
+            "aliexpress.marketing.storepromotions.list",
+            {"promotion_query_dto": json.dumps(query, ensure_ascii=False)},
+        )
+
+    def product_promotions(self, product_id) -> dict:
+        """The promotions ONE product takes part in (querybyproduct).
+
+        The cheap read: knowing a product is already discounted is
+        pricing information, so this is what a reprice routine calls
+        before it decides a new price.
+        """
+        return self._post(
+            "aliexpress.marketing.storepromotions.querybyproduct",
+            {"product_id": str(product_id)},
+        )
+
+    def promotion_products(
+        self, promotion_id, page_no: int = 1, page_size: int = 50
+    ) -> dict:
+        """The products inside one promotion (storepromotion.products.query)."""
+        return self._post(
+            "aliexpress.marketing.storepromotion.products.query",
+            {"promotion_product_query_dto": json.dumps({
+                "promotion_id": str(promotion_id),
+                "page_no": str(int(page_no)),
+                "page_size": str(int(page_size)),
+            }, ensure_ascii=False)},
+        )
+
+    def create_promotion(
+        self, name: str, start_time: str, end_time: str,
+        has_promo: bool = False,
+    ) -> dict:
+        """Create a limited-time promotion (limitdiscountpromotion.create).
+
+        `start_time`/`end_time` in the doc's format "yyyy-MM-dd HH:mm:ss".
+        Documented refusals, all business, none retryable:
+          40031         no permission for promotions
+          GMP-F-0010    the period must be shorter than N days
+          GMP-F-0005    the start time is in the past
+          GMP-B-0400    no qualifying investment campaign
+        Answer: result.target = the promotion id.
+        """
+        return self._post(
+            "aliexpress.marketing.limitdiscountpromotion.create",
+            {"param_limited_disc_input_dto": json.dumps({
+                "promotion_name": name,
+                "promotion_start_time": start_time,
+                "promotion_end_time": end_time,
+                "has_promo": bool(has_promo),
+            }, ensure_ascii=False)},
+        )
+
+    def add_promotion_products(
+        self, promotion_id, product_objects: list[dict],
+        store_club_discount_rate=None,
+    ) -> dict:
+        """Add products to a promotion (limiteddiscountpromotion.addpromotionproduct).
+
+        `product_objects` entries, per the doc:
+          {"product_id": 111,
+           "product_discount_list": [{"discount": 90, "terminal": "ALL"}],
+           "buy_max_num": 10,
+           "sku_inventory_list": [{"sku_attr": "14:29", "quantity": 12}]}
+        `sku_inventory_list[].quantity` = 0 excludes that SKU (shared
+        inventory: only some SKUs join).
+        `store_club_discount_rate` (fans' discount) is only written when
+        it DIFFERS from `exist_store_fans_discount`.
+
+        The answer carries `target.conflict_products` — the products
+        that did NOT join. That is the field that must never be
+        dropped: a silent conflict is margin you gave away unwatched.
+        """
+        payload: dict = {
+            "promotion_id": str(promotion_id),
+            "product_objects": json.dumps(
+                product_objects, ensure_ascii=False
+            ),
+        }
+        if store_club_discount_rate is not None:
+            payload["store_club_discount_rate"] = str(
+                store_club_discount_rate
+            )
+        return self._post(
+            "aliexpress.marketing.limiteddiscountpromotion."
+            "addpromotionproduct",
+            {"limited_disc_product_input_dto": json.dumps(
+                payload, ensure_ascii=False)},
+        )
+
+    def edit_promotion_products(
+        self, promotion_id, product_objects: list[dict],
+        store_club_discount_rate,
+    ) -> dict:
+        """Replace the product set of a promotion (…product.edit).
+
+        Same `product_objects` shape as add; here `buy_max_num` and
+        `store_club_discount_rate` are REQUIRED by the doc.
+        """
+        return self._post(
+            "aliexpress.marketing.limitdiscountpromotionproduct.edit",
+            {"param_limited_disc_product_input_dto": json.dumps({
+                "promotion_id": str(promotion_id),
+                "product_objects": product_objects,
+                "store_club_discount_rate": str(store_club_discount_rate),
+            }, ensure_ascii=False)},
+        )
+
+    def delete_promotion_products(self, promotion_id, product_ids) -> dict:
+        """Remove products from a promotion (…product.del)."""
+        return self._post(
+            "aliexpress.marketing.limitdiscountpromotionproduct.del",
+            {"param_limited_disc_product_input_dto": json.dumps({
+                "promotion_id": str(promotion_id),
+                "product_ids": (
+                    [str(p) for p in product_ids]
+                    if not isinstance(product_ids, str)
+                    else [product_ids]
+                ),
+            }, ensure_ascii=False)},
+        )
+
+    def coupon_activities(self, status: str = "", page_no: int = 1,
+                          page_size: int = 50) -> dict:
+        """The seller's coupon activities (marketing.redefining.getactlist).
+
+        `status` per the doc: not_started, releasing, release_end, closed.
+        """
+        query: dict = {
+            "current_page": str(int(page_no)),
+            "page_size": str(int(page_size)),
+        }
+        if status:
+            query["status"] = status
+        return self._post(
+            "aliexpress.marketing.redefining.getactlist",
+            {"param_seller_coupon_activity_api_query": json.dumps(
+                query, ensure_ascii=False)},
+        )
+
     def edit_sku_price(
         self,
         product_id,

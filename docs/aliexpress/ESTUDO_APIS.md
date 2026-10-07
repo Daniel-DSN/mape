@@ -162,18 +162,44 @@ Dez APIs. A alavanca mais direta de margem do seller POP.
 ### Como isso vira mecanismo, não bot
 
 O motor já tem o que decide: `compute_margin` (`core/formula.py`) e
-`MARGIN_FLOOR_PERCENT` (`market/arbitrage.py`). Regra proposta:
+`MARGIN_FLOOR_PERCENT` (`market/arbitrage.py`). Regra implementada em
+`market/promotions.py`:
 
 > Promoção só é criada se `net_margin` **depois** do desconto continuar
 > acima de `MARGIN_FLOOR_PERCENT`. O desconto é um **input** do cálculo,
 > nunca um ajuste depois.
 
-`conflict_products[]` precisa entrar no log: um produto que conflita não
-entrou na promoção, e silêncio aqui é margem que se perde sem ninguém ver.
+`evaluate_discount` pergunta a `cash_flow.calculate_cash_flow` — a mesma
+função que precifica toda outra venda — em vez de criar uma segunda
+fórmula de margem. Se as duas divergissem, este módulo estaria errado;
+derivar do cash_flow torna isso impossível por construção.
 
-Não há polling necessário para **suas** promoções: `querybyproduct` por
-produto do catálogo é leitura barata. Message push (tabela `message_type`)
-cobre pedido, cancelamento, entrega e pagamento — **não** promoção.
+`max_safe_discount_percent` responde "quanto posso dar?" por **lower
+bound** (a viabilidade é monotonicamente crescente em `discount`, já que
+`discount` é o que o comprador paga). Resolvido sobre `evaluate_discount`,
+não por fórmula fechada: o cash_flow desconta comissão, taxa de
+pagamento, saque e provisão de devolução, e uma fórmula derivada à mão
+divergiria dos livros assim que qualquer um desses mudasse.
+
+### 🔴 A armadilha do `discount` (o achado mais caro do estudo)
+
+A doc **não declara** a semântica. A única definição é o exemplo dela:
+`product_discount_list: [{"discount": 90, "terminal": "MOBILE"}]`.
+Na convenção do comércio chinês (打9折), **90 = o comprador paga 90%** —
+10% de desconto.
+
+Isto é o **oposto** de `bulk_discount` em `offer.product.post`, onde a
+doc é explícita: *"打68折则存32"* (guarda 100−68). Mandar `10` onde
+esperava-se `90` é um corte de 90% no preço — e nenhum erro aparece.
+
+Por isso a conversão mora em **uma** função nomeada (`pay_percent`), e
+`promotion_object` **valida no ponto de construção**: um `discount` 0 ou
+>100 nunca chega à API como número aceito em silêncio.
+
+`conflict_products[]` no retorno entra em `PromotionWrite`: com conflito,
+`applied` é **False**, mesmo com `is_success: true`. Uma chamada que
+"deu certo" pode ter deixado o produto fora da promoção — e silêncio ali
+é margem que se perde sem ninguém ver.
 
 ---
 
@@ -316,8 +342,9 @@ involvida agora — é por aí que vale investir.
 | Onda | Escopo | Risco | Retorno |
 |---|---|---|---|
 | **0** | `probe-api` + `ACCESS_MATRIX.csv` | zero (read-only) | destrava a decisão de todo o resto |
-| **1** | Preço/estoque unitário por SKU com erro nomeado; separar `sku_price` de `sale_price` | baixo | para de perder preço rejeitado |
-| **2** | Leitura de promoção por produto; criação com gate de `MARGIN_FLOOR_PERCENT`; `conflict_products` no log | baixo | margem direta |
+| **0** ✅ | `probe-api` + `ACCESS_MATRIX.csv` — **feito** (falta rodar: token expirado) | zero | destrava a decisão |
+| **1** ✅ | Preço/estoque unitário por SKU (`SkuWriteOutcome`); `sku_price` separado de `sale_price` — **feito** | baixo | para de perder preço rejeitado |
+| **2** ✅ | Promoções: semântica do `discount`, gate por `cash_flow`, `max_safe_discount_percent`, `conflict_products` — **feito** (domain + gateway) | baixo | margem direta |
 | **3** | Gate `product.diagnosis` antes de publicar/editar | baixo | para de才是最em produto ruim |
 | **4** | IA de listing (título/descrição/imagem) + extração multimodal de atributos | médio (transporte novo, `chargeable`) | conversão |
 | **5** | Frete real via `product.freight.price.*` no piso do anúncio | médio (gray-list) | freight deixa de ser estimativa |

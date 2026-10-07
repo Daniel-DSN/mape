@@ -121,8 +121,9 @@ def add_item(
     user: User = Depends(action_user(Action.PDV_SELL)),
     state: AppState = Depends(get_state),
 ):
-    if state.supplier_router is None:
-        raise HTTPException(status_code=503, detail="no supplier catalog configured")
+    # NO 503 gate: the cart always carries a cost source — the CSV
+    # router when the operator has one, the DB products when they
+    # don't (serverless). A missing SKU is the honest 404 below.
     cart = state.cart_for(_token_hash(request), user.tenant_id)
     try:
         item = cart.add(body.sku, body.quantity, body.unit_price_cents)

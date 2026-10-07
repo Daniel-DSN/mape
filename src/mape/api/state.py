@@ -143,8 +143,20 @@ class AppState:
         cart = self.carts.get(token_hash)
         if cart is None or not cart.items:
             repos = self.repos_for(tenant_id)
+            router = self.supplier_router
+            if router is None:
+                # Serverless: /tmp starts empty every cold start — the
+                # CSV catalog never rides the deployment. The staged
+                # PRODUCTS carry the honest costs in the database: the
+                # counter sells what the catalog staged, tenant-walled.
+                from ..supplier.db_product_supplier import DbProductSupplier
+                from ..supplier.router import SupplierRouter
+
+                router = SupplierRouter({
+                    "db": DbProductSupplier(repos.products),
+                })
             cart = PdvCart(
-                self.supplier_router,
+                router,
                 order_store=repos.orders,
                 posting_store=repos.postings,
                 product_store=repos.products,

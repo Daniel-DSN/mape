@@ -268,3 +268,73 @@ class TestCartIsolation:
 
         assert [i["sku"] for i in admin_cart["items"]] == ["CHAIR-01"]
         assert [i["sku"] for i in op_cart["items"]] == ["MUG-01"]
+
+
+class TestServerlessCounter:
+    """NO supplier.csv on disk (the serverless cold start) — the
+    staged products in the DATABASE are the counter's catalog.
+
+    Regression: the deployed system 503'd every cart add for want of
+    a file that never rides the deployment; now the DB carries the
+    honest costs and the counter sells."""
+
+    @staticmethod
+    def _counter_client(tmp_path, verifier):
+        from mape.api import create_app
+
+        data_dir = tmp_path / "data"
+        data_dir.mkdir()  # empty — no supplier.csv, no stock file
+        app = create_app(data_dir=data_dir, google_client_id="test-app")
+        app.state.mape.verifier = verifier
+        from fastapi.testclient import TestClient
+
+        client = TestClient(app)
+        verifier.add("admin-sub", "owner@loja.com")
+        client.post("/v1/auth/google", json={"credential": "test:admin-sub"})
+        return app, client
+
+    def test_counter_sells_staged_products_without_any_csv(
+        self, tmp_path, verifier,
+    ):
+        app, client = self._counter_client(tmp_path, verifier)
+        from mape.core.contracts import StoredProduct
+
+        app.state.mape.repos_for("default").products.save(
+            StoredProduct(sku="MUG-01", title="Caneca", unit_cost_cents=1200)
+        )
+
+        added = client.post(
+            "/v1/pdv/cart/items", json={"sku": "MUG-01", "quantity": 2}
+        )
+        assert added.status_code == 201, added.text
+        body = added.json()
+        assert body["unit_cost_cents"] == 1200  # the DB cost, verbatim
+        assert body["quantity"] == 2
+        # no supplier.csv → the suggested price rides the margin floor
+        assert body["unit_price_cents"] > 1200
+
+        paid = client.post("/v1/pdv/pay", json={"method": "pix"})
+        assert paid.status_code == 200, paid.text
+        assert paid.json()["sale_id"]
+
+    def test_missing_sku_is_the_honest_404(self, tmp_path, verifier):
+        _, client = self._counter_client(tmp_path, verifier)
+        r = client.post(
+            "/v1/pdv/cart/items", json={"sku": "GHOST-01", "quantity": 1}
+        )
+        assert r.status_code == 404
+        assert "no supplier has" in r.json()["detail"]
+
+    def test_db_catalog_is_tenant_walled(self, tmp_path, verifier):
+        """The DB fallback reads THE tenant's products — a SKU staged
+        for another tenant never quotes."""
+        app, client = self._counter_client(tmp_path, verifier)
+        from mape.core.contracts import StoredProduct
+
+        app.state.mape.repos_for("other").products.save(
+            StoredProduct(sku="MUG-01", title="Caneca alheia", unit_cost_cents=99)
+        )
+        r = client.post(
+            "/v1/pdv/cart/items", json={"sku": "MUG-01", "quantity": 1}
+        )
+        assert r.status_code == 404  # default tenant has nothing staged

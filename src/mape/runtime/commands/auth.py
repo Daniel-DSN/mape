@@ -1,5 +1,7 @@
 """Auth commands — OAuth ML + AliExpress flow."""
 
+import json
+
 from ...runtime.env import aliexpress_client, load_env, wire_vault
 
 def cmd_auth(args) -> int:
@@ -40,6 +42,40 @@ def cmd_auth(args) -> int:
         return 1
 
 
+def cmd_refresh_aliexpress(args) -> int:
+    """Renew the AliExpress access token right now (semi-automatic).
+
+    The client already refreshes on every call when the token nears
+    expiry; this command forces a reload on demand — useful from cron,
+    before a long sourcing run, or to surface an expired refresh token
+    (which requires re-running auth-aliexpress).
+    """
+    from ..env import aliexpress_client
+
+    client = aliexpress_client(require_tokens=False)
+    if client is None:
+        return 1
+    try:
+        status = client.token_status()
+    except Exception:
+        status = {"connected": False}
+    if not status.get("connected"):
+        print("Not connected to AliExpress. "
+              "Run: python -m mape auth-aliexpress")
+        return 1
+    try:
+        client.refresh()
+    except Exception as exc:
+        print(f"ERROR: {exc}")
+        if "token" in str(exc).lower():
+            print("Re-authorize: python -m mape auth-aliexpress")
+        return 1
+    status = client.token_status()
+    print("AliExpress token reloaded.")
+    print(json.dumps(status, indent=2))
+    return 0
+
+
 def cmd_auth_aliexpress(args) -> int:
     """Authorize with AliExpress (OAuth code → tokens in the vault).
 
@@ -48,6 +84,12 @@ def cmd_auth_aliexpress(args) -> int:
     2. Grant permission — AliExpress redirects with ?code=...
     3. Paste the code here; it becomes access + refresh tokens
     """
+    if getattr(args, "browser", False):
+        from ...runtime.commands.auth_browser import \
+            cmd_auth_aliexpress_browser
+
+        return cmd_auth_aliexpress_browser(args)
+
     client = aliexpress_client(require_tokens=False)
     if client is None:
         return 1

@@ -6,7 +6,18 @@ from ..env import project_root, wire_vault
 
 def cmd_status(args) -> int:
     vault = wire_vault()
-    print(json.dumps(vault.status(), indent=2))
+    status = {"mercadolivre": vault.status()}
+    try:
+        from ..env import aliexpress_client
+
+        client = aliexpress_client(require_tokens=False)
+        status["aliexpress"] = (
+            client.token_status() if client is not None
+            else {"connected": False}
+        )
+    except Exception as exc:  # never let a status probe crash the CLI
+        status["aliexpress"] = {"connected": False, "error": str(exc)}
+    print(json.dumps(status, indent=2))
     return 0
 
 
@@ -558,3 +569,94 @@ def cmd_report_archive(args) -> int:
         else:
             print(f'\n  Report containing "{target}" not found.')
     return 0
+
+
+def cmd_push_drain(args) -> int:
+    """Reconcile the AE Message Push outbox — the doc's pull fallback.
+
+    Pushes that arrived but failed to process stay in
+    ``push_messages`` with ``processed_at IS NULL``; this command
+    re-applies them (bounded batches) and prints the outbox health.
+
+    Usage:
+        mape push-drain              # drain up to 50 pending rows
+        mape push-drain --stats      # health only, nothing processed
+    """
+    from ...core.message_push import parse_message
+    from ...persistence import (
+        PushStore, SqliteOrderRepository, UserApiStore,
+        create_engine_from_config, run_migrations,
+    )
+
+    data = project_root() / "data"
+    engine = create_engine_from_config(db_path=data / "mape.db")
+    run_migrations(engine)
+    outbox = PushStore(engine)
+    health = outbox.stats()
+    if getattr(args, "stats", False):
+        print(json.dumps(health, indent=2))
+        return 0
+
+    pending = outbox.list_pending(limit=getattr(args, "limit", 50) or 50)
+    if not pending:
+        print(json.dumps({**health, "drained": 0}, indent=2))
+        return 0
+
+    apis = UserApiStore(engine, data)
+    orders_cache: dict[str, SqliteOrderRepository] = {}
+    drained = failed = 0
+    for message in pending:
+        update = parse_message(message.payload)
+        if update is None:
+            outbox.mark_processed(message.message_hash, "unusable payload")
+            failed += 1
+            continue
+        row = apis.get_by_app_key(message.app_key, "aliexpress")
+        if row is None:
+            outbox.mark_processed(message.message_hash, "unknown app_key")
+            failed += 1
+            continue
+        fields = {
+            k: v for k, v in {
+                "fulfillment_state": update.fulfillment_state,
+                "payment_state": update.payment_state,
+                "issue_status": update.issue_status,
+                "tracking_number": update.tracking_number,
+                "tracking_status": update.tracking_status,
+            }.items() if v
+        }
+        if update.kind not in ("order", "logistics") \
+                or not fields or not update.trade_order_id:
+            outbox.mark_processed(message.message_hash, "")
+            drained += 1
+            continue
+        try:
+            repo = orders_cache.setdefault(
+                row.tenant_id,
+                SqliteOrderRepository(engine, tenant_id=row.tenant_id),
+            )
+            order = repo.find_by_supplier_order_id(update.trade_order_id)
+            if order is None:
+                outbox.mark_processed(
+                    message.message_hash,
+                    "no matching order — not one we placed",
+                )
+                failed += 1
+                continue
+            import time as _time
+
+            if update.tracking_number or update.tracking_status:
+                fields["tracked_at"] = _time.strftime("%Y-%m-%d %H:%M:%S")
+            repo.update_fulfillment(order.external_order_id, **fields)
+            outbox.mark_processed(message.message_hash, "")
+            drained += 1
+        except Exception as exc:
+            outbox.mark_processed(
+                message.message_hash, f"{type(exc).__name__}: {exc}"
+            )
+            failed += 1
+
+    print(json.dumps({
+        **outbox.stats(), "drained": drained, "failed": failed,
+    }, indent=2))
+    return 0 if failed == 0 else 1

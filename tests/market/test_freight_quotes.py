@@ -1,9 +1,15 @@
-"""Freight tests — the doc-shaped quote, the choice rule, the market
-quoter, and the ROUTER decisions that depend on deliverability.
+"""Freight tests — the doc-shaped quote, the free-shipping decision
+tree, the choice rule, the market quoter, and the ROUTER decisions
+that depend on deliverability.
 
-doc 1579 (ds.freight.query): shipping_fee_cent is ALREADY in cents
-("300" = $ 3.00) — the unit bug that read it as R$ 300 lives behind
-a regression test here.
+Doc (aliexpress.ds.freight.query) — the fee's honesty, pinned on the
+doc's OWN sample:
+
+    "shipping_fee_format": "US $172.71"
+    "shipping_fee_cent":    "172.71"
+
+shipping_fee_cent is a misnamed DECIMAL AMOUNT — reading "172.71" as
+172 cents (the old code) understated freight by 100x.
 """
 
 import pytest
@@ -25,6 +31,7 @@ def _option(code="CAINIAO_STD", fee="300", **extra):
     return {
         "code": code, "company": "CAINIAO",
         "shipping_fee_cent": fee, "shipping_fee_currency": "USD",
+        "shipping_fee_format": f"US $ {fee}",
         "min_delivery_days": 5, "max_delivery_days": 12,
         "tracking": "true", "free_shipping": "false",
         "ship_from_country": "CN",
@@ -34,18 +41,28 @@ def _option(code="CAINIAO_STD", fee="300", **extra):
 
 # ── parse ──────────────────────────────────────────────────────────────
 
-def test_parse_preserves_every_doc_field():
-    (quote,) = parse_freight_options(_options(_option(
-        code="EMS_PRO", fee="1250",
-        available_stock="7", guaranteed_delivery_days="9",
-    )))
-    assert quote.code == "EMS_PRO"           # the order's key
-    assert quote.freight_cents == 1250        # ALREADY cents (doc)
+def test_parse_reads_the_doc_literal_sample_as_money():
+    """The doc's own numbers: format "US $172.71" == cent "172.71"."""
+    (quote,) = parse_freight_options(_options(
+        _option(code="CAINIAO_STANDARD", fee="172.71",
+                available_stock="182", guaranteed_delivery_days="75",
+                shipping_fee_format="US $172.71"),
+    ))
+    assert quote.code == "CAINIAO_STANDARD"   # the order's key
+    assert quote.freight_cents == 17271       # decimal → cents (×100)
     assert quote.currency == "USD"
     assert (quote.min_delivery_days, quote.max_delivery_days) == (5, 12)
     assert quote.ship_from_country == "CN"    # origin ≠ destination
     assert quote.tracking is True
-    assert quote.available_stock == 7
+    assert quote.available_stock == 182
+
+
+def test_parse_bare_fee_without_format_is_money_not_cents():
+    """No format string: the bare value is still the decimal amount."""
+    raw_option = _option(fee="3.94")
+    del raw_option["shipping_fee_format"]
+    (quote,) = parse_freight_options(_options(raw_option))
+    assert quote.freight_cents == 394  # $3.94, not 3 cents
 
 
 def test_parse_tolerant_of_the_nested_envelope():
@@ -59,22 +76,74 @@ def test_no_options_raises_the_honest_error():
         parse_freight_options({"result": {"code": "204", "msg": "none"}})
 
 
+# ── the free-shipping decision tree (doc Common errors) ────────────────
+
+def test_free_shipping_true_is_free():
+    (quote,) = parse_freight_options(_options(
+        _option(fee="172.71", free_shipping="true"),
+    ))
+    assert quote.is_free()
+    assert quote.effective_freight_cents() == 0
+
+
+def test_may_have_pfs_with_zero_threshold_is_free():
+    (quote,) = parse_freight_options(_options(
+        _option(fee="12.00", mayHavePFS="true",
+                free_shipping_threshold="0"),
+    ))
+    assert quote.may_have_pfs is True
+    assert quote.free_shipping_threshold_cents == 0
+    assert quote.is_free()
+
+
+def test_may_have_pfs_threshold_is_met_by_the_order_total():
+    (quote,) = parse_freight_options(_options(
+        _option(fee="12.00", mayHavePFS="true",
+                free_shipping_threshold="50.00"),
+    ))
+    assert quote.free_shipping_threshold_cents == 5000
+    assert not quote.is_free(4000)                 # below the bar
+    assert quote.is_free(5000)                     # meets the bar
+    assert not quote.is_free()                     # total unknown
+    assert quote.effective_freight_cents(5000) == 0
+    assert quote.effective_freight_cents(4000) == 1200
+
+
+def test_no_pfs_no_free_flag_is_never_free():
+    (quote,) = parse_freight_options(_options(_option(fee="9.90")))
+    assert not quote.is_free()
+    assert quote.effective_freight_cents() == 990
+
+
 # ── choice ─────────────────────────────────────────────────────────────
 
 def test_tracked_beats_untracked_even_when_pricier():
     quotes = parse_freight_options(_options(
-        _option(code="CHEAP_NO_TRACK", fee="100", tracking="false"),
-        _option(code="TRACKED", fee="250", tracking="true"),
+        _option(code="CHEAP_NO_TRACK", fee="1.00", tracking="false"),
+        _option(code="TRACKED", fee="2.50", tracking="true"),
     ))
     assert choose_delivery_option(quotes).code == "TRACKED"
 
 
 def test_cheapest_wins_among_tracked():
     quotes = parse_freight_options(_options(
-        _option(code="A", fee="900"),
-        _option(code="B", fee="300"),
+        _option(code="A", fee="9.00"),
+        _option(code="B", fee="3.00"),
     ))
     assert choose_delivery_option(quotes).code == "B"
+
+
+def test_conditionally_free_tracked_option_wins_on_effective_cost():
+    """mayHavePFS + met threshold costs 0 — the doc's free tree in the
+    choice: it beats a cheaper-looking paid option."""
+    quotes = parse_freight_options(_options(
+        _option(code="PAID_CHEAP", fee="2.00"),
+        _option(code="PFS_TRACKED", fee="15.00", mayHavePFS="true",
+                free_shipping_threshold="0"),
+    ))
+    chosen = choose_delivery_option(quotes, order_total_cents=10000)
+    assert chosen.code == "PFS_TRACKED"
+    assert chosen.effective_freight_cents(10000) == 0
 
 
 # ── the market quoter ─────────────────────────────────────────────────
@@ -93,7 +162,7 @@ class _FreightClient:
             "province": province, "language": language,
             "currency": currency,
         })
-        return _options(_option(fee="450"))
+        return _options(_option(fee="4.50"))
 
 
 def test_quoter_quotes_in_the_market_language_and_currency():
@@ -101,7 +170,7 @@ def test_quoter_quotes_in_the_market_language_and_currency():
     quoter = freight_quoter_for(client, market_of("DE"))
     quote = quoter("1001", 2, "Bayern", sku_id="55")
     assert quote["code"] == "CAINIAO_STD"
-    assert quote["freight_cents"] == 450
+    assert quote["freight_cents"] == 450  # $4.50 in cents
     # the call carried the MARKET's truth — no hardcoded BRL/pt_BR
     call = client.calls[0]
     assert call["country"] == "DE"

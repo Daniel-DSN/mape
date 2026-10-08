@@ -1,0 +1,57 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "",
+  "suggestionList": [],
+  "id": null,
+  "lastModified": "",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 0,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": null,
+      "errorCodes": {"data": [], "id": null},
+      "commonParameters": {"data": [], "id": null},
+      "title": "aliexpress.ds.feedname.get",
+      "path": "/api_detail.htm#/?docId=aliexpress.ds.feedname.get",
+      "examples": [],
+      "endpointParams": {"data": [], "id": null},
+      "lastModified": "",
+      "parameters": {
+        "id": null,
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "app_signature",
+            "id": null,
+            "type": "String",
+            "required": false,
+            "desc": "API signature"
+          }
+        ]
+      },
+      "introduction": "Fetch feedname for DS business. Feedname refers to a list of itemId. Please ensure that the feedname you entered is correct. You can obtain the feedname by using the aliexpress.ds.recommend.feed.get API.",
+      "views": 0,
+      "desc": "Fetch feedname for DS business.",
+      "outputParameters": {
+        "id": null,
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "resp_result",
+            "id": null,
+            "type": "Object",
+            "required": false,
+            "desc": "Respond results"
+          }
+        ]
+      }
+    }
+  ]
+}

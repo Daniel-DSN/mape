@@ -134,6 +134,32 @@ function AliexpressCard() {
         </p>
       )}
 
+      {s?.push_url && (
+        <div className="mt-4 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+          <p className="text-xs font-medium text-zinc-300">
+            Message Push (webhook) — cole esta URL no AppConsole da
+            AliExpress
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <code className="flex-1 overflow-x-auto rounded bg-zinc-950 px-2 py-1 text-xs text-amber-300">
+              {s.push_url}
+            </code>
+            <button
+              onClick={() => navigator.clipboard.writeText(s.push_url ?? '')}
+              className="rounded bg-zinc-700/60 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-700"
+            >
+              copiar
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            AppConsole → Message Push → cole a URL, marque os
+            message_types de pedido (1, 5, 6, 8, 10, 12, 18, 41) e
+            clique em Testing Callback. O endpoint responde em menos de
+            500ms e ignora duplicatas.
+          </p>
+        </div>
+      )}
+
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <input
           value={appKey}

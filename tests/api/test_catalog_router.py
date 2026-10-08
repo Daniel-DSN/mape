@@ -29,7 +29,7 @@ def _freight_payload(options):
     }}
 
 
-def _freight_option(code, ship_from, fee="340", currency="BRL", **extra):
+def _freight_option(code, ship_from, fee="3.40", currency="BRL", **extra):
     return {
         "code": code, "company": code.title(),
         "shipping_fee_cent": fee, "shipping_fee_currency": currency,
@@ -76,8 +76,8 @@ class CatalogPlatform:
         })
         # one local (domestic) + one international origin per product
         return _freight_payload([
-            _freight_option("intl_air", "CN", fee="1800"),
-            _freight_option("local_post", ship_to_country, fee="340",
+            _freight_option("intl_air", "CN", fee="18.00"),
+            _freight_option("local_post", ship_to_country, fee="3.40",
                             currency=currency, available_stock="12"),
         ])
 

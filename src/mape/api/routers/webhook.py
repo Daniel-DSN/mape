@@ -132,3 +132,125 @@ async def aliexpress_webhook(request: Request, state: AppState = Depends(get_sta
     }
     state.audit.record("webhook_ae", detail, tenant="aliexpress")
     return {"received": True}
+
+
+@router.post("/aliexpress/{app_key}")
+async def aliexpress_push(
+    app_key: str,
+    request: Request,
+    state: AppState = Depends(get_state),
+):
+    """AliExpress Message Push — PER-USER app, signed by THAT app.
+
+    The hub's every user holds their OWN AEOP app; the platform binds
+    one push endpoint per AppKey, so each user registers
+
+        {base}/v1/webhook/aliexpress/{app_key}
+
+    in their AppConsole — the app_key in the path resolves whose
+    secret verifies the signature (the app_key is PUBLIC: the HMAC
+    over the RAW bytes is the wall).
+
+    Contract (doc 1478/1679):
+    - verify the RAW bytes against Authorization (hex lowercase HMAC)
+    - ACK `{"received": true}` in <500ms — the idempotency outbox
+      (``push_messages``) is written FIRST, processing follows, and a
+      processing error NEVER turns into a 5xx (the platform would
+      retry a message we already owe nothing for)
+    - duplicates are normal: the message hash is the exactly-once wall
+    """
+    row = state.user_apis.get_by_app_key(app_key, "aliexpress")
+    if row is None:
+        raise HTTPException(status_code=401, detail="unknown app_key")
+
+    from ...gateway.aliexpress import AliexpressWebhookVerifier
+
+    verifier = AliexpressWebhookVerifier(row.app_key, row.app_secret)
+    raw = await request.body()
+    if not verifier.verify(raw, request.headers.get("Authorization", "")):
+        raise HTTPException(status_code=401, detail="bad signature")
+
+    try:
+        payload = json.loads(raw or b"{}")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="invalid JSON") from None
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="payload must be an object")
+
+    from ...core.message_push import parse_message
+
+    update = parse_message(payload)
+    if update is None:
+        raise HTTPException(status_code=400, detail="unusable payload")
+
+    try:
+        message_type = int(payload.get("message_type", payload.get("code", 0)) or 0)
+    except (TypeError, ValueError):
+        message_type = 0
+
+    # Idempotency FIRST: the hash of the raw bytes identifies the
+    # exact platform message — a re-delivery ACKs without reprocessing.
+    import hashlib
+
+    message_hash = hashlib.sha256(raw).hexdigest()
+    fresh = state.push.record(
+        message_hash=message_hash,
+        tenant_id=row.tenant_id,
+        user_id=row.user_id,
+        app_key=row.app_key,
+        message_type=message_type,
+        trade_order_id=update.trade_order_id,
+        payload=payload,
+    )
+    if not fresh:
+        state.audit.record("webhook_ae_push", {
+            "app_key": app_key, "message_hash": message_hash,
+            "outcome": "duplicate",
+        }, tenant=row.tenant_id)
+        return {"received": True, "duplicate": True}
+
+    error = _process_push(state, row, update)
+    state.push.mark_processed(message_hash, error or "")
+    state.audit.record("webhook_ae_push", {
+        "app_key": app_key,
+        "message_type": payload.get("message_type", payload.get("code", "")),
+        "trade_order_id": update.trade_order_id,
+        "kind": update.kind,
+        "outcome": "processed" if not error else f"error: {error}",
+    }, tenant=row.tenant_id)
+    return {"received": True}
+
+
+def _process_push(state: "AppState", row, update) -> str:
+    """Apply ONE classified push to the tenant's order books.
+
+    Returns "" on success or the error text — the caller marks the
+    outbox row; an error never becomes an HTTP error (the platform
+    retries; we reconcile via the outbox instead).
+    """
+    order_fields = {
+        "fulfillment_state": update.fulfillment_state,
+        "payment_state": update.payment_state,
+        "issue_status": update.issue_status,
+        "tracking_number": update.tracking_number,
+        "tracking_status": update.tracking_status,
+    }
+    fields = {k: v for k, v in order_fields.items() if v}
+    if update.kind not in ("order", "logistics") or not fields \
+            or not update.trade_order_id:
+        # product/video/test pushes and statusless messages: ACKed,
+        # audited, no order to touch.
+        return ""
+    try:
+        repos = state.repos_for(row.tenant_id)
+        order = repos.orders.find_by_supplier_order_id(update.trade_order_id)
+        if order is None:
+            return "no matching order — the push is for an order we did not place"
+        if update.tracking_number or update.tracking_status:
+            import time as _time
+
+            fields["tracked_at"] = _time.strftime("%Y-%m-%d %H:%M:%S")
+        repos.orders.update_fulfillment(order.external_order_id, **fields)
+        return ""
+    except Exception as exc:  # bounded: DB writes only
+        return f"{type(exc).__name__}: {exc}"

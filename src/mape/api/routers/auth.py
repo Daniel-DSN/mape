@@ -161,7 +161,6 @@ def _clear_session_cookie(response: Response, state: AppState) -> None:
 
 
 @router.get("/me", response_model=UserResponse)
-@router.get("/me", response_model=UserResponse)
 def whoami(
     request: Request,
     state: AppState = Depends(get_state),

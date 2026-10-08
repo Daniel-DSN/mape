@@ -81,20 +81,14 @@ class UserApi:
 
 
 def _token_from_raw(raw: dict) -> AliexpressToken:
-    """Rebuild a token, shifting the wall-clock stamp into THIS
-    process's monotonic domain.
+    """Rebuild a token — the stored stamp IS wall clock, used as-is.
 
     Tokens persist in the database across machines/instances —
     ``time.monotonic()`` resets per boot, so the stored stamp is
-    WALL CLOCK (``time.time()``) and every load converts it:
-
-        elapsed = now_wall - stored_wall
-        obtained_at = now_monotonic - elapsed
-
-    The gateway's expiry math (``self._clock() - obtained_at``) then
-    works in every instance — serverless included.
+    WALL CLOCK (``time.time()``) and the gateway's default clock is
+    wall clock too (``aliexpress.py: time.time``): no domain shift,
+    the expiry math works in every instance — serverless included.
     """
-    elapsed = max(0.0, time.time() - float(raw.get("obtained_at_wall", 0) or 0))
     return AliexpressToken(
         access_token=raw.get("access_token", ""),
         refresh_token=raw.get("refresh_token", ""),
@@ -104,7 +98,7 @@ def _token_from_raw(raw: dict) -> AliexpressToken:
         refresh_expires_in_seconds=int(
             raw.get("refresh_expires_in_seconds", 0) or 0
         ),
-        obtained_at=time.monotonic() - elapsed,
+        obtained_at=float(raw.get("obtained_at_wall", 0) or 0),
     )
 
 
@@ -182,6 +176,26 @@ class UserApiStore:
                 "SELECT * FROM user_apis "
                 "WHERE user_id = :u AND provider = :p"
             ), {"u": user_id, "p": provider}).mappings().first()
+        if row is None:
+            return None
+        return self._to_user_api(row)
+
+    def get_by_app_key(self, app_key: str, provider: str) -> UserApi | None:
+        """Resolve a connection by its PUBLIC app key.
+
+        The Message Push endpoint receives pushes signed by a user's
+        app — the app_key rides the URL (``/v1/webhook/aliexpress/
+        {app_key}``) and identifies whose secret verifies the
+        signature. Newest row wins when the same key was saved twice.
+        """
+        if not app_key:
+            return None
+        with self._engine.connect() as conn:
+            row = conn.execute(text(
+                "SELECT * FROM user_apis "
+                "WHERE app_key = :k AND provider = :p "
+                "ORDER BY updated_at DESC, id DESC LIMIT 1"
+            ), {"k": app_key, "p": provider}).mappings().first()
         if row is None:
             return None
         return self._to_user_api(row)

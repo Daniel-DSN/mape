@@ -107,11 +107,24 @@ def hub_health(
 
 @router.get(f"/{PROVIDER}/status")
 def aliexpress_status(
+    request: Request,
     user: User = Depends(get_current_user),
     state: AppState = Depends(get_state),
 ) -> dict:
-    """The stored health of THIS user's AliExpress connection."""
-    return _status_dict(user, state)
+    """The stored health of THIS user's AliExpress connection.
+
+    ``push_url`` rides along when keys exist: the Message Push
+    endpoint THIS user must register in the AppConsole (one push
+    endpoint per AppKey — the app_key in the path is what routes the
+    signature to this user's secret).
+    """
+    status = _status_dict(user, state)
+    if status["configured"]:
+        base = str(request.base_url).rstrip("/")
+        status["push_url"] = (
+            f"{base}/v1/webhook/aliexpress/{status['app_key']}"
+        )
+    return status
 
 
 @router.post(f"/{PROVIDER}/check")
@@ -224,9 +237,13 @@ def authorize_url(
             detail="salve suas chaves primeiro (PUT /v1/apis/aliexpress/keys)",
         )
     redirect = _redirect_uri(request)
+    # NO force_auth: the doc's token maintenance says "users do not
+    # need to reauthorize before the token expires" — forcing the
+    # login page every time would fight the browser's AE session and
+    # turn every re-auth into a manual login.
     url = (
         "https://api-sg.aliexpress.com/oauth/authorize?"
-        "response_type=code&force_auth=true&"
+        "response_type=code&"
         + urlencode({
             "client_id": row.app_key,
             "redirect_uri": redirect,

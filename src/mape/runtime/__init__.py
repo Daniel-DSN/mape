@@ -156,6 +156,18 @@ def main(argv: list[str] | None = None) -> int:
     panel_parser.add_argument("--cookie-secure", action="store_true",
                               help="Set the Secure flag on cookies (behind TLS)")
 
+    sub.add_parser(
+        "refresh-aliexpress",
+        help="Renew the AliExpress access token now (reload on demand)",
+    )
+    push_drain = sub.add_parser(
+        "push-drain",
+        help="Reconcile pending AliExpress Message Push rows (outbox)",
+    )
+    push_drain.add_argument("--stats", action="store_true",
+                            help="Outbox health only, nothing processed")
+    push_drain.add_argument("--limit", type=int, default=50,
+                            help="Max rows per drain (default 50)")
     auth_ae = sub.add_parser(
         "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
     )
@@ -164,6 +176,21 @@ def main(argv: list[str] | None = None) -> int:
         help="OAuth code from the redirect URL (makes the step "
              "non-interactive — use it when the callback is the "
              "deployed panel rather than this terminal)",
+    )
+    auth_ae.add_argument(
+        "--browser", action="store_true",
+        help="Open Chrome with the saved AliExpress session and "
+             "complete the OAuth consent click-through",
+    )
+    auth_ae.add_argument(
+        "--setup", action="store_true",
+        help="First run: open the profile so you can log in to "
+             "AliExpress (Google or email) before authorizing",
+    )
+    auth_ae.add_argument(
+        "--system-profile", action="store_true", dest="system_profile",
+        help="Reuse the user's real Chrome profile (Google login "
+             "injected) — Chrome must be closed first",
     )
 
     risk_parser = sub.add_parser(
@@ -513,6 +540,8 @@ def main(argv: list[str] | None = None) -> int:
         "listing-qualifications": _sourcing.cmd_listing_qualifications,
         "panel": _admin.cmd_panel,
         "auth-aliexpress": _auth.cmd_auth_aliexpress,
+        "refresh-aliexpress": _auth.cmd_refresh_aliexpress,
+        "push-drain": _admin.cmd_push_drain,
         "catalog-aliexpress": _sourcing.cmd_catalog_aliexpress,
         "probe-api": _probe.cmd_probe_api,
         "promo": _promo.cmd_promo,

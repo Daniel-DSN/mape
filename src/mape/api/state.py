@@ -16,7 +16,7 @@ from ..core.stock import StockManager, StockPolicy
 from ..persistence import (
     SqliteOrderRepository, SqlitePdvSessionRepository,
     SqlitePostingRepository, SqliteProductRepository,
-    UserApiStore,
+    PushStore, UserApiStore,
     create_engine_from_config, run_migrations,
 )
 from ..runtime.pdv import PdvCart, PaymentFees
@@ -70,6 +70,8 @@ class AppState:
         self.users = UserManager(self.engine)
         self.sessions = SessionManager(self.engine)
         self.user_apis = UserApiStore(self.engine, self.data_dir)
+        # The AE Message Push outbox — idempotency anchor for pushes
+        self.push = PushStore(self.engine)
         self.verifier = verifier
         self.cookie_secure = cookie_secure
 

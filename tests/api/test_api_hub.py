@@ -118,8 +118,10 @@ class TestSealedAtRest:
         assert loaded.seller_id == "seller-7"
         assert loaded.expires_in_seconds == 86400
 
-    def test_token_survives_the_monotonic_domain_shift(self, admin_client):
-        """Stored in wall clock, loaded in ANY process's monotonic."""
+    def test_token_persists_and_reloads_in_wall_clock(self, admin_client):
+        """Stored in wall clock, loaded AS wall clock — any process,
+        any instance: the gateway's default clock is ``time.time``,
+        so the stamp needs no domain shift to survive restarts."""
         store = store_of(admin_client)
         save_keys_directly(admin_client)
         store.token_store(1, "aliexpress").save(AliexpressToken(
@@ -133,7 +135,7 @@ class TestSealedAtRest:
         import time as _t
         assert abs(_t.time() - sealed["obtained_at_wall"]) < 10
         token = store.token_store(1, "aliexpress").load()
-        elapsed = __import__("time").monotonic() - token.obtained_at
+        elapsed = _t.time() - token.obtained_at
         assert 0 <= elapsed < 10
 
     def test_status_hint_only_never_the_secret(self, admin_client, monkeypatch):

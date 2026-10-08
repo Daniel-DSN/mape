@@ -34,6 +34,7 @@ Documentos de design e jornada:
 - [`DESIGN.md`](DESIGN.md) — fórmula, leis, vereditos, o ciclo do produto
 - [`docs/PRODUCT_PATH.md`](docs/PRODUCT_PATH.md) — a jornada ponta a ponta
 - [`docs/aliexpress/`](docs/aliexpress/) — referência das APIs do fornecedor
+- [`docs/aliexpress/HUB_SETUP.md`](docs/aliexpress/HUB_SETUP.md) — onboarding do usuário AliExpress, passo a passo
 
 ## Requisitos
 

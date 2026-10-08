@@ -164,9 +164,16 @@ def collect_calls(source: pathlib.Path) -> list[CallSite]:
             f = node.func
             if not isinstance(f, ast.Attribute) or f.attr != "_post":
                 continue
-            if not node.args:
-                continue
-            first = node.args[0]
+            # The path rides the first positional arg OR the `method=`
+            # keyword (the auth/DS family calls `self._post(method=...)`).
+            # Reading only the positional made that whole family
+            # invisible to the lint — the blind spot this closes.
+            first = node.args[0] if node.args else None
+            if first is None:
+                for kw in node.keywords:
+                    if kw.arg == "method":
+                        first = kw.value
+                        break
             if not (isinstance(first, ast.Constant)
                     and isinstance(first.value, str)):
                 continue      # a computed path cannot be checked
@@ -174,6 +181,11 @@ def collect_calls(source: pathlib.Path) -> list[CallSite]:
             scope = _enclosing(node, parents)
             named = _named_dict_literals(scope)
             body = node.args[1] if len(node.args) > 1 else None
+            if body is None:
+                for kw in node.keywords:
+                    if kw.arg == "api_params":
+                        body = kw.value
+                        break
             if isinstance(body, ast.Name):
                 literal = named.get(body.id)
                 if literal is not None:
@@ -408,6 +420,12 @@ def _dumps_keys(node: ast.AST) -> set[str] | None:
 GOP_SYSTEM_PARAMS = {"app_key", "timestamp", "sign", "access_token",
                      "partner_id", "sign_method"}
 
+#: System-level GOP endpoints (the OAuth token flow) — documented in
+#: AUTHORIZATION.process.md / SIGNATURE_ALGORITHM.md, not part of the
+#: aliexpress.* API corpus (their address is /rest{method}, a family
+#: the corpus never captured).
+SYSTEM_PATHS = {"/auth/token/create", "/auth/token/refresh"}
+
 
 def lint_gateway(
     source: pathlib.Path, corpus: pathlib.Path
@@ -415,6 +433,8 @@ def lint_gateway(
     """Every finding in one gateway file."""
     findings: list[Finding] = []
     for call in collect_calls(source):
+        if call.api_path in SYSTEM_PATHS:
+            continue  # system-level: no aliexpress.* contract exists
         contract = load_contract(corpus, call.api_path)
         findings.extend(
             check_call(call, contract, common_params=GOP_SYSTEM_PARAMS)

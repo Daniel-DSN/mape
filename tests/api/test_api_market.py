@@ -79,7 +79,7 @@ class FakeAliExpress:
                 "code": "200", "success": True, "msg": "ok",
                 "delivery_options": [{
                     "code": "CAINIAO_STD", "company": "CAINIAO",
-                    "shipping_fee_cent": "300",
+                    "shipping_fee_cent": "3.00",
                     "shipping_fee_currency": "USD",
                     "min_delivery_days": 5, "max_delivery_days": 12,
                     "tracking": "true", "free_shipping": "false",

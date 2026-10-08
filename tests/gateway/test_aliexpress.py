@@ -819,6 +819,47 @@ class TestRefreshPolicy:
         assert token.refresh_expires_in_seconds == 60   # preserved
         assert token.expires_in_seconds == 10           # preserved
 
+    def test_doc_sample_null_tokens_do_not_wipe_the_session(self):
+        """The doc's OWN /auth/token/refresh sample answers
+
+            "access_token": null, "refresh_token": null
+
+        A null is NOT a replacement — the stored session must survive
+        (only the reported TTLs are adopted). Regression guard for
+        the .get(key, default) trap: None is a PRESENT value.
+        """
+        def handler(request):
+            url = str(request.url)
+            if "auth/token/create" in url:
+                return httpx.Response(200, json={
+                    "access_token": "at", "refresh_token": "rt",
+                    "expires_in": "86400", "refresh_expires_in": "5183988",
+                })
+            if "token/refresh" in url:
+                return httpx.Response(200, json={
+                    "refresh_token_valid_time": 1716784148000,
+                    "havana_id": "3000021188814",
+                    "expire_time": 1714192160000,
+                    "access_token": None,
+                    "refresh_token": None,
+                    "expires_in": 2592000,
+                    "refresh_expires_in": 5183988,
+                    "code": "0",
+                })
+            return httpx.Response(200, json=PRODUCT_LIST_RESPONSE)
+
+        client = _client(handler)
+        client.create_token("code")
+        real_clock = client._clock
+        client._clock = lambda: real_clock() + 86400 - 60  # inside the margin
+        client.search_products("chair")
+
+        token = client._store.load()
+        assert token.access_token == "at"        # survived the null
+        assert token.refresh_token == "rt"      # survived the null
+        assert token.expires_in_seconds == 2592000        # adopted (30d)
+        assert token.refresh_expires_in_seconds == 5183988  # adopted
+
 
 class TestDocEndpoints:
     """The doc order flow: freight → order → status → tracking."""
@@ -851,6 +892,7 @@ class TestDocEndpoints:
         client.freight_query(
             "1005003784285827", quantity=2,
             sku_id="12000023999200390", province="Minas Gerais",
+            city_code="Belo Horizonte",
         )
         assert "aliexpress.ds.freight.query" in captured["url"]
         req = json.loads(captured["body"]["queryDeliveryReq"])
@@ -858,7 +900,10 @@ class TestDocEndpoints:
         assert req["quantity"] == "2"
         assert req["shipToCountry"] == "BR"
         assert req["selectedSkuId"] == "12000023999200390"
-        assert req["province"] == "Minas Gerais"
+        # Doc request struct: provinceCode/cityCode — not `province`
+        assert req["provinceCode"] == "Minas Gerais"
+        assert req["cityCode"] == "Belo Horizonte"
+        assert "province" not in req
         assert req["currency"] == "BRL"
 
     def test_order_get_sends_single_order_query(self):
@@ -881,6 +926,101 @@ class TestDocEndpoints:
         client.get_address_tree("BR")
         assert "aliexpress.ds.address.get" in captured["url"]
         assert captured["body"]["countryCode"] == "BR"
+        assert captured["body"]["isMultiLanguage"] == "false"
+
+    def test_address_get_multi_language_flag_rides_along(self):
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_address_tree("JP", language="JA", multi_language=True)
+        assert captured["body"]["isMultiLanguage"] == "true"
+        assert captured["body"]["language"] == "JA"
+
+    def test_product_get_carries_remove_personal_benefit(self):
+        client, captured = self._capturing_client({"code": "0", "result": {}})
+        client.get_product("1005003784285827", remove_personal_benefit=True)
+        assert captured["body"]["remove_personal_benefit"] == "true"
+        client.get_product("1005003784285827")
+        assert captured["body"]["remove_personal_benefit"] == "false"
+
+    def test_feednames_parses_the_doc_literal_sample(self):
+        client, _ = self._capturing_client({
+            "aliexpress_ds_feedname_get_response": {"resp_result": {
+                "code": 200, "rsp_msg": "Call succeeds",
+                "result": {"current_record_count": 176, "promos": {"promo": [
+                    {"promo_name": "AEB_ ComputerAccessories_EG",
+                     "promo_desc": "AEB_ ComputerAccessories_EG",
+                     "product_num": 35018},
+                    {"promo_name": "toys_ZA topsellers_ 20240423",
+                     "promo_desc": "toys_ZA topsellers_ 20240423",
+                     "product_num": 50955},
+                ]}},
+            }},
+        })
+        names = client.get_feednames()
+        assert [n["promo_name"] for n in names] == [
+            "AEB_ ComputerAccessories_EG", "toys_ZA topsellers_ 20240423",
+        ]
+        assert names[0]["product_num"] == 35018
+
+    def test_feed_item_ids_parses_the_doc_literal_sample(self):
+        client, captured = self._capturing_client({
+            "aliexpress_ds_feed_itemids_get_response": {
+                "ret": True, "rsp_msg": "",
+                "result": {"total": 4549,
+                           "products": {"number": [
+                               1005007821712176, 1005007610894533,
+                           ]},
+                           "search_id": "eJw1j8FOxCAQhp8..."},
+            },
+        })
+        page = client.get_feed_item_ids("DS bestseller", page_size=250,
+                                        search_id="prev")
+        assert page["item_ids"] == [1005007821712176, 1005007610894533]
+        assert page["total"] == 4549
+        assert page["search_id"] == "eJw1j8FOxCAQhp8..."
+        # page_size clamps to the doc's 0-200 window
+        assert captured["body"]["page_size"] == "200"
+        assert captured["body"]["feed_name"] == "DS bestseller"
+        assert captured["body"]["search_id"] == "prev"
+
+    def test_feed_item_ids_tolerates_the_doc_empty_products_shape(self):
+        """The doc's FAILED sample still answers ret=true with
+        products={} — an empty page, not a crash."""
+        client, _ = self._capturing_client({
+            "aliexpress_ds_feed_itemids_get_response": {
+                "ret": True, "rsp_msg": "",
+                "result": {"total": 0, "products": {},
+                           "search_id": "eJw1j9Fuwz..."},
+            },
+        })
+        page = client.get_feed_item_ids("empty feed")
+        assert page["item_ids"] == []
+        assert page["total"] == 0
+
+    def test_member_benefits_parses_the_doc_literal_sample(self):
+        """The member.benefit doc sample answers under a key WITHOUT
+        the _response suffix — the unwrap tolerates both spellings."""
+        client, _ = self._capturing_client({
+            "aliexpress_ds_member_benefit_get": {
+                "code": "0",
+                "result": [{"canApply": "true", "code": "auto-pay",
+                           "title": "auto-pay", "canBenefit": "true"}],
+            },
+        })
+        benefits = client.get_member_benefits()
+        assert benefits == [{"canApply": "true", "code": "auto-pay",
+                             "title": "auto-pay", "canBenefit": "true"}]
+
+    def test_member_benefits_tolerates_the_response_suffix_too(self):
+        client, _ = self._capturing_client({
+            "aliexpress_ds_member_benefit_get_response": {
+                "code": "0",
+                "result": [{"canApply": "false", "code": "auto-pay",
+                            "title": "auto-pay", "canBenefit": "false"}],
+            },
+        })
+        benefits = client.get_member_benefits()
+        assert benefits[0]["canBenefit"] == "false"
+
 
     def test_search_carries_page_index(self):
         client, captured = self._capturing_client(PRODUCT_LIST_RESPONSE)
@@ -890,13 +1030,15 @@ class TestDocEndpoints:
 
     def test_search_localizes_for_the_requested_market(self):
         """The destination's context reaches the search: country AND
-        language AND currency — the old call always sent pt_BR/BRL."""
+        language AND currency — the old call always sent pt_BR/BRL.
+        The contract (corpus: aliexpress.ds.text.search) names the
+        field `countryCode` — no shipToCountry alias here."""
         client, captured = self._capturing_client(PRODUCT_LIST_RESPONSE)
         client.search_products(
             "mug", ship_to="us", language="en_US", currency="USD",
         )
         assert captured["body"]["countryCode"] == "US"
-        assert captured["body"]["shipToCountry"] == "US"
+        assert "shipToCountry" not in captured["body"]
         assert captured["body"]["local"] == "en_US"
         assert captured["body"]["currency"] == "USD"
 

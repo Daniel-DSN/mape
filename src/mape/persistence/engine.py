@@ -349,6 +349,21 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
             PRIMARY KEY (product_id, ship_to_country, sku_id)
         )
     """
+    push_messages = f"""
+        CREATE TABLE IF NOT EXISTS push_messages (
+            id {d['PK']},
+            message_hash TEXT NOT NULL UNIQUE,
+            tenant_id TEXT NOT NULL DEFAULT 'default',
+            user_id INTEGER NOT NULL,
+            app_key TEXT NOT NULL DEFAULT '',
+            message_type INTEGER NOT NULL DEFAULT 0,
+            trade_order_id TEXT NOT NULL DEFAULT '',
+            payload TEXT NOT NULL,
+            received_at {d['NOW']},
+            processed_at TEXT,
+            process_error TEXT NOT NULL DEFAULT ''
+        )
+    """
     indexes = (
         "CREATE INDEX IF NOT EXISTS idx_ae_products_keyword "
         "ON aliexpress_products(fetched_keyword, ship_to_country)",
@@ -356,11 +371,14 @@ def ddl_statements(dialect: str = "sqlite") -> list[str]:
         "ON aliexpress_products(fresh_until)",
         "CREATE INDEX IF NOT EXISTS idx_ae_freight_fresh "
         "ON aliexpress_freight_cache(fresh_until)",
+        "CREATE INDEX IF NOT EXISTS idx_push_pending "
+        "ON push_messages(processed_at)",
     )
     return [
         products, orders, postings, pipeline_states,
         pdv_sessions, pdv_movements, users, user_sessions,
         user_apis, aliexpress_products, aliexpress_freight_cache,
+        push_messages,
         *indexes,
     ]
 

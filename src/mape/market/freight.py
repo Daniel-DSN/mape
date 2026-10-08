@@ -1,20 +1,41 @@
 """Freight — the delivery truth, structured.
 
-ds.freight.query answers delivery_options[] (doc 1579): each option
-carries the logistics CODE (without it ds.order.create answers
+ds.freight.query answers delivery_options[]: each option carries the
+logistics CODE (without it ds.order.create answers
 DELIVERY_METHOD_NOT_EXIST), the fee in the market's currency, the
 min/max delivery days, tracking availability, and the ship-from
 country. This module turns that raw list into FreightQuotes — one
 honest object per option — and chooses among them.
 
+The fee's honesty (doc sample, aliexpress.ds.freight.query):
+    "shipping_fee_format": "US $172.71"
+    "shipping_fee_cent":    "172.71"
+Despite the name, shipping_fee_cent is a DECIMAL AMOUNT — the format
+string is the proof. Both are read as money → integer cents.
+
+Free shipping decision tree (doc Common errors):
+    free_shipping true                      → free
+    else mayHavePFS true, threshold 0       → free
+    else mayHavePFS true, threshold > 0    → free when the order
+                                             total meets the threshold
+    else                                   → not free
+
 The choice rule: TRACKED options first (a package you can't follow
-is a support ticket waiting), then cheapest fee.
+is a support ticket waiting), then cheapest EFFECTIVE fee (a
+conditionally-free option counts as 0 when the threshold is met).
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Callable
+
+from ..core.money import to_cents
+
+# "US $172.71" → "172.71" (the format string's number is the truth)
+_FORMAT_NUMBER = re.compile(r"(\d+(?:[.,]\d+)?)")
+
 
 @dataclass(frozen=True)
 class FreightQuote:
@@ -38,19 +59,50 @@ class FreightQuote:
     """Human-readable carrier name (display only)."""
     tracking: bool = False
     free_shipping: bool = False
+    may_have_pfs: bool = False
+    """True = platform-free-shipping is possible (doc: mayHavePFS)."""
+    free_shipping_threshold_cents: int | None = None
+    """The order total (cents) at which PFS kicks in; 0 = always."""
     available_stock: int | None = None
     """Per-SKU stock as the freight API sees it, when reported."""
     guaranteed_delivery_days: str = ""
     estimated_delivery_time: str = ""
 
+    def is_free(self, order_total_cents: int | None = None) -> bool:
+        """The doc's free-shipping decision tree."""
+        if self.free_shipping:
+            return True
+        if self.may_have_pfs:
+            threshold = self.free_shipping_threshold_cents
+            if threshold is None or threshold == 0:
+                return True
+            if order_total_cents is not None \
+                    and order_total_cents >= threshold:
+                return True
+        return False
+
+    def effective_freight_cents(
+        self, order_total_cents: int | None = None,
+    ) -> int:
+        """What the shipping really costs given the order total."""
+        return 0 if self.is_free(order_total_cents) else self.freight_cents
 
 
-def _fee_cents(raw) -> int:
-    """shipping_fee_cent → int cents, tolerant of "300"/300/"300.0"."""
-    try:
-        return int(round(float(str(raw).strip() or 0)))
-    except (TypeError, ValueError):
-        return 0
+def _fee_cents(option: dict) -> int:
+    """The honest fee: decimal money → integer cents.
+
+    The CURRENT doc sample answers shipping_fee_cent "172.71" next
+    to shipping_fee_format "US $172.71" — a misnamed DECIMAL AMOUNT,
+    not cents. The format string, when present, is the cross-check:
+    its number IS the fee.
+    """
+    match = _FORMAT_NUMBER.search(str(option.get("shipping_fee_format") or ""))
+    if match:
+        try:
+            return to_cents(match.group(1))
+        except Exception:  # noqa: BLE001 — fall through to the raw value
+            pass
+    return to_cents(str(option.get("shipping_fee_cent") or "0"))
 
 
 def parse_freight_options(raw: dict) -> list[FreightQuote]:
@@ -82,12 +134,10 @@ def parse_freight_options(raw: dict) -> list[FreightQuote]:
     for option in options or []:
         if not isinstance(option, dict):
             continue
+        threshold = option.get("free_shipping_threshold")
         quotes.append(FreightQuote(
             code=str(option.get("code") or ""),
-            # shipping_fee_cent is ALREADY in cents (doc 1579:
-            # "shipping fee amount in cent") — $ 3.00 arrives as
-            # "300". Converting again would read it as R$ 300.
-            freight_cents=_fee_cents(option.get("shipping_fee_cent")),
+            freight_cents=_fee_cents(option),
             currency=str(option.get("shipping_fee_currency") or ""),
             min_delivery_days=int(option.get("min_delivery_days") or 0),
             max_delivery_days=int(option.get("max_delivery_days") or 0),
@@ -95,6 +145,10 @@ def parse_freight_options(raw: dict) -> list[FreightQuote]:
             company=str(option.get("company") or ""),
             tracking=str(option.get("tracking")).lower() == "true",
             free_shipping=str(option.get("free_shipping")).lower() == "true",
+            may_have_pfs=str(option.get("mayHavePFS")).lower() == "true",
+            free_shipping_threshold_cents=(
+                to_cents(str(threshold)) if str(threshold or "") != "" else None
+            ),
             available_stock=(
                 int(option.get("available_stock"))
                 if str(option.get("available_stock") or "").strip().lstrip("-").isdigit()
@@ -113,17 +167,23 @@ def parse_freight_options(raw: dict) -> list[FreightQuote]:
     return quotes
 
 
-def choose_delivery_option(quotes: list[FreightQuote]) -> FreightQuote:
-    """Tracked beats untracked; then cheapest fee wins.
+def choose_delivery_option(
+    quotes: list[FreightQuote], order_total_cents: int | None = None,
+) -> FreightQuote:
+    """Tracked beats untracked; then cheapest EFFECTIVE fee wins.
 
     A package without tracking is a dispute waiting to happen — pay
-    the small premium when one exists.
+    the small premium when one exists. A conditionally-free option
+    (mayHavePFS with the threshold met) costs 0.
     """
     if not quotes:
         raise RuntimeError("freight: nothing to choose from")
     tracked = [q for q in quotes if q.tracking]
     pool = tracked or quotes
-    return min(pool, key=lambda q: q.freight_cents)
+    return min(
+        pool,
+        key=lambda q: q.effective_freight_cents(order_total_cents),
+    )
 
 
 def freight_quoter_for(

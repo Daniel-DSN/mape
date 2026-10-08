@@ -54,3 +54,36 @@
 - message_type 1 (order created) → orchestrator.process_order (mesmo fluxo ML)
 - Todos os eventos: audit com raw (com assinatura validada)
 - Se cache expirou → reconciliation de markers no scheduler (pull complementar)
+
+## Implementação no hub (multiusuário)
+
+Um AppKey = UM endpoint. Cada usuário do hub tem PRÓPRIO app AEOP,
+então cada um registra no AppConsole a URL:
+
+    {base_do_painel}/v1/webhook/aliexpress/{app_key}
+
+O app_key no path é PÚBLICO — ele só roteia; a parede é a assinatura
+HMAC verificada com o secret DAQUELE usuário (`user_apis`).
+
+### Passo a passo (o painel mostra a URL pronta na página APIs):
+1. Painel → APIs → salvar chaves → a URL de push aparece com botão copiar
+2. AliExpress AppConsole → Message Push → colar a URL
+3. Marcar os message_types de pedido: 1, 5, 6, 8, 10, 12, 18, 41
+4. Testing Callback → deve responder `{"received": true}`
+
+### Contrato implementado:
+- Assinatura sobre bytes crus (hex lowercase) → 401 em mismatch
+- Idempotência: hash sha256 do corpo cru na tabela `push_messages`
+  (at-least-once do lado de lá = exactly-once do lado de cá)
+- Processamento grava em `orders` via `update_fulfillment` (states,
+  tracking, issue) — nunca 5xx por erro de negócio
+- Duplicata pós-processada: ACK sem reprocessar
+- Reconciliação (fallback do doc): `python -m mape push-drain`
+  re-aplica as linhas pendentes do outbox; `--stats` só mostra saúde
+
+### Classificação (`core/message_push.py` — puro, sem I/O):
+- Tabela seller (1..42) + tipos 15/18/22/40 → FulfillmentState /
+  PaymentState / issue_status / tracking
+- Dropship (53): strings (`PLACE_ORDER_SUCCESS`, `SELLER_SEND_GOODS`,
+  `FINISH`, `IN_CANCEL`…) → mesmos estados
+- Tipos não mapeados: ACK + audit + nota no outbox (nunca travar)

@@ -34,3 +34,29 @@
 - Refresh Token Duration: 2 dias
 - Authorized Page: mostrada por defeito
 - Authorized User Limit: 5 (sandbox) — produção: sem limite
+
+## Alinhamento com o doc oficial (revisão 2026-10-08)
+
+### TTLs por estado do app
+| Estado | access_token | refresh_token |
+|---|---|---|
+| Teste (antes do launch) | 1 dia | 2 dias |
+| Lançado (online) | 30 dias | 60 dias |
+
+- refresh_token: 30 dias de uso, máximo absoluto 60 dias. `refresh_expires_in = 0`
+  → só reautorização (o gateway já recusa com PermissionError e aponta
+  `auth-aliexpress`).
+- Renovar 30 min antes de expirar o access — margem 1800s já implementada.
+
+### A resposta do /auth/token/refresh pode trazer nulls
+O PRÓPRIO exemplo do doc responde `"access_token": null, "refresh_token": null`.
+Null NÃO substitui o atual: o `refresh()` só adota valores não vazios
+(`or current`) — os TTLs reportados (`expires_in`, `refresh_expires_in`)
+são adotados. Teste: `test_doc_sample_null_tokens_do_not_wipe_the_session`.
+
+### force_auth=true foi removido do fluxo do painel
+O doc de manutenção de token diz "usuário não precisa reautorizar antes de
+expirar". `force_auth=true` (do exemplo de URL) força a tela de login toda
+vez e anula o reuso de sessão do navegador — a URL do painel
+(`GET /v1/apis/aliexpress/authorize-url`) e o CLI `auth-aliexpress --browser`
+omitem a flag de propósito.

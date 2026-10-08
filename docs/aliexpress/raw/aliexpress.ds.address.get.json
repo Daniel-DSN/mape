@@ -1,0 +1,77 @@
+{
+  "score": "",
+  "sdkDownloadsLink": "",
+  "suggestionList": [],
+  "id": null,
+  "lastModified": "",
+  "testToolLink": "https://openservice.aliexpress.com/app/index.htm#/api/test",
+  "viewCount": 0,
+  "authType": 1,
+  "apiList": [
+    {
+      "chargeable": false,
+      "method": "GET/POST",
+      "docId": null,
+      "errorCodes": {"data": [], "id": null},
+      "commonParameters": {"data": [], "id": null},
+      "title": "aliexpress.ds.address.get",
+      "path": "/api_detail.htm#/?docId=aliexpress.ds.address.get",
+      "examples": [],
+      "endpointParams": {"data": [], "id": null},
+      "lastModified": "",
+      "parameters": {
+        "id": null,
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "language",
+            "id": null,
+            "type": "String",
+            "required": false,
+            "desc": "Language"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "countryCode",
+            "id": null,
+            "type": "String",
+            "required": true,
+            "desc": "CountryCode"
+          },
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "isMultiLanguage",
+            "id": null,
+            "type": "String",
+            "required": false,
+            "desc": "Support multi language"
+          }
+        ]
+      },
+      "introduction": "Get restrict names which are same to names in web page form.",
+      "views": 0,
+      "desc": "Get restrict names which are same to names in web page form.",
+      "outputParameters": {
+        "id": null,
+        "data": [
+          {
+            "treeId": null,
+            "data": [],
+            "children": [],
+            "name": "result",
+            "id": null,
+            "type": "Object",
+            "required": false,
+            "desc": "result"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -338,6 +338,7 @@ export interface AliexpressApiStatus {
   refresh_expires_in_seconds: number
   last_error: string
   last_check_at: string
+  push_url?: string
 }
 
 export interface AliexpressCheckResult extends AliexpressApiStatus {

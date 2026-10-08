@@ -99,7 +99,8 @@ class TestListingFactory:
             """ds.freight.query — the REAL quote the landed cost uses."""
             return {"code": "0", "result": {"delivery_options": [{
                 "code": "CAINIAO_STD",
-                "shipping_fee_cent": str(self.freight_cents),
+                "shipping_fee_cent": f"{self.freight_cents / 100:.2f}",
+                "shipping_fee_format": f"$ {self.freight_cents / 100:.2f}",
                 "shipping_fee_currency": kwargs.get("currency", "BRL"),
                 "min_delivery_days": 5,
                 "max_delivery_days": 12,

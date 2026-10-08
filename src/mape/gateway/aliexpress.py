@@ -66,6 +66,22 @@ def _int(value, default: int = 0) -> int:
         return default
 
 
+def _unwrap_envelope(raw: dict, method: str) -> dict:
+    """The TOP-style envelope: payload under {method}_response.
+
+    Some endpoints drop the ``_response`` suffix (the doc's
+    member.benefit sample answers ``aliexpress_ds_member_benefit_get``
+    — no suffix). Tolerant of both; the raw dict comes back when the
+    envelope isn't where the samples say it is.
+    """
+    key = method.replace(".", "_")
+    for candidate in (f"{key}_response", key):
+        payload = raw.get(candidate)
+        if isinstance(payload, dict):
+            return payload
+    return raw
+
+
 def _money(value) -> str:
     """A price as the SKU endpoints want it: a STRING with 2 decimals.
 
@@ -260,7 +276,7 @@ class AliexpressToken:
     seller_id: str = ""
     expires_in_seconds: int = 0
     refresh_expires_in_seconds: int = 0
-    obtained_at: float = 0.0  # time.monotonic()
+    obtained_at: float = 0.0  # time.time() — wall clock, survives restarts
 
 
 class AliexpressTokenStore:
@@ -271,7 +287,7 @@ class AliexpressTokenStore:
 
     def save(self, token: AliexpressToken) -> None:
         self._token = AliexpressToken(
-            **{**token.__dict__, "obtained_at": time.monotonic()}
+            **{**token.__dict__, "obtained_at": time.time()}
         )
 
     def load(self) -> AliexpressToken | None:
@@ -300,6 +316,14 @@ class FileAliexpressTokenStore(AliexpressTokenStore):
             try:
                 data = self._json.loads(self._path.read_text(encoding="utf-8"))
                 self._token = AliexpressToken(**data)
+                # Legacy files stored time.monotonic() (small number,
+                # meaningless after a reboot). Zero it so the next call
+                # treats the token as expired and refreshes instead of
+                # trusting a bogus timestamp.
+                if 0 < self._token.obtained_at < 1_000_000_000:
+                    self._token = AliexpressToken(
+                        **{**self._token.__dict__, "obtained_at": 0.0}
+                    )
             except (ValueError, OSError, TypeError):
                 self._token = None  # corrupted file = re-login, never crash
 
@@ -347,7 +371,7 @@ class AliexpressClient:
         app_secret: str,
         store: AliexpressTokenStore | None = None,
         transport: httpx.BaseTransport | None = None,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.time,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._app_key = app_key
@@ -401,8 +425,11 @@ class AliexpressClient:
         """Refresh the access token (must happen before every expiry).
 
         Doc (authtokenrefresh): the answer carries expires_in /
-        refresh_expires_in again; a missing field keeps the CURRENT
-        value — resetting it to 0 would lock us out of the next refresh.
+        refresh_expires_in again; a missing OR EXPLICITLY NULL field
+        keeps the CURRENT value — the doc's own response sample ships
+        ``"access_token": null, "refresh_token": null`` and resetting
+        to it would wipe the stored session. Never trust a null: only
+        a NON-EMPTY answer replaces what we have.
         """
         current = self._store.load()
         if current is None:
@@ -412,8 +439,8 @@ class AliexpressClient:
             api_params={"refresh_token": current.refresh_token},
         )
         token = AliexpressToken(
-            access_token=raw.get("access_token", ""),
-            refresh_token=raw.get("refresh_token", current.refresh_token),
+            access_token=raw.get("access_token") or current.access_token,
+            refresh_token=raw.get("refresh_token") or current.refresh_token,
             account_id=current.account_id,
             seller_id=current.seller_id,
             expires_in_seconds=_int(raw.get("expires_in"), current.expires_in_seconds),
@@ -450,13 +477,14 @@ class AliexpressClient:
         multi-market caller passes the MARKET's language.
 
         `ship_to` (ISO-2) localizes the hunt: prices, delivery
-        estimates and availability for THAT market. The ds family
-        spells it `shipToCountry` (see get_product) while this call
-        has always sent `countryCode` — we send both, the platform
-        honors the one it knows. `currency` defaults to BRL: ONE
-        honest comparable unit for the panel (the compare grid never
-        juggles FX); a caller pricing another market passes that
-        market's currency explicitly.
+        estimates and availability for THAT market. The contract
+        (corpus: aliexpress.ds.text.search) spells it `countryCode`
+        — the lint enforces the doc's exact name; the `shipToCountry`
+        alias belongs to the product/freight endpoints, not this one.
+        `currency` defaults to BRL: ONE honest comparable unit for
+        the panel (the compare grid never juggles FX); a caller
+        pricing another market passes that market's currency
+        explicitly.
 
         Doc (text search for ds): the answer carries data.totalCount /
         data.pageIndex / data.pageSize — `page_index` walks it.
@@ -468,7 +496,6 @@ class AliexpressClient:
                 "keyWord": keywords,
                 "local": language or "pt_BR",
                 "countryCode": market,
-                "shipToCountry": market,
                 "currency": currency or "BRL",
                 "pageSize": str(page_size),
                 "pageIndex": str(page_index),
@@ -483,6 +510,7 @@ class AliexpressClient:
         ship_to_country: str = "BR",
         target_currency: str = "BRL",
         target_language: str = "pt_BR",
+        remove_personal_benefit: bool = False,
     ) -> dict:
         """Get product details (aliexpress.ds.product.get).
 
@@ -491,11 +519,22 @@ class AliexpressClient:
         destination, store ratings — everything the listing needs.
 
         Doc: ship_to_country and product_id are REQUIRED; the response
-        language/currency ride `target_language`/`target_currency`
-        (there is no `local` parameter on this endpoint). The defaults
-        are the home market (BR/pt_BR/BRL); a destination-aware caller
-        passes the destination's MarketContext values — prices, stock
-        and availability are per ship-to country.
+        language/currency ride `target_language`/`target_currency`.
+        `remove_personal_benefit=true` strips crowd-type promotions —
+        the CLEAN base price; the default (false) keeps the prices the
+        account actually pays (price consistency requires the access
+        token — the doc says so).
+
+        Doc notes kept here so nobody re-learns them:
+        - single-SKU products answer sku_attr "" — ds.order.create
+          MUST then receive "" (the empty string is the contract);
+        - wholesale_price_tiers[] carries the tier price (its value
+          arrives double-encoded, "\"5.78\"") — quantity-aware cost
+          for bulk sales;
+        - US market: product_id_converter_result.sub_product_id is the
+          id to use (privacy compliance);
+        - errors: 602 not-for-sale in that country, 605 item gone,
+          404 platform error.
         """
         return self._post(
             method="aliexpress.ds.product.get",
@@ -504,6 +543,8 @@ class AliexpressClient:
                 "ship_to_country": (ship_to_country or "BR").upper()[:2],
                 "target_currency": target_currency or "BRL",
                 "target_language": target_language or "pt_BR",
+                "remove_personal_benefit":
+                    "true" if remove_personal_benefit else "false",
             },
         )
 
@@ -1559,6 +1600,7 @@ class AliexpressClient:
         ship_to_country: str = "BR",
         sku_id: str = "",
         province: str = "",
+        city_code: str = "",
         language: str = "pt_BR",
         locale: str = "pt_BR",
         currency: str = "BRL",
@@ -1571,7 +1613,9 @@ class AliexpressClient:
         DELIVERY_METHOD_NOT_EXIST). Also tells price/ETA/stock so a
         non-deliverable address fails HERE, not after the money moves.
 
-        queryDeliveryReq is a JSON object; province XOR provinceCode.
+        queryDeliveryReq is a JSON object; the doc's request struct
+        names the fields provinceCode/cityCode — `province` is our
+        kwarg, sent as provinceCode.
         """
         request = {
             "quantity": str(quantity),
@@ -1583,25 +1627,103 @@ class AliexpressClient:
             "currency": currency,
         }
         if province:
-            request["province"] = province
+            # Doc (ds.freight.query request struct): the fields are
+            # provinceCode/cityCode — the EXACT names AE validates
+            # against the address form.
+            request["provinceCode"] = province
+        if city_code:
+            request["cityCode"] = city_code
         return self._post(
             method="aliexpress.ds.freight.query",
             api_params={"queryDeliveryReq": json.dumps(request)},
         )
 
     def get_address_tree(
-        self, country_code: str = "BR", language: str = "pt_BR"
+        self, country_code: str = "BR", language: str = "pt_BR",
+        multi_language: bool = False,
     ) -> dict:
         """Valid province/city names for a country (ds.address.get).
 
         The FAQ (place-order-error) points here when AE answers
         B_DROPSHIPPER_DELIVERY_ADDRESS_VALIDATE_FAIL: the province/city
         must be the EXACT names AE knows for that country.
+
+        Doc: `children` rides as a JSON STRING (json format children
+        address data) — decode before use; isMultiLanguage=true
+        answers the multi-language name set.
         """
         return self._post(
             method="aliexpress.ds.address.get",
-            api_params={"countryCode": country_code, "language": language},
+            api_params={
+                "countryCode": country_code,
+                "language": language,
+                "isMultiLanguage": "true" if multi_language else "false",
+            },
         )
+
+    # ------------------------------------------------------------------
+    # DS discovery: feeds (trend pools) + member benefits
+    # ------------------------------------------------------------------
+
+    def get_feednames(self) -> list[dict]:
+        """DS feed names (aliexpress.ds.feedname.get) — pools of item ids.
+
+        The doc: promos[] carry promo_name (the feed_name to pass to
+        aliexpress.ds.feed.itemids.get), promo_desc and product_num
+        (pool size). Business team customizes pools on request.
+        """
+        raw = self._post("aliexpress.ds.feedname.get", {})
+        payload = _unwrap_envelope(raw, "aliexpress.ds.feedname.get")
+        result = ((payload.get("resp_result") or {}).get("result")) or {}
+        promos = (result.get("promos") or {}).get("promo") or []
+        if isinstance(promos, dict):
+            promos = [promos]
+        return [p for p in promos if isinstance(p, dict)]
+
+    def get_feed_item_ids(
+        self, feed_name: str, page_size: int = 200, search_id: str = "",
+    ) -> dict:
+        """Item id list by feed (aliexpress.ds.feed.itemids.get).
+
+        Page turning: the answer's search_id goes into the NEXT call
+        and only lives 1 minute (doc) — walk pages back-to-back.
+        page_size: 0-200; anything else is overridden to 200 by the
+        platform. products may arrive as {} (empty/failed feed — the
+        doc's own failed sample still answers ret=true).
+
+        Returns {"item_ids": [...], "search_id": str, "total": int}.
+        """
+        params: dict = {"feed_name": feed_name}
+        if page_size:
+            params["page_size"] = str(max(0, min(200, int(page_size))))
+        if search_id:
+            params["search_id"] = search_id
+        raw = self._post("aliexpress.ds.feed.itemids.get", params)
+        payload = _unwrap_envelope(raw, "aliexpress.ds.feed.itemids.get")
+        result = payload.get("result") or {}
+        products = result.get("products") or {}
+        ids = products.get("number") if isinstance(products, dict) else None
+        if not isinstance(ids, list):
+            ids = []
+        return {
+            "item_ids": [_int(i) for i in ids if _int(i) > 0],
+            "search_id": str(result.get("search_id") or ""),
+            "total": _int(result.get("total")),
+        }
+
+    def get_member_benefits(self) -> list[dict]:
+        """The dropship account's benefits (aliexpress.ds.member.benefit.get).
+
+        Each benefit carries code (e.g. 'auto-pay' — the one that
+        lets DS orders flow without manual payment friction), title,
+        canApply and canBenefit (the doc's flags, stringly-typed).
+        """
+        raw = self._post("aliexpress.ds.member.benefit.get", {})
+        payload = _unwrap_envelope(raw, "aliexpress.ds.member.benefit.get")
+        result = payload.get("result") or []
+        if isinstance(result, dict):
+            result = [result]
+        return [b for b in result if isinstance(b, dict)]
 
     def get_order(self, ae_order_id: str) -> dict:
         """Poll a DS order's status (trade.ds.order.get).

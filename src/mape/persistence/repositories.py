@@ -316,6 +316,24 @@ class SqliteOrderRepository(_BaseRepo):
             ).mappings().first()
         return self._to_order(row) if row else None
 
+    def find_by_supplier_order_id(self, supplier_order_id: str) -> StoredOrder | None:
+        """Find OUR order by the SUPPLIER's (AliExpress) order id.
+
+        The Message Push payload carries ``trade_order_id`` — the AE
+        order OUR dropship flow placed and stored in
+        ``supplier_order_id``. Newest wins: a re-placed order (old AE
+        order cancelled) is the one the push is talking about.
+        """
+        if not supplier_order_id:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                text("SELECT * FROM orders WHERE supplier_order_id = :id"
+                     + self._tenant_filter + " ORDER BY id DESC LIMIT 1"),
+                {"id": supplier_order_id, **self._scope()},
+            ).mappings().first()
+        return self._to_order(row) if row else None
+
     def list_recent(self, limit: int = 50) -> list[StoredOrder]:
         with self._connect() as conn:
             rows = conn.execute(

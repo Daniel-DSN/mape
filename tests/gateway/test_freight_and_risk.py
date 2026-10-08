@@ -46,7 +46,8 @@ def test_the_md5hash_survives_a_round_trip_verbatim():
     longer exists."""
     client, cap = _client({"result": {"success": True}})
     client.finish_price_task(
-        "100500", "T1", "HASH-abc-123", "PT1", currency="USD")
+        "100500", "T1", "HASH-abc-123", "PT1",
+        sku_list=[{"sku_id": "s1", "postage_id": "999"}], currency="USD")
     assert _body(cap)["md5hash"] == "HASH-abc-123"
     assert _body(cap)["task_id"] == "T1"
     assert _body(cap)["product_price_diagnosis_task_id"] == "PT1"
@@ -55,7 +56,7 @@ def test_the_md5hash_survives_a_round_trip_verbatim():
 
 def test_finish_requires_the_five_mandatory_fields():
     client, cap = _client({"result": {"success": True}})
-    client.finish_price_task("100500", "T1", "H", "PT1")
+    client.finish_price_task("100500", "T1", "H", "PT1", sku_list=[])
     body = _body(cap)
     for field in ("item_id", "task_id", "product_price_diagnosis_task_id",
                   "md5hash", "currency"):
@@ -67,7 +68,8 @@ def test_the_sku_list_stays_a_json_list():
     string, like every other object param in this gateway."""
     client, cap = _client({"result": {"success": True}})
     skus = [{"sku_id": "s1", "postage_id": "999", "global_price": "12.50"}]
-    client.freight_price_detail("100500", skus, currency="USD")
+    client.freight_price_detail("100500", skus, cat_id_list=[500000],
+                                postage_id="999", currency="USD")
     sent = json.loads(_body(cap)["sku_list"])
     assert sent == skus
     assert _body(cap)["item_id"] == "100500"

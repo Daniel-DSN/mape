@@ -19,8 +19,16 @@ def cmd_auth(args) -> int:
     flow = OAuthFlow(credentials, vault)
     print("1. Open this URL:\n")
     print(f"   {flow.authorization_url()}\n")
-    print("2. Authorize, then paste the code from the redirect URL:\n")
-    code = input("   Code: ").strip()
+    # --code makes the step scriptable: the authorize redirect lands on
+    # whatever callback the console has registered (for this project, a
+    # deployed panel), so the code usually has to be copied out of the
+    # address bar. The copy is manual; the exchange is not.
+    code = (getattr(args, "code", "") or "").strip()
+    if code:
+        print(f"2. Using the supplied code ({len(code)} chars).\n")
+    else:
+        print("2. Authorize, then paste the code from the redirect URL:\n")
+        code = input("   Code: ").strip()
     if not code:
         return 1
     try:

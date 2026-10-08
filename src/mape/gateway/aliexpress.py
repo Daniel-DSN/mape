@@ -701,7 +701,7 @@ class AliexpressClient:
                           {"lang": lang})
 
     def price_task_detail(
-        self, item_id, task_id, currency: str = "USD"
+        self, item_id, task_id
     ) -> dict:
         """The price diagnosis (product.price.task.detail).
 
@@ -710,23 +710,29 @@ class AliexpressClient:
         change would improve), `price_diagnosis_problem_desc[]`,
         `new_logistics_template` (the old/new template shapes are
         completely different, per the doc).
+
+        The doc declares exactly two params here — `item_id` and
+        `task_id`. An earlier version also sent `currency`, which the
+        contract does not list (the contract lint caught it).
         """
         return self._post("aliexpress.product.price.task.detail", {
             "item_id": str(item_id),
             "task_id": str(task_id),
-            "currency": currency,
         })
 
     def finish_price_task(
         self, item_id, task_id, md5hash, product_price_diagnosis_task_id,
-        currency: str = "USD", sku_list: list | None = None,
-        postage_id: str = "",
+        sku_list: list, currency: str = "USD", postage_id: str = "",
     ) -> dict:
         """ADOPT the price task (product.price.task.finish).
 
         `md5hash` is the doc's "原封不动" — the hash the detail call
         returned, passed back unaltered. Sending anything else means
         adopting a diagnosis for a state that no longer exists.
+
+        `sku_list` has no default: the doc marks it REQUIRED, and an
+        earlier version defaulted it to None — which builds a call the
+        platform refuses, after we already have a diagnosis in hand.
         """
         params: dict = {
             "item_id": str(item_id),
@@ -735,17 +741,16 @@ class AliexpressClient:
                 product_price_diagnosis_task_id),
             "md5hash": str(md5hash),
             "currency": currency,
+            "sku_list": json.dumps(list(sku_list or []), ensure_ascii=False),
         }
-        if sku_list is not None:
-            params["sku_list"] = json.dumps(sku_list, ensure_ascii=False)
         if postage_id:
             params["postage_id"] = str(postage_id)
         return self._post("aliexpress.product.price.task.finish", params)
 
     def freight_price_detail(
-        self, item_id, sku_list: list, currency: str = "USD",
-        cat_id_list: list | None = None, postage_id: str = "",
-        task_id: str = "", is_edit: bool = False,
+        self, item_id, sku_list: list, cat_id_list: list, postage_id,
+        currency: str = "USD", task_id: str = "",
+        is_edit: bool = False,
     ) -> dict:
         """The FREIGHT diagnosis, per SKU (product.freight.price.detail).
 
@@ -756,17 +761,19 @@ class AliexpressClient:
 
         Answer: `suggestion_list[]`, `percent` (improvement),
         `error_message` (why it failed), `new_logistics_template`.
+
+        `cat_id_list` (the category tree, IN ORDER) and `postage_id` are
+        both REQUIRED by the doc and have no default here: a partial
+        call is refused at the platform, after the round trip.
         """
         params: dict = {
             "item_id": str(item_id),
             "currency": currency,
-            "sku_list": json.dumps(sku_list, ensure_ascii=False),
+            "sku_list": json.dumps(list(sku_list or []), ensure_ascii=False),
+            "cat_id_list": json.dumps(
+                list(cat_id_list or []), ensure_ascii=False),
+            "postage_id": str(postage_id),
         }
-        if cat_id_list:
-            params["cat_id_list"] = json.dumps(
-                list(cat_id_list), ensure_ascii=False)
-        if postage_id:
-            params["postage_id"] = str(postage_id)
         if task_id:
             params["task_id"] = str(task_id)
         if is_edit:
@@ -774,22 +781,21 @@ class AliexpressClient:
         return self._post("aliexpress.product.freight.price.detail", params)
 
     def save_freight_price(
-        self, item_id, sku_list: list, currency: str = "USD",
-        postage_id: str = "",
+        self, item_id, sku_list: list, postage_id, currency: str = "USD",
     ) -> dict:
         """APPLY the suggested freight (product.freight.price.save).
 
         `sku_list[].suggest_country_list` is the answer being written
         back. Answer: `sku_freight_mapping_list[]`.
+
+        `postage_id` is REQUIRED by the doc and has no default here.
         """
-        params: dict = {
+        return self._post("aliexpress.product.freight.price.save", {
             "item_id": str(item_id),
             "currency": currency,
-            "sku_list": json.dumps(sku_list, ensure_ascii=False),
-        }
-        if postage_id:
-            params["postage_id"] = str(postage_id)
-        return self._post("aliexpress.product.freight.price.save", params)
+            "sku_list": json.dumps(list(sku_list or []), ensure_ascii=False),
+            "postage_id": str(postage_id),
+        })
 
     def recommend_freight_template(
         self, compressed_data: str, compress_flag: str = "true"
@@ -896,8 +902,13 @@ class AliexpressClient:
         second does not filter — worth knowing before trusting a filter
         that looks like it applied.
         """
-        query: dict = {"page": str(int(page)), "page_size": str(int(page_size))}
+        query: dict = {"page": str(int(page)),
+                      "page_size": str(int(page_size))}
         if order_status:
+            # The doc declares the filter INSIDE param1, next to the
+            # dates — not at the top level. The contract lint caught
+            # this riding outside the DTO where the platform would
+            # never read it.
             query["order_status"] = order_status
         if create_date_start:
             query["create_date_start"] = create_date_start
@@ -1143,16 +1154,24 @@ class AliexpressClient:
         )
 
     def delete_promotion_products(self, promotion_id, product_ids) -> dict:
-        """Remove products from a promotion (…product.del)."""
+        """Remove products from a promotion (…product.del).
+
+        The body field is NOT `param_limited_disc_product_input_dto`
+        like its two siblings: the doc names it
+        `param_aeop_limited_disc_product_id_d_t_o`, and inside it the
+        fields are `promotion_id` + `product_id_list` (a LIST).
+        The contract lint caught the copy-paste from the add/edit calls.
+        """
         return self._post(
             "aliexpress.marketing.limitdiscountpromotionproduct.del",
-            {"param_limited_disc_product_input_dto": json.dumps({
-                "promotion_id": str(promotion_id),
-                "product_ids": (
-                    [str(p) for p in product_ids]
-                    if not isinstance(product_ids, str)
-                    else [product_ids]
-                ),
+            {"param_aeop_limited_disc_product_id_d_t_o": json.dumps({
+                "promotion_id": int(promotion_id),
+                "product_id_list": [
+                    int(p) for p in (
+                        [product_ids] if isinstance(product_ids, (str, int))
+                        else product_ids
+                    )
+                ],
             }, ensure_ascii=False)},
         )
 
@@ -1483,7 +1502,9 @@ class AliexpressClient:
             api_params["custom_property"] = json.dumps(
                 custom_property, ensure_ascii=False
             )
-        raw = self._post(api_method, api_params)
+        # The contract declares these two as `get` (docId 1017/1747); a
+        # POST here is refused with UnsupportedHTTPMethod.
+        raw = self._get(api_method, api_params)
         answer: dict = {}
         result = raw.get("result")
         if isinstance(result, dict):
@@ -1740,15 +1761,45 @@ class AliexpressClient:
         )
         return digest.hexdigest().upper()
 
-    def _post(self, method: str, api_params: dict) -> dict:
+    def _get(self, method: str, api_params: dict,
+             *, with_token: bool = True) -> dict:
+        """The signed call with GET.
+
+        Needed because several APIs are declared `method: get` in the
+        contract, and the platform answers a POST to one with
+        `UnsupportedHTTPMethod` — verified live, not read in a doc:
+
+            POST → UnsupportedHTTPMethod: This http method is not support
+            GET  → InsufficientPermission
+
+        The second line is the point: the method was the ONLY thing
+        wrong. Our `_query_qualifications` POSTed to
+        `category.qualifications.list` (a `get` API), so that call could
+        never succeed for any app, with any permission.
+        """
+        return self._retry(
+            lambda: self._send(method, api_params, with_token=with_token,
+                               http_method="GET")
+        )
+
+    def _post(self, method: str, api_params: dict,
+              *, with_token: bool = True) -> dict:
         """Signed GOP request with the doc's throttle policy.
 
         Doc (api QPS 1687 / ds.product.get FAQ): the connection allows
         ~500 QPS and 1-2% of calls come back throttled — "sleep for 1-2
         seconds and request again". Only throttle/service-unavailable
         failures retry (ISV = our bug, retrying repeats the bug).
+
+        `with_token=False` sends the signed request WITHOUT an access
+        token, on purpose: the platform answers PERMISSION before it
+        answers authorization, so an `InsufficientPermission` here is
+        a scope answer and not a credential problem. That is what makes
+        the access matrix measurable with no OAuth round trip.
         """
-        return self._retry(lambda: self._send(method, api_params))
+        return self._retry(
+            lambda: self._send(method, api_params, with_token=with_token)
+        )
 
     def _retry(self, op: Callable[[], dict]) -> dict:
         """Doc throttle policy: up to 2 extra attempts, sleeping 1-2s."""
@@ -1770,6 +1821,8 @@ class AliexpressClient:
         *,
         files: dict | None = None,
         timeout: float = 30.0,
+        with_token: bool = True,
+        http_method: str = "POST",
     ) -> dict:
         """One signed attempt: system params in the QUERY STRING, API
         params in the POST body — BOTH covered by the signature. When
@@ -1785,7 +1838,7 @@ class AliexpressClient:
             "partner_id": "iop-sdk-java",
         }
         token = ""
-        if not method.startswith("/auth/"):
+        if with_token and not method.startswith("/auth/"):
             token = self._ensure_valid_token()
         if token:
             query["access_token"] = token
@@ -1801,7 +1854,14 @@ class AliexpressClient:
         with httpx.Client(
             transport=self._transport, timeout=timeout,
         ) as client:
-            response = client.post(url, data=body, files=files)
+            if http_method.upper() == "GET":
+                # GET carries the API params in the QUERY string: there
+                # is no body to put them in.
+                if body:
+                    url = url + "&" + urlencode(body)
+                response = client.get(url)
+            else:
+                response = client.post(url, data=body, files=files)
 
         try:
             raw = response.json()

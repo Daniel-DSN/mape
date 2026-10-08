@@ -43,6 +43,9 @@ PRESETS: dict[str, dict[str, list[str]]] = {
     # ── sanity: the 27 the gateway already calls. If these fail, the probe
     #    itself is broken (bad token, wrong host) and every other result is
     #    worthless. Run this FIRST.
+    "all": {
+        "corpus-inteiro": [],
+    },
     "sanity": {
         "ja_usadas": [
             "aliexpress.ds.product.get",
@@ -239,6 +242,61 @@ class ProbeResult:
         }
 
 
+#: Answers that need no token at all, because the platform resolves
+#: PERMISSION before AUTHORIZATION. These make the access matrix
+#: measurable with nothing but app_key + secret.
+#:
+#: The reading that matters, and the one that is easy to get backwards:
+#:
+#:   MissingParameter (about access_token) → ACCESS. The platform got
+#:     past the scope check and complained about the SESSION. It never
+#:     reaches the body until a token is present — so a missing token is
+#:     PROOF the app may call it, not proof it may not. The first version
+#:     of this probe read it as a credential failure and reported
+#:     NO_ACCESS on every working API.
+#:
+#:   InsufficientPermission → NO_ACCESS. The scope check failed, and it
+#:     says so in those words.
+PERMISSION_CODES = {
+    "insufficientpermission": (
+        "NO_ACCESS", "o app não tem o grupo de permissão para esta API"),
+    "missingparameter": (
+        "ACCESS", "permissão concedida — a plataforma reclamou do corpo"),
+    "invalidsignature": (
+        "SIGNATURE", "assinatura recusada — bug no nosso cliente"),
+    "invalidappkey": ("NO_ACCESS", "app_key recusada"),
+    "invalidapi": ("NO_PATH", "a plataforma não conhece este path"),
+    # Transient quota/throttle, NOT a verdict: measured alternating with
+    # a healthy answer on the same call seconds apart. Treating it as a
+    # scope answer would make the matrix depend on luck.
+    "apicalllimit": ("THROTTLED", "limite de chamadas (transitório)"),
+    "serviceunavailable": ("THROTTLED", "serviço indisponível (transitório)"),
+    "flowlimit": ("THROTTLED", "limite de fluxo (transitório)"),
+}
+
+
+def classify_permission(code: str, message: str = "") -> tuple[str, str] | None:
+    """(verdict, note) for a tokenless scope answer."""
+    key = str(code or "").strip().lower()
+    if key in PERMISSION_CODES:
+        return PERMISSION_CODES[key]
+    # Some builds prefix/suffix the code; match on the distinctive core.
+    for known, verdict in (
+            ("insufficientpermission", ("NO_ACCESS",
+                                        "o app não tem este grupo de permissão")),
+            ("missingparameter", ("ACCESS",
+                                  "permissão concedida — a plataforma "
+                                  "reclamou do corpo")),
+            ("invalidapi", ("NO_PATH",
+                            "a plataforma não conhece este path")),
+            ("invalidsignature", ("SIGNATURE",
+                                  "assinatura recusada — bug nosso")),
+    ):
+        if known in key:
+            return verdict
+    return None
+
+
 def classify(exc: Exception) -> tuple[str, str]:
     """(verdict, note) from a raised AliexpressApiError/HTTP error.
 
@@ -294,7 +352,53 @@ def _doc_meta(path: str) -> tuple[str, str]:
     return "", ""
 
 
-def probe_one(client, path: str, group: str = "") -> ProbeResult:
+#: Failures that mean the CREDENTIAL is dead, not that this API is
+#: closed. Probing on with a dead credential turns the whole matrix into
+#: 40 identical rows that look like data and are not.
+CREDENTIAL_DEAD_MARKERS = (
+    "illegalrefreshtoken", "invalidrefresh", "refreshtoken",
+    "expired", "accessdenied", "invalid_session", "invalid session",
+    "token is invalid", "please authorize", "not_authorized",
+)
+
+
+def credentials_are_dead(exc: Exception) -> bool:
+    """Is this failure about the CREDENTIAL rather than about the API?"""
+    message = str(exc).lower()
+    if any(marker in message for marker in CREDENTIAL_DEAD_MARKERS):
+        return True
+    code = str(getattr(exc, "code", "") or "")
+    return code in ("401", "invalid_token")
+
+
+def _contract_method(path: str) -> str:
+    """The verb the contract declares: 'get', 'post' or 'get/post'.
+
+    Read from the corpus, not assumed. A POST to a `get` API is refused
+    with UnsupportedHTTPMethod — which is a METHOD bug, not a scope
+    answer, and reporting it as one would corrupt the matrix.
+    """
+    for name in (path.replace("/", "_") + ".json",
+                 path.lstrip("/").replace("/", "_") + ".json"):
+        file = pathlib.Path("docs/aliexpress/raw", name)
+        if not file.exists():
+            continue
+        try:
+            data = json.loads(file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return "POST"
+        api = (data.get("apiList") or [{}])[0]
+        method = str(api.get("method") or "GET/POST").lower()
+        if method == "get":
+            return "GET"
+        if method == "post":
+            return "POST"
+        return "POST"          # get/post: either works
+    return "POST"
+
+
+def probe_one(client, path: str, group: str = "",
+              permission_only: bool = False) -> ProbeResult:
     """One permission probe: EMPTY body, never a mutation.
 
     The API tester itself cannot be used (needs a browser login), so the
@@ -308,6 +412,19 @@ def probe_one(client, path: str, group: str = "") -> ProbeResult:
                          last_modified=last_mod)
     start = time.monotonic()
     try:
+        if permission_only:
+            # No token: the platform answers the SCOPE question before
+            # the SESSION question, so this measures exactly what we
+            # want with no OAuth round trip. The gateway RAISES on an
+            # error envelope, so the verdict is read off the exception.
+            # _send, not _post/_get: those wrap _retry, which sleeps
+            # 1-2s on every throttle — over 557 probes that turns a
+            # measurement into a nap. The probe records ONE attempt;
+            # THROTTLED paths are re-asked on a resume pass.
+            verb = _contract_method(path)
+            client._send(path, {}, with_token=False, http_method=verb)
+            result.verdict = "OK"
+            return result
         raw = client._post(path, {})
         result.duration_ms = int((time.monotonic() - start) * 1000)
         # A 2xx with no error envelope: either a public endpoint or the
@@ -318,6 +435,19 @@ def probe_one(client, path: str, group: str = "") -> ProbeResult:
         result.http = "200"
     except Exception as exc:  # the whole point: any failure is a signal
         result.duration_ms = int((time.monotonic() - start) * 1000)
+        if permission_only:
+            code = str(getattr(exc, "code", "") or "")
+            message = str(exc)
+            verdict = classify_permission(code, message)
+            if verdict is not None:
+                result.verdict, result.notes = verdict
+            else:
+                result.verdict = "ERROR"
+                result.notes = ("resposta inédita para permissão — "
+                                "ver CSV")
+            result.code = code
+            result.message = message
+            return result
         result.verdict, result.notes = classify(exc)
         result.code = str(getattr(exc, "code", "") or "")
         result.category = str(getattr(exc, "category", "") or "")
@@ -339,6 +469,20 @@ def _resolve(presets: list[str], explicit: str) -> list[tuple[str, str]]:
         groups = PRESETS.get(name)
         if not groups:
             continue
+        if name == "all":
+            # Every path in the corpus, one probe each. The corpus is the
+            # contract we read; this is the complete matrix.
+            for file in sorted(pathlib.Path("docs/aliexpress/raw")
+                                .glob("*.json")):
+                try:
+                    data = json.loads(file.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                for api in data.get("apiList") or []:
+                    path = api.get("path")
+                    if path:
+                        wanted.append(("corpus-inteiro", path))
+            continue
         for group, paths in groups.items():
             wanted.extend((f"{name}/{group}", p) for p in paths)
     return wanted
@@ -350,9 +494,16 @@ def cmd_probe_api(args) -> int:
 
     from ..env import aliexpress_client
 
-    client = aliexpress_client(require_tokens=True)
+    permission_only = bool(getattr(args, "permission_only", False))
+    # Permission mode needs only app_key+secret; the token mode needs a
+    # session. Asking for a token here would make the cheaper, more
+    # decisive measurement depend on the expensive one.
+    client = aliexpress_client(require_tokens=not permission_only)
     if client is None:
-        print("Sem credenciais AliExpress (rode: python -m mape auth-aliexpress)")
+        if permission_only:
+            print("Defina MAPE_AE_APP_KEY e MAPE_AE_APP_SECRET no .env")
+        else:
+            print("Sem credenciais AliExpress (rode: python -m mape auth-aliexpress)")
         return 1
 
     presets = [
@@ -360,15 +511,56 @@ def cmd_probe_api(args) -> int:
         if p.strip()
     ] or (["sanity"] if not getattr(args, "paths", "") else [])
     targets = _resolve(presets, getattr(args, "paths", "") or "")
+    out_path_arg = getattr(args, "out", "") or "docs/aliexpress/ACCESS_MATRIX.csv"
+    # Resume: a 557-API run is minutes long, and aborting it should not
+    # throw away the work. Already-probed paths keep their verdicts
+    # unless --refresh asks for a redo.
+    done: set[str] = set()
+    if not getattr(args, "refresh", False):
+        try:
+            import csv as _csv
+            with open(out_path_arg, newline="", encoding="utf-8") as fh:
+                done = {r["path"] for r in _csv.DictReader(fh)}
+        except (OSError, KeyError):
+            done = set()
+    if done:
+        targets = [(g, p) for g, p in targets if p not in done]
+        print(f"Retomando: {len(done)} já sondadas, "
+              f"{len(targets)} restantes")
     if not targets:
-        print("Nada para sondar: use --preset <nomes> ou --paths <a,b,c>")
-        print("presets:", ", ".join(sorted(PRESETS)))
-        return 1
+        print("Nada a sondar (tudo já está na matriz).")
+        return 0
 
-    print(f"\nSondando {len(targets)} APIs (corpo VAZIO — read-only)\n")
+    # ── preflight ────────────────────────────────────────────────────
+    # ONE call to a known-good read endpoint, before anything else. If
+    # the credential is dead, abort here: a matrix of 40 identical
+    # auth errors is not a measurement, and writing it to a CSV someone
+    # will later read as "these APIs are unavailable" is worse than no
+    # file at all.
+    probe_path = "aliexpress.ds.product.get"
+    try:
+        client._post(probe_path, {}, with_token=not permission_only)
+    except Exception as exc:
+        if credentials_are_dead(exc):
+            print("\n  ✗ CREDENCIAL EXPIRADA — nenhuma sondagem foi feita.")
+            print(f"    {type(exc).__name__}: {str(exc)[:200]}")
+            print("\n  Reautorize e rode de novo:")
+            print("    python -m mape auth-aliexpress")
+            print("    python -m mape probe-api --preset sanity")
+            print("\n  (Nenhum CSV foi escrito: uma matriz de erros de "
+                  "credencial se parece com um resultado e não é.)")
+            return 2
+        # Any other failure is fine — the preflight endpoint itself may
+        # be restricted; the per-API verdicts are what matter.
+
+    mode = ("PERMISSÃO (sem token)" if permission_only
+            else "SESSÃO (com token)")
+    print(f"\nSondando {len(targets)} APIs — {mode}, corpo VAZIO "
+          f"(read-only)\n")
     results: list[ProbeResult] = []
     for i, (group, path) in enumerate(targets, start=1):
-        r = probe_one(client, path, group)
+        r = probe_one(client, path, group,
+                      permission_only=permission_only)
         results.append(r)
         icon = {"ACCESS": "✓", "OK": "✓", "NO_ACCESS": "✗",
                 "ENROLL": "⚑", "ERROR": "?"}.get(r.verdict, "?")
@@ -377,16 +569,25 @@ def cmd_probe_api(args) -> int:
             print(f"        {r.message[:200]}")
         time.sleep(getattr(args, "delay", 0.2))  # be polite to the platform
 
-    out_path = pathlib.Path(
-        getattr(args, "out", "") or "docs/aliexpress/ACCESS_MATRIX.csv"
-    )
+    out_path = pathlib.Path(out_path_arg)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = list(ProbeResult(path="").as_row().keys())
+    # Keep earlier verdicts and add today's, newest per path wins.
+    merged: dict[str, dict] = {}
+    if out_path.exists() and not getattr(args, "refresh", False):
+        try:
+            import csv as _csv
+            with out_path.open(newline="", encoding="utf-8") as fh:
+                for row in _csv.DictReader(fh):
+                    merged[row["path"]] = row
+        except (OSError, KeyError):
+            pass
+    for r in results:
+        merged[r.path] = r.as_row()
     with out_path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(
-            fh, fieldnames=list(ProbeResult(path="").as_row().keys())
-        )
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(r.as_row() for r in results)
+        writer.writerows(merged.values())
 
     tally: dict[str, int] = {}
     for r in results:
@@ -394,8 +595,20 @@ def cmd_probe_api(args) -> int:
     print(f"\nResumo: " + " · ".join(f"{k}={v}" for k, v in sorted(tally.items())))
     print(f"Matriz gravada em {out_path}")
     if "sanity" in presets:
-        broken = [r for r in results if r.verdict in ("ERROR", "NO_ACCESS")]
-        if broken:
-            print("\n⚠ sanity FALHOU — as demais linhas não são confiáveis.")
-            print("  (token expirado? host errado? rode auth-aliexpress)")
+        # In permission mode a NO_ACCESS on a known-good API is the
+        # ANSWER, not a broken probe — the warning only makes sense when
+        # the probe could not measure at all (credential dead, or an
+        # unclassifiable answer).
+        if permission_only:
+            unreadable = [r for r in results if r.verdict in ("ERROR",)]
+            if unreadable:
+                print("\n⚠ sanity: respostas inéditas — ver CSV.")
+        else:
+            broken = [r for r in results
+                      if r.verdict in ("ERROR", "NO_ACCESS")]
+            if broken:
+                print("\n⚠ sanity FALHOU — as demais linhas não são "
+                      "confiáveis.")
+                print("  (token expirado? host errado? rode "
+                      "auth-aliexpress)")
     return 0

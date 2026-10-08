@@ -156,8 +156,14 @@ def main(argv: list[str] | None = None) -> int:
     panel_parser.add_argument("--cookie-secure", action="store_true",
                               help="Set the Secure flag on cookies (behind TLS)")
 
-    sub.add_parser(
+    auth_ae = sub.add_parser(
         "auth-aliexpress", help="Authorize with AliExpress (dropship supplier)"
+    )
+    auth_ae.add_argument(
+        "--code", default="",
+        help="OAuth code from the redirect URL (makes the step "
+             "non-interactive — use it when the callback is the "
+             "deployed panel rather than this terminal)",
     )
 
     risk_parser = sub.add_parser(
@@ -237,7 +243,8 @@ def main(argv: list[str] | None = None) -> int:
     probe_parser.add_argument(
         "--preset", default="",
         help="sanity | b1_preco_margem | b2_promocoes | b3_listing | "
-             "b4_operacao | b5_multipais (separados por vírgula)",
+             "b4_operacao | b5_multipais | all (corpus inteiro) "
+             "(separados por vírgula)",
     )
     probe_parser.add_argument(
         "--paths", default="",
@@ -250,6 +257,15 @@ def main(argv: list[str] | None = None) -> int:
     probe_parser.add_argument(
         "--delay", type=float, default=0.2,
         help="Pausa entre sondas, em segundos (gentileza com a plataforma)",
+    )
+    probe_parser.add_argument(
+        "--permission-only", action="store_true",
+        help="Mede PERMISSÃO sem token: a plataforma responde o escopo "
+             "antes da sessão, então isto dispensa o OAuth",
+    )
+    probe_parser.add_argument(
+        "--refresh", action="store_true",
+        help="Re-sonda tudo (ignora os vereditos já na matriz)",
     )
     probe_parser.add_argument(
         "--verbose", action="store_true", help="Mostra a mensagem de cada API",

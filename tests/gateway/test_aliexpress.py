@@ -1389,6 +1389,7 @@ class TestPopListingReadApis:
 
     def test_qualifications_require_category_and_pass_property_json(self):
         import json
+        from urllib.parse import parse_qs, urlparse
 
         capture = {}
         client = self._client({
@@ -1404,9 +1405,17 @@ class TestPopListingReadApis:
         )
 
         assert "aliexpress.category.qualifications.list" in capture["url"]
-        assert capture["body"]["category_id"] == "201007448"
-        assert capture["body"]["product_id"] == "1000005237852"
-        assert json.loads(capture["body"]["custom_property"]) == {
+        # The contract declares this API as `get`, and the platform
+        # answers a POST with UnsupportedHTTPMethod (verified live) — so
+        # the params ride the QUERY string, and there is no body.
+        assert capture["body"] == {}
+        query = {
+            k: v[0]
+            for k, v in parse_qs(urlparse(capture["url"]).query).items()
+        }
+        assert query["category_id"] == "201007448"
+        assert query["product_id"] == "1000005237852"
+        assert json.loads(query["custom_property"]) == {
             "business_type": "pop"
         }
         assert answer["support"] is True
@@ -1422,6 +1431,8 @@ class TestPopListingReadApis:
             raise AssertionError("category_id=0 accepted")
 
     def test_item_qualifications_use_the_product_endpoint(self):
+        from urllib.parse import parse_qs, urlparse
+
         capture = {}
         client = self._client({
             "code": "0", "success": True, "support": True,
@@ -1434,8 +1445,13 @@ class TestPopListingReadApis:
         )
 
         assert "aliexpress.category.itemQualification.list" in capture["url"]
-        assert capture["body"]["category_id"] == "201007448"
-        assert capture["body"]["product_id"] == "1000005237852"
+        # `get` API: the params are in the query string, not the body.
+        query = {
+            k: v[0]
+            for k, v in parse_qs(urlparse(capture["url"]).query).items()
+        }
+        assert query["category_id"] == "201007448"
+        assert query["product_id"] == "1000005237852"
         assert answer["success"] is True
         assert answer["support"] is True
         assert answer["qualification_module_list"][0]["key"] == "GPSR"

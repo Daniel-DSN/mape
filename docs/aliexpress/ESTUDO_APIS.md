@@ -22,36 +22,69 @@
 
 ---
 
-## 0. Como gerar acesso
+## 0. A MATRIZ REAL — medida ao vivo em 2026-10-07
 
-A documentação diz que uma API existe. Ela **nunca** diz se o *seu* app key
-pode chamá-la: 360 APIs vieram do portal chinês e não são automaticamente
-concedidas a um app do portal global. `apitest/getApiInfo` responderia isso,
-mas exige sessão de browser logada (`"Not Login"`).
+`docs/aliexpress/ACCESS_MATRIX.csv` — **568 APIs sondadas contra a
+plataforma**, sem token: a plataforma responde o ESCOPO antes da
+SESSÃO, então `InsufficientPermission` e `MissingParameter` são
+respostas de permissão (veredito ACCESS: a plataforma reclamou do
+corpo, não do escopo). O `probe-api --permission-only` automatiza isso
+e é retomável.
 
-A única sondagem honesta é a própria chamada. `python -m mape probe-api`
-faz exatamente isso, com uma técnica que a torna segura:
+**Resultado: 31 ACCESS · 525 NO_ACCESS · 11 NO_PATH · 1 ERROR.**
 
-> **Corpo vazio.** A plataforma responde *antes* de fazer qualquer coisa.
-> Erro de validação ("product_id é obrigatório") ⇒ passamos da autenticação e
-> da autorização ⇒ **acesso concedido**, e nada foi escrito (não mandamos
-> parâmetro nenhum). `NO_PERMISSION`/403 ⇒ porta fechada. `SYSTEM`/`ISP` ⇒
-> falha de plataforma, que **não diz nada** sobre autorização e por isso
-> nunca é lida como acesso.
+O que o app PODE chamar (todo o resto está bloqueado pelo grupo
+`AliExpress-dropship` — ver console: só `System Tool` + `AliExpress-dropship`,
+status **Test**):
 
-```bash
-python -m mape auth-aliexpress     # 1. reautorizar (token expira)
-python -m mape probe-api --preset sanity   # 2. provar que a sondagem funciona
-python -m mape probe-api --preset b1_preco_margem,b2_promocoes,b3_listing
-```
+**O núcleo DS que já usamos** — `ds.text.search`, `ds.product.get`,
+`ds.freight.query`, `ds.order.create`, `ds.order.afterpay`,
+`ds.order.tracking.get`, `trade.ds.order.get`, `/auth/token/*`.
 
-Saída: `docs/aliexpress/ACCESS_MATRIX.csv` (`path, verdict, http, code,
-category, message, request_id, last_modified`). Veredictos: `ACCESS`,
-`NO_ACCESS`, `ENROLL` (exige enrollment — decisão de negócio), `OK`,
-`ERROR` (repetir).
+**O que NUNCA usamos e PODE chamar — as alavancas reais:**
 
-**O preset `sanity` primeiro.** Se ele falhar, as outras linhas não valem
-nada (token expirado, host errado) — o comando avisa.
+| API | O que dá | Por que importa |
+|---|---|---|
+| `aliexpress.logistics.buyer.freight.calculate` | frete REAL do lado do comprador, por destino | **é a Onda 5 inteira**: substitui a estimativa `ML_PLANNING_SHIPPING_CENTS` por cotação real, via uma API que o app TEM |
+| `aliexpress.product.ladder.price.calculate` / `.update` | preço **escalonado por quantidade** | desconto por volume com o portão de margem do `promo` |
+| `aliexpress.product.wholesale.query` / `.supplySigned` | preço de atacado | mais um dado de custo real |
+| `aliexpress.ds.feed.itemids.get` | feed de recomendação | estava na lista de fluxos originais (recommend/feed) |
+| `aliexpress.ds.image.searchV2` | busca por imagem | sourcing sem keyword |
+| `aliexpress.ds.product.specialinfo.get` | dados extras do produto | enriquece o listing |
+| `aliexpress.customize.product.*` (4) | customização de produto | capacidades novas |
+| `aliexpress.member.ds.orderdata.save` | dados de pedido do membro | integração pós-venda |
+| `com.aliexpress.pay.auth` / `pay.group` | pagamento | fecha a trinca cotação→pedido→pagamento |
+
+**O que está bloqueado (525):** todo o lado vendedor POP — as Ondas 1–6
+do estudo (`solution.*`, `postproduct.*`, `marketing.*`,
+`product.diagnosis.*`, `product.freight.price.*`, `trade.redefining.*`,
+`trade.seller.order.*`, `logistics.redefining.*`, `global.*`,
+`evaluation.*`, `pop.choice.*`, `freight.redefining.*`). O código
+construído nelas fica **dormant** — correto contra o contrato, pronto
+para ligar quando o app ganhar o grupo de permissão.
+
+**`/ai/*` (11): `NO_PATH` no gateway global** — o portal que serve
+api-sg não conhece esses paths com credencial assinada (sem credencial
+responde `MissingParameter`, com credencial responde
+`InvalidApiPath`/`NO_PATH`); 1 respondeu `ResultMappingException`
+(path existe, mapeamento quebrado). IA de listing só no portal CN ou
+com o app certo.
+
+**Bugs REAIS que a medição encontrou no código (já corrigidos):**
+1. `_query_qualifications` fazia **POST** em APIs `get`-only
+   (`category.qualifications.list`) — provado ao vivo: POST →
+   `UnsupportedHTTPMethod`, GET → `InsufficientPermission`. Nunca
+   funcionaria para nenhum app.
+2. `order_list` enviava filtros fora do `param1` onde a doc os declara.
+3. `delete_promotion_products` usava o nome de DTO errado
+   (`param_limited_disc_product_input_dto` ≠
+   `param_aeop_limited_disc_product_id_d_t_o`).
+4. `price_task_detail` enviava `currency`, que o contrato não declara.
+
+O **contract lint** (`tests/runtime/test_contract_lint.py` +
+`runtime/commands/contract_lint.py`) mantém o gateway em ZERO
+divergências contra os 557 contratos, offline. Os quatro bugs acima
+foram pegos por ele ou pela sondagem — nenhum por leitura de código.
 
 ---
 

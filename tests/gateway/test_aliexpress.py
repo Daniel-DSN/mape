@@ -961,6 +961,24 @@ class TestDocEndpoints:
         ]
         assert names[0]["product_num"] == 35018
 
+    def test_feednames_parses_the_live_root_envelope(self):
+        """LIVE (2026-10-09): resp_result at the ROOT (no method
+        wrapper) and promos as a DIRECT LIST — the doc sample's
+        twin shape, both must parse."""
+        client, _ = self._capturing_client({
+            "resp_result": {"result": {
+                "current_record_count": 124,
+                "promos": [
+                    {"promo_name": "AEB_BR_ShipFromBR_20241114",
+                     "promo_desc": "AEB_BR_ShipFromBR_20241114",
+                     "product_num": 122014},
+                ],
+            }},
+        })
+        names = client.get_feednames()
+        assert names[0]["promo_name"] == "AEB_BR_ShipFromBR_20241114"
+        assert names[0]["product_num"] == 122014
+
     def test_feed_item_ids_parses_the_doc_literal_sample(self):
         client, captured = self._capturing_client({
             "aliexpress_ds_feed_itemids_get_response": {
@@ -981,6 +999,22 @@ class TestDocEndpoints:
         assert captured["body"]["page_size"] == "200"
         assert captured["body"]["feed_name"] == "DS bestseller"
         assert captured["body"]["search_id"] == "prev"
+
+    def test_feed_item_ids_parses_the_live_root_envelope(self):
+        """LIVE (2026-10-09): result at the ROOT and products as a
+        direct LIST of ID STRINGS — the doc sample's twin shape."""
+        client, _ = self._capturing_client({
+            "code": "0", "ret": True,
+            "result": {"total": 7673,
+                       "products": [
+                           "1005007791938477", "1005010144095871",
+                       ],
+                       "search_id": "eJw1j8FywyAMRL8..."},
+        })
+        page = client.get_feed_item_ids("AEB_ ComputerAccessories_EG",
+                                        page_size=5)
+        assert page["item_ids"] == [1005007791938477, 1005010144095871]
+        assert page["total"] == 7673
 
     def test_feed_item_ids_tolerates_the_doc_empty_products_shape(self):
         """The doc's FAILED sample still answers ret=true with

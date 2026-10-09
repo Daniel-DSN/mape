@@ -103,10 +103,12 @@ def cmd_auth_aliexpress(args) -> int:
         "client_id": env.get("MAPE_AE_APP_KEY", ""),
         "redirect_uri": redirect,
     }))
-    print("1. Open this URL (log in with the BUYER account):\n")
-    print(f"   {url}\n")
-    print("2. Authorize, then paste the code from the redirect URL:\n")
-    code = input("   Code: ").strip()
+    code = (getattr(args, "code", "") or "").strip()
+    if not code:
+        print("1. Open this URL (log in with the BUYER account):\n")
+        print(f"   {url}\n")
+        print("2. Authorize, then paste the code from the redirect URL:\n")
+        code = input("   Code: ").strip()
     if not code:
         return 1
 

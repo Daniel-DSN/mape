@@ -1671,11 +1671,18 @@ class AliexpressClient:
         The doc: promos[] carry promo_name (the feed_name to pass to
         aliexpress.ds.feed.itemids.get), promo_desc and product_num
         (pool size). Business team customizes pools on request.
+
+        LIVE envelope (2026-10-09): ``resp_result`` sits at the ROOT
+        (no method-named wrapper) and ``promos`` is a direct LIST —
+        the doc sample shows the wrapper + ``promos.promo``. Both
+        shapes are tolerated.
         """
         raw = self._post("aliexpress.ds.feedname.get", {})
         payload = _unwrap_envelope(raw, "aliexpress.ds.feedname.get")
         result = ((payload.get("resp_result") or {}).get("result")) or {}
-        promos = (result.get("promos") or {}).get("promo") or []
+        promos = result.get("promos") or []
+        if isinstance(promos, dict):
+            promos = promos.get("promo") or []
         if isinstance(promos, dict):
             promos = [promos]
         return [p for p in promos if isinstance(p, dict)]
@@ -1688,8 +1695,13 @@ class AliexpressClient:
         Page turning: the answer's search_id goes into the NEXT call
         and only lives 1 minute (doc) — walk pages back-to-back.
         page_size: 0-200; anything else is overridden to 200 by the
-        platform. products may arrive as {} (empty/failed feed — the
-        doc's own failed sample still answers ret=true).
+        platform.
+
+        LIVE envelope (2026-10-09): ``result`` at the ROOT (no
+        method wrapper) and ``products`` a direct LIST of ID STRINGS
+        — the doc sample wraps them in ``products.number``. Both
+        shapes are tolerated; the doc's FAILED sample answers
+        ``products: {}`` (empty page, ret still true).
 
         Returns {"item_ids": [...], "search_id": str, "total": int}.
         """
@@ -1701,12 +1713,14 @@ class AliexpressClient:
         raw = self._post("aliexpress.ds.feed.itemids.get", params)
         payload = _unwrap_envelope(raw, "aliexpress.ds.feed.itemids.get")
         result = payload.get("result") or {}
-        products = result.get("products") or {}
-        ids = products.get("number") if isinstance(products, dict) else None
-        if not isinstance(ids, list):
-            ids = []
+        products = result.get("products")
+        if isinstance(products, dict):
+            # doc sample: {"products": {"number": [...]}}
+            products = products.get("number") or []
+        if not isinstance(products, list):
+            products = []
         return {
-            "item_ids": [_int(i) for i in ids if _int(i) > 0],
+            "item_ids": [_int(i) for i in products if _int(i) > 0],
             "search_id": str(result.get("search_id") or ""),
             "total": _int(result.get("total")),
         }

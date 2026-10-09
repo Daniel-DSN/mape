@@ -824,3 +824,83 @@ class TestAcquisitionJournal:
         assert result.supplier_order_id == "AE-J2"
         assert stack["orders"].find_by_external_id(
             "DS-1").supplier_order_id == "AE-J2"
+
+
+class TestUsdPaymentTruth:
+    """The create API answers no amount — the USD list price at order
+    time (product_info) is the honest cost the composer converts."""
+
+    def test_usd_truth_beats_catalog_cost(self, stack):
+        from decimal import Decimal as D
+
+        from mape.core.costs import AcquisitionCost
+
+        stack["products"].save(_product("AE-1005001234567890"))
+        stack["orders"].save(_verified_order(sku="AE-1005001234567890"))
+
+        def placer(params):
+            return {"order_id": "AE-USD-1"}  # NO amount in the answer
+
+        def composer(supplier_cents, freight_cents, import_charges_cents=0):
+            return AcquisitionCost(
+                product_supplier_cents=supplier_cents,
+                supplier_currency="USD",
+                freight_cents=freight_cents,
+                fx_rate=D("5.00"),
+                market_currency="BRL",
+            )
+
+        result = _orchestrator(
+            stack, placer, cost_composer=composer,
+            product_info=lambda pid, sku_id="": {
+                "available_stock": 9,
+                "unit_cost_supplier_cents": 699,  # US$ 6.99
+            },
+        ).fulfill("DS-1", ADDRESS)
+        # US$ 6.99 × 5.00 = R$ 34.95 — the USD truth converted ONCE
+        assert result.supplier_cost_cents == 3495
+        assert result.landed_cost_cents == 3495
+
+    def test_catalog_cost_without_product_info_stays_raw(self, stack):
+        """No product_info → catalog cost in the books' currency, no
+        composer wired — the legacy path never double-converts."""
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def placer(params):
+            return {"order_id": "AE-CAT-1"}
+
+        result = _orchestrator(
+            stack, placer,
+        ).fulfill("DS-1", ADDRESS)
+        assert result.supplier_cost_cents == 1200  # catalog BRL as-is
+
+
+from mape.runtime.dropship import to_logistics_address
+
+
+class TestPhoneNormalization:
+    """phone_country carries the country prefix; mobile_no is the
+    LOCAL 10-11 digits — '+55 61 ...' must not answer VALIDATE_FAIL."""
+
+    def test_international_prefix_strips_to_local(self):
+        addr = to_logistics_address({
+            "full_name": "Daniel da Silva Nonato",
+            "phone": "+55 61 98183-9037",
+            "address1": "Rua Lins, Q25 L19 Apto 201",
+            "city": "Luziânia", "zip": "72850-630",
+            "province": "Goias", "country": "BR",
+            "cpf": "031.054.681-88",
+        })
+        assert addr["phone_country"] == "55"
+        assert addr["mobile_no"] == "61981839037"  # 11 LOCAL digits
+
+    def test_local_digits_stay_untouched(self):
+        addr = to_logistics_address({
+            "full_name": "Fulana Silva", "phone": "(55) 98765-4321",
+            "address1": "x", "city": "Pelotas", "zip": "96010",
+            "province": "Rio Grande do Sul", "country": "BR",
+        })
+        # 55 is ALSO a Brazilian DDD (Pelotas) — local length stays
+        assert addr["mobile_no"] == "55987654321"
+        assert addr["phone_country"] == "55"

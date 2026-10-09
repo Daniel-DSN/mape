@@ -212,6 +212,7 @@ class DropshipOrchestrator:
         stock: int | None = None
         sku_id = order.sku_id
         import_charges_cents = 0
+        info: dict = {}
         if self._product_info is not None:
             try:
                 info = self._product_info(order.sku, sku_id=sku_id) or {}
@@ -313,10 +314,17 @@ class DropshipOrchestrator:
 
         raw_amount = parsed.get("order_amount", "")
         if raw_amount:
+            # the platform's OWN amount — beats every estimate
             cost = to_cents(str(raw_amount))
+        elif int(info.get("unit_cost_supplier_cents") or 0):
+            # ds.order.create answers NO amount (doc) — the USD list
+            # price at order time is the honest supplier truth; the
+            # composer converts it. The CATALOG cost (market ccy)
+            # would double-convert and lie.
+            cost = int(info["unit_cost_supplier_cents"]) * order.quantity
         else:
-            # ds.order.create returns no amount: the honest cost is
-            # what the catalog says the supplier charges.
+            # no product_info (simulation) — the catalog's cost, in
+            # the BOOKS' currency: no composer should be wired there
             cost = product.unit_cost_cents * order.quantity
         tracking = parsed.get("tracking_number")
 
@@ -591,9 +599,16 @@ def to_logistics_address(shipping_address: dict) -> dict:
         "phone_country", "phone_country_code",
         default=COUNTRY_PHONE_PREFIX.get(out.get("country", ""), ""),
     )
-    # AE wants bare digits: "(11) 99999-8888" → "11999998888"
+    # AE wants bare LOCAL digits: "(11) 99999-8888" → "11999998888".
+    # The country prefix lives in phone_country — "+55 61 98183-9037"
+    # must become "61981839037" or AE answers VALIDATE_FAIL "Please
+    # enter 10 - 11 numbers" (learned live 2026-10-09). A number that
+    # is already local length (a BR DDD can BE 55 — Pelotas) stays.
     if not out.get("mobile_no"):
-        digits = re.sub(r"[^0-9+]", "", pick("mobile_no", "phone", "phone_number", "tel"))
+        digits = re.sub(r"[^0-9]", "", pick("mobile_no", "phone", "phone_number", "tel"))
+        prefix = out.get("phone_country", "")
+        if prefix and digits.startswith(prefix) and len(digits) > 11:
+            digits = digits[len(prefix):]
         if digits:
             out["mobile_no"] = digits
     put("cpf", "document", "tax_id")

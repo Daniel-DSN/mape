@@ -3,7 +3,49 @@
 > Primeiro arquivo a ler, último a escrever. Toda sessão atualiza
 > este estado ao final de cada bloco (regra anti-círculo do AGENTS.md).
 
-Atualizado: 2026-10-09 · Suite: **1393 passed** · Bloqueios: **0**
+Atualizado: 2026-10-10 · Suite: **1424 passed** · Bloqueios: **0**
+
+## 🎯 CICLO PONTA A PONTA REAL: ✅ CONCLUÍDO (2026-10-09/10)
+
+**A provação viva** — venda PDV real (R$ 89,90 PIX, margem prevista
+R$ 55,11) → veredito proceed → frete real (CAINIAO_FULFILLMENT_STD
+GRÁTIS, 13-17d, tracked) → verdade de pagamento USD (product.get
+target_currency=USD) → câmbio vivo (4,9866) → **ds.order.create
+REAL: ordem AE 8214860837765079** → poll: PLACE_ORDER_SUCCESS,
+US$ 7,61, aguardando pagamento → aquisição lançada no ledger →
+DRE 22,90% margem, balancete zerado.
+
+### Bugs reais caçados na batalha (todos com correção + contexto)
+- CPF↔NOME: a AE valida contra o cadastro federal (nome legal do
+  CPF obrigatório — "Daniel da Silva Nonato" passou)
+- Telefone: "+55 61..." → mobile_no deve ser o LOCAL 10-11 dígitos
+  (o prefixo mora em phone_country); DDD 55=Pelotas não pode ser
+  raspado (teste pinando)
+- Cidade: nome EXATO da árvore deles — "Luziania" sem acento
+  (get_address_tree vivo: 246 cidades em Goias); acento = VALIDATE_FAIL
+- Moeda: create não devolve valor → verdade USD via product.get
+  USD na hora do pedido (catálogo BRL seria dupla conversão)
+- Journal: closure passava Posting (core) ao repo que quer
+  StoredPosting → falha SILENCIOSA capturada como trace — corrigido
+  com a conversão; lançamento devido postado à mão (1×)
+- Quarentena injusta: falha de CPF/telefone/cidade é dado NOSSO —
+  restaurado 2× à mão; refinamento pendente: create-exception
+  errores de endereço NÃO devem quarantenar o produto
+
+### Refinamentos pendentes (registrados, não bloqueiam)
+- [ ] dropship-status reconcilia o amount REAL (US$ 7,61 vs estimado
+      US$ 6,44) — o order.get é a verdade pós-create, books atualizam
+- [ ] Contabilidade dropship: venda PDV postou COGS-catálogo 34,79
+      + aquisição postou 32,11 (custo duplo da mesma unidade) —
+      a reconciliação certa: reversão do COGS de inventário quando
+      o pedido é dropship-fulfilled (COGS real = 32,11)
+- [ ] Mapper de endereço: normalização de cidade contra a árvore AE
+      (acentos) automática
+
+### Próximos passos do dono
+- [ ] PAGAR a ordem no app AliExpress (US$ 7,61) → caneca em casa em
+      13-17 dias; ou deixar expirar (sem cobrança)
+- [ ] Launch da app AEOP (48h → 60 dias de janela de refresh)
 
 ## DECISÃO DE OPERAÇÃO (2026-10-09): MODO LOCAL, sem nuvem paga
 

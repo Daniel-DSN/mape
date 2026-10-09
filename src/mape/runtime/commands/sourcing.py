@@ -772,10 +772,16 @@ def cmd_dropship(args) -> int:
             # Catalog skus travel as "AE-<id>" — the API wants digits.
             from ...runtime.dropship import ae_product_id
 
+            # Availability truth: per ship-to country (a BR order
+            # checks BR stock). PAYMENT truth: USD — ds.order.create
+            # charges dollars (doc FAQ 1640) and answers NO amount,
+            # so the USD list price at order time is the honest cost
+            # the composition converts; asking in the market currency
+            # here would double-convert BRL→USD→BRL and lie.
             raw = client.get_product(
                 ae_product_id(product_id),
                 ship_to_country=market.country,
-                target_currency=market.currency,
+                target_currency="USD",
                 target_language=market.language,
             )
             result = raw.get("result") if isinstance(raw.get("result"), dict) else {}
@@ -815,7 +821,7 @@ def cmd_dropship(args) -> int:
             # AE's estimated_import_charges (per-SKU, product.get):
             # duties/taxes at destination when the platform reports
             # them — money strings from the wild, tolerant parse
-            from ...core.money import parse_money_cents
+            from ...core.money import parse_money_cents, to_cents
 
             return {
                 "sku_attr": str(chosen.get("sku_attr") or ""),
@@ -826,6 +832,11 @@ def cmd_dropship(args) -> int:
                 ),
                 "import_charges_cents": parse_money_cents(
                     chosen.get("estimated_import_charges")
+                ),
+                # the USD payment truth (1 unit) — the create API
+                # answers no amount, this is what we expect to pay
+                "unit_cost_supplier_cents": to_cents(
+                    str(chosen.get("offer_sale_price") or "0")
                 ),
             }
 
@@ -886,19 +897,28 @@ def cmd_dropship(args) -> int:
         # orchestrator guarantees), posting every layer to the
         # double-entry ledger — the DRE sees the acquisition the MOMENT
         # it exists.
+        import json as _json
+
         from ...core.accounting import posting_acquisition
+        from ...core.contracts import StoredPosting
 
         def real_acquisition_journal(**layers):
-            posting_repo.save(
-                posting_acquisition(
-                    product_cents=layers["product_in_market_cents"],
-                    freight_cents=layers["freight_cents"],
-                    fx_fee_cents=layers["fx_fee_cents"],
-                    transfer_fee_cents=layers["transfer_fee_cents"],
-                    import_tax_cents=layers["import_charges_cents"],
-                    order_id=layers["order_id"],
-                )
+            posting = posting_acquisition(
+                product_cents=layers["product_in_market_cents"],
+                freight_cents=layers["freight_cents"],
+                fx_fee_cents=layers["fx_fee_cents"],
+                transfer_fee_cents=layers["transfer_fee_cents"],
+                import_tax_cents=layers["import_charges_cents"],
+                order_id=layers["order_id"],
             )
+            posting_repo.save(StoredPosting(
+                description=posting.description,
+                lines_json=_json.dumps([
+                    {"account": line.account.value,
+                     "amount": line.amount_cents, "debit": line.is_debit}
+                    for line in posting.lines
+                ]),
+            ))
 
         order_placer = real_supplier_order
         print("  → REAL MODE: freight → product.get → ds.order.create (GOP)")

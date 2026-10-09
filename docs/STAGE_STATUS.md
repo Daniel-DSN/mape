@@ -33,14 +33,19 @@ DRE 22,90% margem, balancete zerado.
   errores de endereço NÃO devem quarantenar o produto
 
 ### Refinamentos pendentes (registrados, não bloqueiam)
-- [ ] dropship-status reconcilia o amount REAL (US$ 7,61 vs estimado
-      US$ 6,44) — o order.get é a verdade pós-create, books atualizam
-- [ ] Contabilidade dropship: venda PDV postou COGS-catálogo 34,79
-      + aquisição postou 32,11 (custo duplo da mesma unidade) —
-      a reconciliação certa: reversão do COGS de inventário quando
-      o pedido é dropship-fulfilled (COGS real = 32,11)
-- [ ] Mapper de endereço: normalização de cidade contra a árvore AE
-      (acentos) automática
+- [x] dropship-status RECONCILIA o amount REAL — executado ao vivo:
+      US$ 7,61 × 4,989 = R$ 37,97 vs estimado 32,11 → delta +R$ 5,86
+      lançado (partida de ajuste); idempotente pela descrição no
+      ledger ("acquisition adjustment <order>")
+- [x] Contabilidade dropship: reversão do COGS-catálogo executada
+      ("dropship fulfillment <order>": Débito INVENTÁRIO / Crédito
+      COGS 34,79) — COGS real = 32,11+5,86 = 37,97 é o único custo
+      da unidade; DRE 47,44% margem real, livros zerados
+- [x] Cidade/província ASCII-folded no mapper (a árvore AE guarda
+      'Luziania'/'Goias' — 'Luziânia' respondia VALIDATE_FAIL)
+- [x] Quarentena: família B_DROPSHIPPER_DELIVERY_ADDRESS* NÃO
+      quarantena mais (erro de endereço é dado nosso; produto
+      inocente — aprendizado das 2 quarentenas manuais)
 
 ### Próximos passos do dono
 - [ ] PAGAR a ordem no app AliExpress (US$ 7,61) → caneca em casa em

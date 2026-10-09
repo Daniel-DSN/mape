@@ -1609,6 +1609,99 @@ def cmd_listing_qualifications(args) -> int:
     return 0
 
 
+
+
+def _reconcile_real_amount(
+    engine, external_id: str, ae_order_id: str, amount_raw,
+) -> None:
+    """True-up the books with the REAL order.get amount (once).
+
+    Two idempotency walls, both in the LEDGER (the truth the books
+    themselves keep): an existing "acquisition adjustment" entry means
+    the amount is already trued-up; an existing "dropship fulfillment"
+    entry means the catalog-COGS assumption is already undone.
+    """
+    import json as _json
+
+    from ...core.accounting import (
+        posting_acquisition_adjustment, posting_fulfillment_reversal,
+    )
+    from ...core.contracts import StoredPosting
+    from ...core.costs import AcquisitionCost
+    from ...core.money import parse_money_cents, to_cents
+    from ...persistence.repositories import (
+        SqliteOrderRepository, SqlitePostingRepository,
+        SqliteProductRepository,
+    )
+
+    orders = SqliteOrderRepository(engine)
+    postings = SqlitePostingRepository(engine)
+    products = SqliteProductRepository(engine)
+    order = orders.find_by_external_id(external_id)
+    if order is None or order.supplier_order_id != ae_order_id:
+        return  # not ours / not this placement — never touch books blind
+
+    existing = {p.description for p in postings.list_all()}
+
+    # 1) the REAL amount (USD, the doc's pay_currency law)
+    if isinstance(amount_raw, dict):
+        value = str(amount_raw.get("amount") or "")
+        currency = str(amount_raw.get("currency_code") or "").upper()
+    else:
+        value, currency = "", ""
+    usd_cents = parse_money_cents(value) if value and currency == "USD" else 0
+    if usd_cents:
+        from ...market.fx import FxService
+
+        rate = FxService().rate("USD", order.destination_currency or "BRL")
+        composed = AcquisitionCost(
+            product_supplier_cents=usd_cents,
+            supplier_currency="USD",
+            freight_cents=order.freight_cents,
+            transfer_fee_cents=order.transfer_fee_cents,
+            import_charges_cents=order.import_charges_cents,
+            fx_rate=rate.rate,
+            market_currency=order.destination_currency or "BRL",
+        )
+        new_product = composed.product_in_market_cents()
+        delta = new_product - order.supplier_cost_cents
+        adj_desc = f"acquisition adjustment {external_id}"
+        if abs(delta) >= 1 and adj_desc not in existing:
+            posting = posting_acquisition_adjustment(external_id, delta)
+            postings.save(StoredPosting(
+                description=posting.description,
+                lines_json=_json.dumps([
+                    {"account": l.account.value, "amount": l.amount_cents,
+                     "debit": l.is_debit} for l in posting.lines
+                ]),
+            ))
+            orders.update_fulfillment(
+                external_id,
+                supplier_cost_cents=new_product,
+                landed_cost_cents=composed.landed_cents(),
+                fx_rate=str(rate.rate),
+            )
+            print(f"  reconciled: US$ {value} × {rate.rate} → "
+                  f"delta R$ {delta/100:.2f} lançado")
+
+    # 2) the catalog-COGS assumption dies when the sale dropships
+    rev_desc = f"dropship fulfillment {external_id}"
+    if rev_desc not in existing:
+        product = products.find_by_sku(order.sku)
+        if product is not None and product.unit_cost_cents > 0:
+            posting = posting_fulfillment_reversal(
+                external_id, product.unit_cost_cents * order.quantity,
+            )
+            postings.save(StoredPosting(
+                description=posting.description,
+                lines_json=_json.dumps([
+                    {"account": l.account.value, "amount": l.amount_cents,
+                     "debit": l.is_debit} for l in posting.lines
+                ]),
+            ))
+            print("  COGS catálogo revertido (venda dropship sem estoque)")
+
+
 def cmd_dropship_status(args) -> int:
     """Poll the DS order truth (doc flow: ~10s after ds.order.create).
 
@@ -1649,7 +1742,8 @@ def cmd_dropship_status(args) -> int:
         print(f"  ? order {ae_order_id}: no result (not indexed yet?)")
         return 1
 
-    amount = result.get("order_amount") or {}
+    amount_raw = result.get("order_amount") or {}
+    amount = amount_raw
     if isinstance(amount, dict):
         amount = f"{amount.get('amount', '?')} {amount.get('currency_code', '')}"
     store = result.get("store_info") or {}
@@ -1691,6 +1785,19 @@ def cmd_dropship_status(args) -> int:
         verdict = flow.sync_tracking(external_id)
         if verdict is not None:
             print(f"  persisted:  {verdict.detail}")
+
+        # THE BOOKS TRUE-UP: order.get's amount is the REAL charge —
+        # the placement-time composition was the best live estimate.
+        # Reconcile once (the ledger's own descriptions are the wall:
+        # an "acquisition adjustment" entry = already trued-up), and
+        # cancel the catalog COGS assumption (the dropship sale never
+        # had stock — the real acquisition is the only honest COGS).
+        try:
+            _reconcile_real_amount(engine, external_id, ae_order_id,
+                                   amount_raw)
+        except Exception as exc:  # books' problem ≠ the poll's
+            print(f"  ! reconciliação: {exc}")
+
         engine.dispose()
 
     tresult = tracking.get("result") if isinstance(tracking.get("result"), dict) else {}

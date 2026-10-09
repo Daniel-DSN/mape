@@ -169,3 +169,45 @@ class TestAcquisitionPosting:
         assert dre.fx_fee_cents == 0
         assert dre.acquisition_fee_cents == 0
         assert dre.net_profit_cents == -1000  # cost only, honest DRE
+
+
+class TestReconciliationPostings:
+    """The books true-up: real charge vs estimate; the dropship sale
+    never had stock."""
+
+    def test_paying_more_debits_cogs(self):
+        from mape.core.accounting import (
+            posting_acquisition_adjustment, Account,
+        )
+
+        posting = posting_acquisition_adjustment("DS-1", 578)
+        debits = [(l.account, l.amount_cents) for l in posting.lines if l.is_debit]
+        credits = [(l.account, l.amount_cents) for l in posting.lines if not l.is_debit]
+        assert debits == [(Account.COST_OF_GOODS, 578)]
+        assert credits == [(Account.CASH, 578)]
+        assert posting.description == "acquisition adjustment DS-1"
+
+    def test_paying_less_reverses(self):
+        from mape.core.accounting import (
+            posting_acquisition_adjustment, Account,
+        )
+
+        posting = posting_acquisition_adjustment("DS-2", -300)
+        debits = [(l.account, l.amount_cents) for l in posting.lines if l.is_debit]
+        credits = [(l.account, l.amount_cents) for l in posting.lines if not l.is_debit]
+        assert debits == [(Account.CASH, 300)]
+        assert credits == [(Account.COST_OF_GOODS, 300)]
+
+    def test_fulfillment_reversal_undoes_the_inventory_assumption(self):
+        from mape.core.accounting import (
+            posting_fulfillment_reversal, Account, trial_balance,
+        )
+
+        posting = posting_fulfillment_reversal("DS-3", 3479)
+        debits = [(l.account, l.amount_cents) for l in posting.lines if l.is_debit]
+        credits = [(l.account, l.amount_cents) for l in posting.lines if not l.is_debit]
+        assert debits == [(Account.INVENTORY, 3479)]
+        assert credits == [(Account.COST_OF_GOODS, 3479)]
+        tbs = list(trial_balance([posting]))
+        assert sum(t.debit_total_cents for t in tbs) == \
+            sum(t.credit_total_cents for t in tbs)

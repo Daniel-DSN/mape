@@ -510,3 +510,56 @@ def trial_balance(postings: list[Posting]) -> list[TrialBalance]:
 def trial_balance_is_zero(postings: list[Posting]) -> bool:
     """The books balance if the sum of all account balances is zero."""
     return sum(tb.balance_cents for tb in trial_balance(postings)) == 0
+
+
+def posting_acquisition_adjustment(order_id: str, delta_cents: int) -> Posting:
+    """The real charge ≠ the composed estimate — the books true-up.
+
+    The order.get amount is the TRUTH after ds.order.create; the
+    composition at placement was the best live estimate. delta > 0
+    means the supplier charges MORE than the books recorded:
+
+      Debit  COST_OF_GOODS  delta     (the acquisition cost rises)
+      Credit CASH           delta     (the payment rises)
+
+    A negative delta reverses both — same entry, opposite legs.
+    """
+    delta = abs(int(delta_cents))
+    if int(delta_cents) >= 0:
+        debits, credits = (
+            [(Account.COST_OF_GOODS, delta)],
+            [(Account.CASH, delta)],
+        )
+    else:
+        debits, credits = (
+            [(Account.CASH, delta)],
+            [(Account.COST_OF_GOODS, delta)],
+        )
+    return Posting.build(
+        f"acquisition adjustment {order_id}".strip(),
+        debits=debits, credits=credits,
+    )
+
+
+def posting_fulfillment_reversal(
+    order_id: str, catalog_cost_cents: int,
+) -> Posting:
+    """The dropship sale never touched inventory — undo the assumption.
+
+    The sale-time posting recognized COGS at CATALOG cost crediting
+    INVENTORY (the counter/marketplace flow assumes goods from
+    stock). A dropship-fulfilled sale buys AFTER selling: no stock
+    ever existed. This reversal cancels the assumption, leaving the
+    REAL acquisition as the only COGS:
+
+      Debit  INVENTORY        catalog cost  (the stock it never had)
+      Credit COST_OF_GOODS   catalog cost   (the assumed COGS undone)
+
+    With the acquisition posting standing, the net COGS = what the
+    supplier actually charged — one mug, one cost.
+    """
+    return Posting.build(
+        f"dropship fulfillment {order_id}".strip(),
+        debits=[(Account.INVENTORY, catalog_cost_cents)],
+        credits=[(Account.COST_OF_GOODS, catalog_cost_cents)],
+    )

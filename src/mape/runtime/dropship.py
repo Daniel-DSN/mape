@@ -294,9 +294,18 @@ class DropshipOrchestrator:
                 external_order_id,
                 fulfillment_state=FulfillmentState.FAILED,
             )
+            # Address/CPF/name/city problems are OUR input data — the
+            # platform's B_DROPSHIPPER_DELIVERY_ADDRESS* family says
+            # the FORM rejected the payload, not that the product is
+            # bad. Quarantining here buries the real fix (the address)
+            # — learned live: CPF-not-match and city-accent failures
+            # quarantined a healthy product twice (2026-10-09).
+            is_address_problem = (
+                "B_DROPSHIPPER_DELIVERY_ADDRESS" in str(exc)
+            )
             return self._fail(
                 order, product, reason=str(exc),
-                quarantine=True, step="failed",
+                quarantine=not is_address_problem, step="failed",
             )
 
         if parsed.get("warning"):
@@ -584,8 +593,26 @@ def to_logistics_address(shipping_address: dict) -> dict:
         out.setdefault("contact_person", name)
     put("country", "country_code", default="BR")
     out["country"] = out["country"].upper()          # AE expects ISO upper
+    def fold(field: str) -> None:
+        """ASCII-fold a place name — AE's tree keeps them folded.
+
+        Live proof (2026-10-09): the tree answers 'Goias'/'Luziania'
+        and ds.order.create rejects 'Luziânia' with VALIDATE_FAIL
+        ("Please enter a City"). The fold is one-way honest: what the
+        platform publishes is what we send.
+        """
+        import unicodedata
+
+        value = str(out.get(field) or "")
+        folded = unicodedata.normalize("NFKD", value)
+        folded = "".join(c for c in folded if not unicodedata.combining(c))
+        if folded:
+            out[field] = folded
+
     put("province", "state", "region", "state_name")
     put("city", "municipality")
+    fold("province")
+    fold("city")
     put("address", "address1", "street", "address_line1")
     put("address2", "address_line2")
     put("zip", "zipcode", "postcode", "cep")

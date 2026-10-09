@@ -179,8 +179,9 @@ def test_ml_address_is_mapped_to_ae_fields():
         "cpf": "031.054.681-88",
     })
     assert ae["country"] == "BR"
-    assert ae["province"] == "São Paulo"
-    assert ae["city"] == "São Paulo"
+    # dobrado: a árvore AE guarda "Sao Paulo" (prova viva 2026-10-09)
+    assert ae["province"] == "Sao Paulo"
+    assert ae["city"] == "Sao Paulo"
     assert ae["address"] == "Rua das Flores, 123"
     assert ae["address2"] == "apto 42"
     assert ae["mobile_no"] == "11999998888"      # bare digits
@@ -358,7 +359,7 @@ def test_sku_attr_and_freight_code_ride_product_items(stack):
                 "available_stock": 57}
 
     def freight(product_id, quantity, province, sku_id):
-        assert province == "São Paulo"
+        assert province == "Sao Paulo"  # forma da árvore AE
         assert sku_id == "12000023999200390"
         return {"code": "CAINIAO_FULFILLMENT_STD", "free_shipping": False}
 
@@ -904,3 +905,64 @@ class TestPhoneNormalization:
         # 55 is ALSO a Brazilian DDD (Pelotas) — local length stays
         assert addr["mobile_no"] == "55987654321"
         assert addr["phone_country"] == "55"
+
+
+class TestPlaceNameFolding:
+    """AE's tree keeps names ASCII-folded — 'Luziânia' answered
+    VALIDATE_FAIL; 'Luziania' placed the real order (live 2026-10-09)."""
+
+    def test_accented_city_folds_to_the_tree_form(self):
+        addr = to_logistics_address({
+            "full_name": "Daniel da Silva Nonato",
+            "phone": "61981839037", "address1": "Rua Lins, Q25 L19",
+            "city": "Luziânia", "zip": "72850-630",
+            "province": "Goiás", "country": "BR", "cpf": "031.054.681-88",
+        })
+        assert addr["city"] == "Luziania"
+        assert addr["province"] == "Goias"
+
+    def test_already_folded_names_stay(self):
+        addr = to_logistics_address({
+            "full_name": "Fulana Silva", "address1": "x",
+            "city": "Sao Paulo", "province": "Sao Paulo",
+            "country": "BR",
+        })
+        assert addr["city"] == "Sao Paulo"
+
+
+class TestAddressFaultsDoNotQuarantine:
+    """CPF/phone/city rejections are OUR data — the product is
+    innocent (doctrine; learned live: quarantined twice by hand)."""
+
+    def test_delivery_address_family_keeps_product_alive(self, stack):
+        stack["products"].save(_product("AE-1005001234567890"))
+        stack["orders"].save(_verified_order(sku="AE-1005001234567890"))
+
+        def placer(params):
+            raise RuntimeError(
+                "AE DS order.create failed: "
+                "B_DROPSHIPPER_DELIVERY_ADDRESS_CPF_NOT_MATCH"
+            )
+
+        result = _orchestrator(
+            stack, placer,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+        ).fulfill("DS-1", ADDRESS)
+        assert result.status == "failed"
+        product = stack["products"].find_by_sku("AE-1005001234567890")
+        assert product.stage != "quarantined"
+
+    def test_real_supplier_faults_still_quarantine(self, stack):
+        stack["products"].save(_product("AE-1005001234567890"))
+        stack["orders"].save(_verified_order(sku="AE-1005001234567890"))
+
+        def placer(params):
+            raise RuntimeError("INVENTORY_HOLD_ERROR: seller locked stock")
+
+        result = _orchestrator(
+            stack, placer,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+        ).fulfill("DS-1", ADDRESS)
+        assert result.status == "failed"
+        product = stack["products"].find_by_sku("AE-1005001234567890")
+        assert product.stage == "quarantined"

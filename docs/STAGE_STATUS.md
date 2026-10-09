@@ -5,6 +5,38 @@
 
 Atualizado: 2026-10-09 · Suite: **1393 passed** · Bloqueios: **0**
 
+## DECISÃO DE OPERAÇÃO (2026-10-09): MODO LOCAL, sem nuvem paga
+
+O dono optou por não manter aplicação online agora → projeto Vercel
+**mape-hazel** deletado. O projeto opera 100% LOCAL. Custo real: $0
+(a stack era toda free tier — a deleção é por escolha, não cobrança).
+
+### O que continua 100% vivo localmente
+- Conexão AliExpress CLI: tokens locais (`data/aliexpress_tokens.json`),
+  refresh automático em toda chamada — CONFIRMADO ao vivo
+  (seller 8240545079, feeds, produto, benefits)
+- Painel local: `uvicorn mape.api:app` na :8000 (Google login +
+  APIs page + webhook routes — tudo no código)
+- Pipeline inteiro: sourcing → preço → dropship dry-run → tracking
+  (pull) → report
+
+### O que pausa sem endpoint público
+- Message Push (webhook) precisa de URL pública HTTPS → **pausado**.
+  Fallback já implementado: rastreio por pull (`dropship-status`,
+  `get_order_tracking`) + `push-drain` quando voltar
+- Reautorização OAuth futura: quando o refresh_token morrer (app em
+  teste: ~2 dias sem renovação em janela), o callback cadastrado no
+  console (era mape-hazel) precisa ser TROCADO antes — ex.: tunnel
+  novo (`cloudflared tunnel --url http://localhost:8000`) ou
+  localhost, o que o console aceitar. Depois: `auth-aliexpress`
+
+### Retomada da produção (quando houver verba/grana)
+1. Vercel Hobby é free: recriar o projeto (o código está no GitHub)
+2. Console AEOP → Callback_URL → URL nova do painel
+3. .env local: MAPE_AE_REDIRECT_URI igual ao callback
+4. Fixie free (500 req) para validar; upgrade quando houver volume
+5. Message Push: registrar a push URL + Testing Callback
+
 ## Etapa: CONEXÃO ALIEXPRESS — ✅ CONCLUÍDA (2026-10-09)
 
 Prova viva (2026-10-09):
@@ -27,44 +59,28 @@ Prova viva (2026-10-09):
   promos/products como lista direta) — parsers tolerantes + testes
   com os DOIS shapes
 
-## Etapa SEGUINTE: hub em produção + ciclo ponta a ponta
+## Etapa SEGUINTE: ciclo ponta a ponta LOCAL (sem depender de nuvem)
 
-- [x] Push das 24 commits → **deploy novo no ar** (2026-10-09, verificado
-      pelo probe: `POST /v1/webhook/aliexpress/x` → 401 = rota nova
-      presente; smoke de auth/callback/status verde no mape-hazel)
-- [ ] DONO, no console AEOP → **IP Whitelist** (a página `#/ip/whiteList`
-      que você visitou): ver O QUE está cadastrado. Se houver IPs lá,
-      o painel de produção (Vercel = egress dinâmico) NUNCA passa —
-      resposta crua confirmada: `InvalidAppKey` do Vercel com a MESMA
-      chave que funciona de casa (2026-10-09). Caminhos: (a) limpar a
-      whitelist se o app permitir (test apps às vezes exigem ≥1 IP) ou
-      (b) colocar um IP fixo de proxy e setar `MAPE_AE_PROXY_URL` no
-      Vercel (Fixie/VPS) — o gateway já suporta (deploy pendente de
-      confirmação)
-- [ ] DONO, no painel (https://mape-hazel.vercel.app): logar com
-      Google → página **APIs** → salvar chaves AE (549672 + secret) →
-      **Autorizar** (o redirect agora bate: consentimento reusa a
-      sessão do navegador, 1 clique) → o painel mostra conectado +
-      **URL de push** pronta
-- [ ] DONO, no console AEOP (openservice.aliexpress.com → APP 549672
-      → Message Push): colar a URL de push do painel, marcar os
-      message_types de pedido (1, 5, 6, 8, 10, 12, 18, 41) e usar
-      **Testing Callback** (deve responder `{"received": true}`)
-- [ ] Webhooks reais chegando → `mape push-drain` na agenda
-- [ ] Pedir LAUNCH da app na AEOP (TTLs 2d → 30/60d — mata a
+- [ ] Ciclo ponta a ponta com as chaves do sistema (CLI + painel
+      local): pedido ML real → `dropship` (freight.query →
+      ds.order.create) → rastreio por PULL (`dropship-status`,
+      `get_order_tracking`) → `report` refletindo a margem real
+- [ ] Pedir LAUNCH da app na AEOP (é free; TTLs 2d → 30/60d — mata a
       reautorização a cada 2 dias)
-- [ ] Ciclo ponta a ponta com as chaves DO USUÁRIO (hub): pedido ML
-      real → dropship (freight.query → order.create) → tracking via
-      webhook → `report` refletindo a margem real
+- [ ] Opcional zero-nuvem TOTAL: comentar `MAPE_DATABASE_URL` no
+      `.env` → painel local usa SQLite (`data/mape.db`); Supabase
+      free pausa sozinho após inatividade
+- [ ] Quando a produção voltar: checklist de retomada acima (recriar
+      Vercel free → trocar Callback_URL → Fixie free → push URL)
 
 ## Notas de operação
 
 - Tokens LOCAIS (sistema): `data/aliexpress_tokens.json` — refresh
   automático em toda chamada; se `IllegalRefreshToken` (app de teste:
   refresh vale 2 dias) → reautorizar pelo fluxo manual do
-  `auth-aliexpress` (o consentimento já fica memorizado — 1 clique)
-- Tokens DO USUÁRIO (hub/produção): selados em `user_apis` no
-  Supabase — ainda vazios (o painel precisa do deploy novo + o
-  usuário salvar as chaves lá)
+  `auth-aliexpress` (o consentimento já fica memorizado — 1 clique),
+  trocando antes o Callback_URL no console (era mape-hazel)
+- Tokens DO USUÁRIO (hub): ficam para quando houver painel público
+  de novo — o mecanismo (selados em `user_apis`) está pronto e testado
 - auto-pay: canApply=False — o pagamento de pedidos DS pode exigir
   aprovação da AEOP ou launch do app; monitorar no fluxo de pedido

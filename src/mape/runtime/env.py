@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # The project root finds itself: runtime/env.py → mape → src → project.
@@ -10,20 +11,29 @@ def project_root() -> Path:
 
 
 def load_env() -> dict[str, str]:
-    """Parse the .env file: KEY=VALUE per line, '#'-comments allowed.
+    """The project environment — .env file + the OPERATING SYSTEM.
 
-    Minimal-zero-dependency loader: no python-dotenv, no surprises.
+    Same 3-layer doctrine as ``resolve_database_dsn``: the .env file
+    is the base, and the process environment WINS (twelve-factor).
+    Without the OS layer every variable set in the Vercel console
+    (Settings → Environment Variables) was silently dead — the file
+    does not exist in serverless, only ambient vars do.
+
+    Only ``MAPE_*`` keys merge from the OS — PATH and friends stay
+    out of the project env.
     """
     env_path = project_root() / ".env"
     out: dict[str, str] = {}
-    if not env_path.exists():
-        return out
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        out[key.strip()] = value.strip().strip('"').strip("'")
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            out[key.strip()] = value.strip().strip('"').strip("'")
+    for key, value in os.environ.items():
+        if key.startswith("MAPE_") and value:
+            out[key] = value
     return out
 
 

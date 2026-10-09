@@ -7,6 +7,8 @@ Proves:
 4. Success → supplier order ID + tracking recorded
 """
 
+import dataclasses
+
 import pytest
 
 from mape.core.contracts import StoredOrder, StoredProduct
@@ -282,7 +284,7 @@ def test_bulk_quantity_fulfilled(stack):
 
 
 def _orchestrator(stack, placer, product_info=None, freight=None,
-                  cost_composer=None):
+                  cost_composer=None, on_placed=None):
     return DropshipOrchestrator(
         order_store=stack["orders"],
         product_store=stack["products"],
@@ -291,6 +293,7 @@ def _orchestrator(stack, placer, product_info=None, freight=None,
         product_info=product_info,
         freight_quoter=freight,
         cost_composer=cost_composer,
+        on_placed=on_placed,
     )
 
 
@@ -685,7 +688,7 @@ class TestAcquisitionComposition:
             # the supplier charged US$ 8.00 (order_amount in USD)
             return {"order_id": "AE-FX-1", "order_amount": "8.00"}
 
-        def composer(supplier_cents, freight_cents):
+        def composer(supplier_cents, freight_cents, import_charges_cents=0):
             return AcquisitionCost(
                 product_supplier_cents=supplier_cents,
                 supplier_currency="USD",
@@ -725,7 +728,7 @@ class TestAcquisitionComposition:
         def placer(params):
             return {"order_id": "AE-FX-2", "order_amount": "9.00"}
 
-        def composer(supplier_cents, freight_cents):
+        def composer(supplier_cents, freight_cents, import_charges_cents=0):
             from mape.market.fx import ConversionUnavailable
 
             raise ConversionUnavailable("no live rate, no cache")
@@ -756,3 +759,68 @@ class TestAcquisitionComposition:
         ).fulfill("DS-1", ADDRESS)
         assert result.supplier_cost_cents == 1000
         assert result.landed_cost_cents == 1000
+
+
+class TestAcquisitionJournal:
+    """The on_placed port: the ledger sees the acquisition the MOMENT
+    it exists — once per FRESH placement, never on resume."""
+
+    def test_fires_once_with_every_layer(self, stack):
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+        calls = []
+
+        def placer(params):
+            return {"order_id": "AE-J1", "order_amount": "10.00"}
+
+        def journal(**layers):
+            calls.append(layers)
+
+        result = _orchestrator(
+            stack, placer,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+            on_placed=journal,
+        ).fulfill("DS-1", ADDRESS)
+        assert result.supplier_order_id == "AE-J1"
+        assert len(calls) == 1
+        assert calls[0]["order_id"] == "DS-1"
+        assert calls[0]["supplier_order_id"] == "AE-J1"
+        assert calls[0]["product_in_market_cents"] == 1000
+        assert calls[0]["freight_cents"] == 0
+
+    def test_never_fires_on_resume(self, stack):
+        stack["products"].save(_product("MUG-01"))
+        # the order was ALREADY placed — the resume path answers
+        stack["orders"].save(dataclasses.replace(
+            _verified_order(), supplier_order_id="AE-J1",
+        ))
+        calls = []
+
+        result = _orchestrator(
+            stack, lambda p: (_ for _ in ()).throw(AssertionError(
+                "re-buy attempted")),
+            on_placed=lambda **kw: calls.append(kw),
+        ).fulfill("DS-1", ADDRESS)
+        assert result.supplier_order_id == "AE-J1"
+        assert calls == []  # resume ≠ new acquisition
+
+    def test_journal_failure_never_fails_the_order(self, stack):
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def placer(params):
+            return {"order_id": "AE-J2"}
+
+        def broken_journal(**layers):
+            raise RuntimeError("ledger down")
+
+        result = _orchestrator(
+            stack, placer,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+            on_placed=broken_journal,
+        ).fulfill("DS-1", ADDRESS)
+        # the order PLACED — the journal failure is a trace, not a
+        # business failure
+        assert result.supplier_order_id == "AE-J2"
+        assert stack["orders"].find_by_external_id(
+            "DS-1").supplier_order_id == "AE-J2"

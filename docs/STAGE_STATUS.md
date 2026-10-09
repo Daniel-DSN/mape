@@ -84,13 +84,17 @@ os livros falam BRL):
   no .env.example
 
 ### O que preenche o chão (próximos passos naturais)
+- [x] `estimated_import_charges` do ds.product.get capturado no
+      real_product_info (parse tolerante) → camada import_charges
+      AUTOMÁTICA (via composer + fallback mesmo sem composer)
+- [x] `posting_acquisition` LIGADO ao fluxo: port `on_placed` dispara
+      1× por colocação NOVA (nunca no resume; falha do journal não
+      derruba o pedido — é trace); DRE ganha as linhas sozinho
 - [ ] Dono seta os valores REAIS de spread/tarifa do seu banco/cartão
-      no `.env` (e a fonte: cartão internacional tem IOF — decidir se
-      entra como spread ou como TAX_EXPENSE)
-- [ ] `estimated_import_charges` do ds.product.get capturado no
-      real_product_info → camada import_charges automática
-- [ ] `posting_acquisition` LIGADO ao fluxo (postar no momento do
-      --real) + período fiscal (Simples/MEI) como TAX_EXPENSE no DRE
+      no `.env` (MAPE_FX_SPREAD_PERCENT / MAPE_TRANSFER_FEE_CENTS) —
+      e decide se IOF entra como spread ou TAX_EXPENSE
+- [ ] Regime fiscal: MAPE_SALES_TAX_PERCENT (lugar criado; alíquota
+      real entra quando houver CNPJ) → checkpoint lê e enche tax_cents
 - [ ] Imposto de importação real BR (regra dos US$50/60% ICMS...)
       quando o regime mudar — o lugar nasce primeiro, a lei depois
 

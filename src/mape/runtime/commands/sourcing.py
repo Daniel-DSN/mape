@@ -687,6 +687,7 @@ def cmd_dropship(args) -> int:
     run_migrations(engine)
     order_repo = SqliteOrderRepository(engine)
     product_repo = SqliteProductRepository(engine)
+    posting_repo = SqlitePostingRepository(engine)
 
     if getattr(args, "real", False):
         from ...gateway.aliexpress import AliexpressClient, FileAliexpressTokenStore
@@ -803,12 +804,20 @@ def cmd_dropship(args) -> int:
                     )
             if not chosen:
                 return {"sku_attr": "", "sku_id": "", "available_stock": None}
+            # AE's estimated_import_charges (per-SKU, product.get):
+            # duties/taxes at destination when the platform reports
+            # them — money strings from the wild, tolerant parse
+            from ...core.money import parse_money_cents
+
             return {
                 "sku_attr": str(chosen.get("sku_attr") or ""),
                 "sku_id": str(chosen.get("sku_id") or ""),
                 "available_stock": (
                     int(chosen.get("sku_available_stock") or 0)
                     if chosen else None
+                ),
+                "import_charges_cents": parse_money_cents(
+                    chosen.get("estimated_import_charges")
                 ),
             }
 
@@ -832,13 +841,16 @@ def cmd_dropship(args) -> int:
         env_all = load_env()
         fx_service = FxService()
 
-        def real_cost_composer(supplier_cents: int, freight_cents: int):
+        def real_cost_composer(
+            supplier_cents: int, freight_cents: int, import_charges_cents: int = 0,
+        ):
             supplier_currency = "USD"  # doc: pay_currency stays USD
             if supplier_currency == market_ctx.currency:
                 return AcquisitionCost(
                     product_supplier_cents=supplier_cents,
                     supplier_currency=supplier_currency,
                     freight_cents=freight_cents,
+                    import_charges_cents=import_charges_cents,
                     market_currency=market_ctx.currency,
                 )
             # FX down → FxService raises ConversionUnavailable → the
@@ -851,6 +863,7 @@ def cmd_dropship(args) -> int:
                 product_supplier_cents=supplier_cents,
                 supplier_currency=supplier_currency,
                 freight_cents=freight_cents,
+                import_charges_cents=import_charges_cents,
                 market_currency=market_ctx.currency,
                 fx_rate=quote.rate,
                 fx_spread_percent=D(
@@ -859,6 +872,24 @@ def cmd_dropship(args) -> int:
                 transfer_fee_cents=int(
                     env_all.get("MAPE_TRANSFER_FEE_CENTS", "0") or 0
                 ),
+            )
+
+        # The acquisition journal: fires ONCE per fresh placement (the
+        # orchestrator guarantees), posting every layer to the
+        # double-entry ledger — the DRE sees the acquisition the MOMENT
+        # it exists.
+        from ...core.accounting import posting_acquisition
+
+        def real_acquisition_journal(**layers):
+            posting_repo.save(
+                posting_acquisition(
+                    product_cents=layers["product_in_market_cents"],
+                    freight_cents=layers["freight_cents"],
+                    fx_fee_cents=layers["fx_fee_cents"],
+                    transfer_fee_cents=layers["transfer_fee_cents"],
+                    import_tax_cents=layers["import_charges_cents"],
+                    order_id=layers["order_id"],
+                )
             )
 
         order_placer = real_supplier_order
@@ -883,6 +914,9 @@ def cmd_dropship(args) -> int:
         freight_quoter=real_freight_quoter,
         cost_composer=(
             real_cost_composer if getattr(args, "real", False) else None
+        ),
+        on_placed=(
+            real_acquisition_journal if getattr(args, "real", False) else None
         ),
     )
 

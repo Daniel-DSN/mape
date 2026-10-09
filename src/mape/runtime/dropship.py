@@ -86,6 +86,7 @@ class DropshipOrchestrator:
         product_info=None,
         freight_quoter=None,
         cost_composer=None,
+        on_placed=None,
     ) -> None:
         """Args:
         order_placer: places the supplier order. Production:
@@ -108,6 +109,7 @@ class DropshipOrchestrator:
         self._product_info = product_info
         self._freight = freight_quoter
         self._cost_composer = cost_composer
+        self._on_placed = on_placed
 
     def fulfill(self, external_order_id: str, shipping_address: dict) -> DropshipResult | None:
         """Fulfill a VERIFIED order by placing the AliExpress dropship order.
@@ -209,6 +211,7 @@ class DropshipOrchestrator:
         sku_attr = ""
         stock: int | None = None
         sku_id = order.sku_id
+        import_charges_cents = 0
         if self._product_info is not None:
             try:
                 info = self._product_info(order.sku, sku_id=sku_id) or {}
@@ -218,6 +221,10 @@ class DropshipOrchestrator:
             sku_attr = str(info.get("sku_attr") or "")
             sku_id = str(info.get("sku_id") or sku_id or "")
             stock = info.get("available_stock")
+            # AE's estimated_import_charges (product.get, per-SKU):
+            # duties/taxes at destination when the platform reports
+            # them — the honest source beats our own estimate
+            import_charges_cents = int(info.get("import_charges_cents") or 0)
             if stock is not None and int(stock) <= 0:
                 return self._fail(
                     order, product, reason="supplier out of stock",
@@ -326,18 +333,26 @@ class DropshipOrchestrator:
             try:
                 composed = self._cost_composer(
                     cost, int(freight_cents or 0),
+                    import_charges_cents=import_charges_cents,
                 )
                 composed_layers = composed.breakdown()
                 landed = composed.landed_cents()
                 cost = composed.product_in_market_cents()
             except Exception as exc:
+                # FX down AFTER the order placed must NOT crash and
+                # must NOT invent: raw amount lands with fx_rate=''
+                # — the gap is EXPOSED on the row, auditable
                 self._tracer.step(
                     "dropship", "fx_composition_unavailable",
                     order=external_order_id, error=str(exc),
                 )
-                landed = cost + int(freight_cents or 0)
+                landed = cost + int(freight_cents or 0) + import_charges_cents
         else:
             landed = cost + int(freight_cents or 0)
+            if import_charges_cents:
+                # no composer (same-currency world), but the platform
+                # still reported import duties: they are REAL cost
+                landed += import_charges_cents
         realized = (
             order.real_margin_cents
             + product.unit_cost_cents * order.quantity
@@ -365,6 +380,37 @@ class DropshipOrchestrator:
         if tracking:
             persist_fields["tracking_number"] = tracking
         self._persist_flow(external_order_id, **persist_fields)
+
+        # 7. The acquisition journal hook — FIRES ONCE, only on a
+        # FRESH placement (the resume path answers long before
+        # reaching here). The cmd wires it to posting_acquisition:
+        # the ledger sees the acquisition the MOMENT it exists.
+        if self._on_placed is not None:
+            try:
+                self._on_placed(
+                    order_id=external_order_id,
+                    supplier_order_id=supplier_order_id,
+                    product_in_market_cents=(composed_layers or {}).get(
+                        "product_in_market_cents", cost,
+                    ),
+                    freight_cents=int(freight_cents or 0),
+                    fx_fee_cents=(composed_layers or {}).get(
+                        "fx_fee_cents", 0,
+                    ),
+                    transfer_fee_cents=(composed_layers or {}).get(
+                        "transfer_fee_cents", 0,
+                    ),
+                    import_charges_cents=(
+                        (composed_layers or {}).get(
+                            "import_charges_cents", import_charges_cents,
+                        )
+                    ),
+                )
+            except Exception as exc:  # journal failure ≠ order failure
+                self._tracer.step(
+                    "dropship", "acquisition_journal_failed",
+                    order=external_order_id, error=str(exc),
+                )
 
         result = DropshipResult(
             order_id=external_order_id,

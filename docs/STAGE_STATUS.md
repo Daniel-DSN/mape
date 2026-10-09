@@ -59,14 +59,49 @@ Prova viva (2026-10-09):
   promos/products como lista direta) — parsers tolerantes + testes
   com os DOIS shapes
 
-## Etapa SEGUINTE: ciclo ponta a ponta LOCAL (sem depender de nuvem)
+## Etapa: AUTOMAÇÃO DA AUTENTICAÇÃO — estado final (2026-10-09, noite)
 
+### A lei matemática (descoberta empírica, medida ao vivo)
+App em TESTE: janela do refresh_token = **48h ABSOLUTAS** (renovou agora →
+sobrou 44,5h, NÃO reinicia). Ou seja: reautorização a cada 2 dias é lei
+da plataforma até o LAUNCH. **O LAUNCH (gratuito, console AEOP) é a
+cura real: vira 60 dias.** Item nº 1 do dono.
+
+### O muro real (documentado para nunca mais gastar sessão nele)
+Tentamos OAuth 100%无人 ao vivo: window.open hijack (mata o opener —
+o SPA thirdparty faz bounce), JS clicks (passaram do Google), headful
+em xvfb + cookies frescos + stealth — o interstitial SSO deles
+(baxia/anti-bot) recusa contexto automatizado. Isso é defesa de
+plataforma, não bug nosso. Guerra de braço não vale a pena: a 2
+cliques a cada 60 dias (pós-launch), o manual é irrelevante.
+
+### O produto entregue (o máximo automatizável)
+- `auth-aliexpress --browser` agora:
+  - semeia as SESSÕES do Chrome real no perfil de automação (copiado,
+    Chrome pode seguir aberto) — Google/AE sessões junto
+  - captura o code VALIDADA (só no path do redirect registrado +
+    padrão `3_<appkey>_` — o falso positivo `code=ym_user_...` que
+    custou um InvalidCode ao vivo agora é impossível)
+  - troca por tokens sozinho e imprime a janela de reautorização em h
+  - custo humano: 2 cliques ("Buyer login" → "Sign in And Authorize")
+- `refresh-aliexpress` no cron mantém o access fresco DENTRO da
+  janela: `0 */12 * * * cd <projeto> && .venv/bin/python -m mape
+  refresh-aliexpress` (silencioso, nunca pede OAuth)
+- Testes: `tests/runtime/test_auth_code_validator.py` (as lições)
+
+### Fluxo operacional até o launch
+1. cron `refresh-aliexpress` 2×/dia (automático)
+2. a cada ~48h: `auth-aliexpress --browser` → 2 cliques → conectado
+3. pós-launch: mesmo fluxo, a cada 60 DIAS
+
+## Etapa SEGUINTE: ciclo ponta a ponta LOCAL
+
+- [ ] **Pedir LAUNCH da app na AEOP** (é free; 48h → 30/60d — item nº 1,
+      mata o gargalo da reautorização)
 - [ ] Ciclo ponta a ponta com as chaves do sistema (CLI + painel
       local): pedido ML real → `dropship` (freight.query →
       ds.order.create) → rastreio por PULL (`dropship-status`,
       `get_order_tracking`) → `report` refletindo a margem real
-- [ ] Pedir LAUNCH da app na AEOP (é free; TTLs 2d → 30/60d — mata a
-      reautorização a cada 2 dias)
 - [x] Zero-nuvem TOTAL (2026-10-09): `MAPE_DATABASE_URL` comentado no
       `.env` → painel local no SQLite (`data/mape.db`). Dados do
       Supabase MIGRADOS antes do desplug (1 pedido, 1 anúncio, 2

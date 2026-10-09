@@ -373,6 +373,7 @@ class AliexpressClient:
         transport: httpx.BaseTransport | None = None,
         clock: Callable[[], float] = time.time,
         sleep: Callable[[float], None] = time.sleep,
+        proxy: str = "",
     ) -> None:
         self._app_key = app_key
         self._app_secret = app_secret
@@ -380,6 +381,10 @@ class AliexpressClient:
         self._transport = transport
         self._clock = clock
         self._sleep = sleep  # injected: the throttle retry must be testable
+        # Egress proxy (MAPE_AE_PROXY_URL): the AEOP IP whitelist rejects
+        # datacenter ranges with InvalidAppKey — a serverless panel
+        # (Vercel: DYNAMIC egress pool) needs a FIXED allowed IP.
+        self._proxy = proxy or ""
 
     # ------------------------------------------------------------------
     # Auth
@@ -1987,8 +1992,11 @@ class AliexpressClient:
             f"{self.BASE_URL}/rest{method}?"
             + urlencode(query) + "&sign=" + sign
         )
+        # An injected transport (tests/probes) IS the network — the
+        # proxy must not hijack it; proxy only rides REAL dialing.
+        proxy = self._proxy if (self._proxy and self._transport is None) else None
         with httpx.Client(
-            transport=self._transport, timeout=timeout,
+            transport=self._transport, timeout=timeout, proxy=proxy,
         ) as client:
             if http_method.upper() == "GET":
                 # GET carries the API params in the QUERY string: there

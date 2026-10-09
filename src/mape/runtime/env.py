@@ -61,7 +61,10 @@ def aliexpress_client(require_tokens: bool = True):
         print("       (create a free app at https://open.aliexpress.com)")
         return None
     store = FileAliexpressTokenStore(data_dir() / "aliexpress_tokens.json")
-    client = AliexpressClient(app_key, app_secret, store=store)
+    client = AliexpressClient(
+        app_key, app_secret, store=store,
+        proxy=env.get("MAPE_AE_PROXY_URL", ""),
+    )
     if require_tokens and store.load() is None:
         print("Not connected to AliExpress. Run: python -m mape auth-aliexpress")
         return None

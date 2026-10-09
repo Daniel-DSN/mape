@@ -32,6 +32,15 @@ Prova viva (2026-10-09):
 - [x] Push das 24 commits → **deploy novo no ar** (2026-10-09, verificado
       pelo probe: `POST /v1/webhook/aliexpress/x` → 401 = rota nova
       presente; smoke de auth/callback/status verde no mape-hazel)
+- [ ] DONO, no console AEOP → **IP Whitelist** (a página `#/ip/whiteList`
+      que você visitou): ver O QUE está cadastrado. Se houver IPs lá,
+      o painel de produção (Vercel = egress dinâmico) NUNCA passa —
+      resposta crua confirmada: `InvalidAppKey` do Vercel com a MESMA
+      chave que funciona de casa (2026-10-09). Caminhos: (a) limpar a
+      whitelist se o app permitir (test apps às vezes exigem ≥1 IP) ou
+      (b) colocar um IP fixo de proxy e setar `MAPE_AE_PROXY_URL` no
+      Vercel (Fixie/VPS) — o gateway já suporta (deploy pendente de
+      confirmação)
 - [ ] DONO, no painel (https://mape-hazel.vercel.app): logar com
       Google → página **APIs** → salvar chaves AE (549672 + secret) →
       **Autorizar** (o redirect agora bate: consentimento reusa a

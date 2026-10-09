@@ -54,6 +54,7 @@ def aliexpress_client_for(
             client=AliexpressClient(
                 row.app_key, row.app_secret,
                 store=store.token_store(user.id, "aliexpress"),
+                proxy=load_env().get("MAPE_AE_PROXY_URL", ""),
             ),
             source="user",
         )
@@ -82,6 +83,7 @@ def _system_client(data_dir: Path) -> AliexpressClient | None:
     return AliexpressClient(
         app_key, app_secret,
         store=FileAliexpressTokenStore(data_dir / "aliexpress_tokens.json"),
+        proxy=load_env().get("MAPE_AE_PROXY_URL", ""),
     )
 
 
@@ -112,7 +114,14 @@ def test_keys(
         (or returns no token) — the sign was ACCEPTED: keys are good,
         authorize and the connection lives.
     """
-    client = AliexpressClient(app_key, app_secret, transport=transport)
+    # transport=None (the panel's REAL dial) must ride the egress
+    # proxy — the IP whitelist judges the probe by the same rules as
+    # every other call. An injected transport (tests) IS the network.
+    client = AliexpressClient(
+        app_key, app_secret, transport=transport,
+        proxy=load_env().get("MAPE_AE_PROXY_URL", "")
+        if transport is None else "",
+    )
     try:
         client.create_token("mape-probe-invalid-code")
         # A real token back from a fake code shouldn't happen — but a

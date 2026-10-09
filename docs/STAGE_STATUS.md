@@ -29,13 +29,18 @@ Prova viva (2026-10-09):
 
 ## Etapa SEGUINTE: hub em produção + ciclo ponta a ponta
 
-- [ ] Push das ~23 commits locais → deploy Vercel atualizado (o
-      painel de produção está 22+ commits atrás: sem push_url na
-      página APIs, sem correções de frete/dinheiro)
-- [ ] No painel (mape-hazel): logar → APIs → salvar chaves AE →
-      autorizar (agora com redirect batendo, o consentimento reusa
-      a sessão do navegador) → copiar URL de push → AppConsole →
-      Message Push → Testing Callback
+- [x] Push das 24 commits → **deploy novo no ar** (2026-10-09, verificado
+      pelo probe: `POST /v1/webhook/aliexpress/x` → 401 = rota nova
+      presente; smoke de auth/callback/status verde no mape-hazel)
+- [ ] DONO, no painel (https://mape-hazel.vercel.app): logar com
+      Google → página **APIs** → salvar chaves AE (549672 + secret) →
+      **Autorizar** (o redirect agora bate: consentimento reusa a
+      sessão do navegador, 1 clique) → o painel mostra conectado +
+      **URL de push** pronta
+- [ ] DONO, no console AEOP (openservice.aliexpress.com → APP 549672
+      → Message Push): colar a URL de push do painel, marcar os
+      message_types de pedido (1, 5, 6, 8, 10, 12, 18, 41) e usar
+      **Testing Callback** (deve responder `{"received": true}`)
 - [ ] Webhooks reais chegando → `mape push-drain` na agenda
 - [ ] Pedir LAUNCH da app na AEOP (TTLs 2d → 30/60d — mata a
       reautorização a cada 2 dias)

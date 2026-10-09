@@ -67,9 +67,13 @@ Prova viva (2026-10-09):
       `get_order_tracking`) → `report` refletindo a margem real
 - [ ] Pedir LAUNCH da app na AEOP (é free; TTLs 2d → 30/60d — mata a
       reautorização a cada 2 dias)
-- [ ] Opcional zero-nuvem TOTAL: comentar `MAPE_DATABASE_URL` no
-      `.env` → painel local usa SQLite (`data/mape.db`); Supabase
-      free pausa sozinho após inatividade
+- [x] Zero-nuvem TOTAL (2026-10-09): `MAPE_DATABASE_URL` comentado no
+      `.env` → painel local no SQLite (`data/mape.db`). Dados do
+      Supabase MIGRADOS antes do desplug (1 pedido, 1 anúncio, 2
+      produtos, 40 cache AE, 1 usuário — nada perdido). Schema local
+      EVOLUÍDO (32 colunas em orders; o CLI antes dialava o Supabase
+      sem saber, por isso o local estava no shape antigo). Boot do
+      painel + suite + `mape status` verificados no modo local
 - [ ] Quando a produção voltar: checklist de retomada acima (recriar
       Vercel free → trocar Callback_URL → Fixie free → push URL)
 

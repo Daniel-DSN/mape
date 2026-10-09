@@ -604,6 +604,22 @@ def to_logistics_address(shipping_address: dict) -> dict:
     return out
 
 
+def ae_product_id(sku: str) -> str:
+    """The platform's numeric product id from any of OUR sku spellings.
+
+    Catalog skus travel as ``AE-<product_id>``; the API wants the bare
+    digits. A sku that is NEITHER pure digits nor AE-prefixed has NO
+    AliExpress backing — the honest answer is EMPTY (ordering the
+    ``MUG-01`` digits as product_id 1 would buy garbage).
+    """
+    s = str(sku or "").strip()
+    if s.isdigit():
+        return s
+    if s.upper().startswith("AE-"):
+        return "".join(c for c in s if c.isdigit())
+    return ""
+
+
 def json_product_items(
     order, sku_attr: str = "", logistics_service_name: str = ""
 ) -> list[dict]:

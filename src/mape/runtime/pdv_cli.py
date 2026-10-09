@@ -106,6 +106,7 @@ class PdvDependencies:
             create_engine_from_config, run_migrations,
         )
         from ..supplier import CsvSupplier
+        from ..supplier.db_product_supplier import DbProductSupplier
         from ..supplier.router import SupplierRouter
 
         supplier_csv = data / "supplier.csv"
@@ -115,17 +116,21 @@ class PdvDependencies:
         self.session_repo = SqlitePdvSessionRepository(self.engine)
         self.stock_ledger = LocalStockLedger(data / "local_stock.json")
         self.receipts_dir = data / "receipts"
+        self.product_repo = SqliteProductRepository(self.engine)
 
+        # The counter sells BOTH worlds: the operator's CSV (with the
+        # local stock ledger) AND the catalog DB — AE-backed products
+        # (sku AE-<id>, live costs) sell without a CSV entry. CSV
+        # wins ties: the operator's explicit list outranks the DB.
+        catalogs: dict = {}
         if self.has_supplier:
             base_supplier = CsvSupplier(supplier_csv)
-            wrapped = LocalStockSupplier(base_supplier, self.stock_ledger)
-            self.router = SupplierRouter({"csv": wrapped})
-        else:
-            self.router = None
+            catalogs["csv"] = LocalStockSupplier(base_supplier, self.stock_ledger)
+        catalogs["db"] = DbProductSupplier(self.product_repo)
+        self.router = SupplierRouter(catalogs)
 
         self.order_repo = SqliteOrderRepository(self.engine)
         self.posting_repo = SqlitePostingRepository(self.engine)
-        self.product_repo = SqliteProductRepository(self.engine)
 
     def new_cart(self) -> PdvCart:
         """A cart with all stores wired — the sale persists."""

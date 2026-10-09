@@ -673,7 +673,8 @@ def cmd_dropship(args) -> int:
     """
     from ...debug import Tracer
     from ...persistence import (
-        SqliteOrderRepository, SqliteProductRepository,
+        SqliteOrderRepository, SqlitePostingRepository,
+        SqliteProductRepository,
         create_engine_from_config, run_migrations,
     )
     from ...runtime.dropship import DropshipOrchestrator
@@ -721,13 +722,17 @@ def cmd_dropship(args) -> int:
             """
             items = (params.get("product_items") or [{}])[0]
             address = params.get("logistics_address") or {}
-            product_id = items.get("product_id", 0)
-            try:
-                product_id = int(product_id)
-            except (TypeError, ValueError):
-                # SKUs like "AE-1005005169097710" carry the AE id
-                digits = "".join(c for c in str(product_id) if c.isdigit())
-                product_id = int(digits) if digits else 0
+            from ...runtime.dropship import ae_product_id
+
+            product_id = ae_product_id(items.get("product_id", 0))
+            if not product_id:
+                # A sku without AliExpress backing must NEVER place an
+                # order — digits like "MUG-01"→1 would buy garbage
+                raise ValueError(
+                    f"sku {items.get('product_id')!r} has no AliExpress "
+                    "product id — refusing to place a real order"
+                )
+            product_id = int(product_id)
 
             dto = {
                 "out_order_id": params.get("out_order_id") or f"DS-{args.order_id}",
@@ -764,8 +769,11 @@ def cmd_dropship(args) -> int:
             US stock, in USD/en_US).
             """
             market = market_of(country)
+            # Catalog skus travel as "AE-<id>" — the API wants digits.
+            from ...runtime.dropship import ae_product_id
+
             raw = client.get_product(
-                str(product_id),
+                ae_product_id(product_id),
                 ship_to_country=market.country,
                 target_currency=market.currency,
                 target_language=market.language,

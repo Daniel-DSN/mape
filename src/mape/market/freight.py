@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
-from ..core.money import to_cents
+from ..core.money import parse_money_cents, to_cents
 
 # "US $172.71" → "172.71" (the format string's number is the truth)
 _FORMAT_NUMBER = re.compile(r"(\d+(?:[.,]\d+)?)")
@@ -94,12 +94,14 @@ def _fee_cents(option: dict) -> int:
     The CURRENT doc sample answers shipping_fee_cent "172.71" next
     to shipping_fee_format "US $172.71" — a misnamed DECIMAL AMOUNT,
     not cents. The format string, when present, is the cross-check:
-    its number IS the fee.
+    its number IS the fee — and LIVE (2026-10-09, BR) it arrives
+    Brazilian-formatted ("R$24,00"), so both go through the tolerant
+    money parser.
     """
     match = _FORMAT_NUMBER.search(str(option.get("shipping_fee_format") or ""))
     if match:
         try:
-            return to_cents(match.group(1))
+            return parse_money_cents(match.group(1))
         except Exception:  # noqa: BLE001 — fall through to the raw value
             pass
     return to_cents(str(option.get("shipping_fee_cent") or "0"))
@@ -147,7 +149,13 @@ def parse_freight_options(raw: dict) -> list[FreightQuote]:
             free_shipping=str(option.get("free_shipping")).lower() == "true",
             may_have_pfs=str(option.get("mayHavePFS")).lower() == "true",
             free_shipping_threshold_cents=(
-                to_cents(str(threshold)) if str(threshold or "") != "" else None
+                # LIVE (2026-10-09): the threshold arrives as a
+                # FORMATTED money string — "R$0,00" — not a number.
+                (
+                    parse_money_cents(threshold)
+                    if str(threshold or "") != ""
+                    else None
+                )
             ),
             available_stock=(
                 int(option.get("available_stock"))

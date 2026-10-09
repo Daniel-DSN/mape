@@ -45,6 +45,9 @@ class DropshipResult:
     tracking_number: str | None = None
     status: str = "placed"
     """placed | failed | skipped"""
+    reason: str = ""
+    """On failure: WHY (incomplete address, out of stock, …) — the
+    caller prints it; a silent '✓' on a failed order lies."""
     freight_cents: int = 0
     """The REAL freight quote used in the order (0 = unknown/not quoted)."""
     landed_cost_cents: int = 0
@@ -82,6 +85,7 @@ class DropshipOrchestrator:
         order_placer=None,
         product_info=None,
         freight_quoter=None,
+        cost_composer=None,
     ) -> None:
         """Args:
         order_placer: places the supplier order. Production:
@@ -91,6 +95,11 @@ class DropshipOrchestrator:
         freight_quoter: optional (product_id, quantity, province,
             sku_id) → the chosen delivery option (ds.freight.query)
             with its `code` = logistics_service_name.
+        cost_composer: optional (supplier_cost_cents, freight_cents)
+            → AcquisitionCost — the FX/fees/import composition (core.
+            costs) when the supplier charges in ANOTHER currency
+            (ds.order.create: USD). Absent = the cost already speaks
+            the books' currency (legacy/simulation path).
         """
         self._orders = order_store
         self._products = product_store
@@ -98,6 +107,7 @@ class DropshipOrchestrator:
         self._place_order = order_placer
         self._product_info = product_info
         self._freight = freight_quoter
+        self._cost_composer = cost_composer
 
     def fulfill(self, external_order_id: str, shipping_address: dict) -> DropshipResult | None:
         """Fulfill a VERIFIED order by placing the AliExpress dropship order.
@@ -303,11 +313,31 @@ class DropshipOrchestrator:
             cost = product.unit_cost_cents * order.quantity
         tracking = parsed.get("tracking_number")
 
-        # The LANDED cost: product + the REAL quoted freight. The
-        # expected margin was judged on the catalog product cost; the
-        # realized margin swaps that expectation for what was actually
-        # paid (same linear formula — no invented fees).
-        landed = cost + int(freight_cents or 0)
+        # The LANDED cost. With a cost_composer the supplier charges
+        # ANOTHER currency (ds.order.create: USD): the composition
+        # converts with the LIVE fx rate, adds the conversion spread,
+        # the bank transfer fee and the import charges — every layer
+        # VISIBLE, persisted, auditable. FX down at composition time
+        # (AFTER the order placed) must NOT crash and must NOT invent:
+        # fall back to the raw amount with fx_rate='' — the gap is
+        # EXPOSED on the row, the report can flag it.
+        composed_layers = None
+        if self._cost_composer is not None and cost:
+            try:
+                composed = self._cost_composer(
+                    cost, int(freight_cents or 0),
+                )
+                composed_layers = composed.breakdown()
+                landed = composed.landed_cents()
+                cost = composed.product_in_market_cents()
+            except Exception as exc:
+                self._tracer.step(
+                    "dropship", "fx_composition_unavailable",
+                    order=external_order_id, error=str(exc),
+                )
+                landed = cost + int(freight_cents or 0)
+        else:
+            landed = cost + int(freight_cents or 0)
         realized = (
             order.real_margin_cents
             + product.unit_cost_cents * order.quantity
@@ -316,16 +346,25 @@ class DropshipOrchestrator:
 
         # 6. ORDER_CREATED + supplier_order_id persisted THE MOMENT
         # they exist — the idempotency anchor for every retry.
-        self._persist_flow(
-            external_order_id,
+        persist_fields = dict(
             supplier_order_id=supplier_order_id,
             supplier_cost_cents=cost,
             landed_cost_cents=landed,
             realized_margin_cents=realized,
             fulfillment_state=FulfillmentState.ORDER_CREATED,
             payment_state=PaymentState.PENDING,
-            **({"tracking_number": tracking} if tracking else {}),
         )
+        if composed_layers:
+            persist_fields.update(
+                fx_rate=composed_layers["fx_rate"],
+                fx_fee_cents=composed_layers["fx_fee_cents"],
+                transfer_fee_cents=composed_layers["transfer_fee_cents"],
+                import_charges_cents=composed_layers["import_charges_cents"],
+                destination_currency=composed_layers["market_currency"],
+            )
+        if tracking:
+            persist_fields["tracking_number"] = tracking
+        self._persist_flow(external_order_id, **persist_fields)
 
         result = DropshipResult(
             order_id=external_order_id,
@@ -395,6 +434,7 @@ class DropshipOrchestrator:
             supplier_cost_cents=0,
             expected_margin_cents=order.real_margin_cents,
             status="failed",
+            reason=reason,
         )
 
     def _quarantine_product(self, product: StoredProduct, reason: str) -> None:

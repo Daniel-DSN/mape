@@ -42,3 +42,37 @@ def test_format_brl():
     assert format_brl(2500) == "R$ 25.00"
     assert format_brl(0) == "R$ 0.00"
     assert format_brl(-1040) == "R$ -10.40"
+
+
+# ── parse_money_cents: money from the WILD ─────────────────────────────
+
+from mape.core.money import parse_money_cents
+
+
+class TestParseMoneyCents:
+    def test_live_brazilian_formatted_threshold(self):
+        """The live free_shipping_threshold (2026-10-09, BR)."""
+        assert parse_money_cents("R$0,00") == 0
+        assert parse_money_cents("R$24,00") == 2400
+
+    def test_doc_formatted_fee(self):
+        assert parse_money_cents("US $172.71") == 17271
+
+    def test_thousands_separators_both_conventions(self):
+        assert parse_money_cents("R$ 1.234,56") == 123456
+        assert parse_money_cents("US $1,234.56") == 123456
+
+    def test_machine_shapes_still_work(self):
+        assert parse_money_cents(24.0) == 2400
+        assert parse_money_cents("172.71") == 17271
+        assert parse_money_cents(50) == 5000
+
+    def test_double_encoded_wholesale_price(self):
+        """The doc's wholesale tiers carry "\"5.78\""."""
+        assert parse_money_cents('"5.78"') == 578
+
+    def test_garbage_is_zero_never_a_crash(self):
+        assert parse_money_cents(None) == 0
+        assert parse_money_cents("") == 0
+        assert parse_money_cents("grátis") == 0
+        assert parse_money_cents("N/A") == 0

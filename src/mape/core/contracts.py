@@ -324,6 +324,14 @@ class StoredOrder:
     tracking_status: str = ""
     tracked_at: str = ""
 
+    # The acquisition chain's visible layers (2026-10-09): the books
+    # audit a landed cost cent by cent — FX rate used, the conversion
+    # spread, the bank transfer fee, the import charges.
+    fx_rate: str = ""
+    fx_fee_cents: int = 0
+    transfer_fee_cents: int = 0
+    import_charges_cents: int = 0
+
 
 class OrderRepository(Protocol):
     """Store and find orders."""

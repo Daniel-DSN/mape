@@ -11,9 +11,57 @@ Why not Decimal everywhere? Because cents are exact, fast, and readable:
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+import re
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 _HUNDREDTH = Decimal("0.01")
+
+#: Anything that is not a digit/separator — currency symbols, codes,
+#: spaces, quotes ("US $", "R$", "€", '"5.78"', the lot).
+_MONEY_NOISE = re.compile(r"[^0-9.,-]+")
+#: Two separators: the LAST one is the decimal, the rest are thousands
+#: ("1.234,56" BR → 1234.56 | "1,234.56" US → 1234.56).
+_SEPARATORS = re.compile(r"[.,]")
+
+
+def parse_money_cents(value) -> int:
+    """Money from the WILD — symbols, formats, comma-decimals → cents.
+
+    AliExpress answers both machine numbers ("24.0", 172.71) and
+    HUMAN strings ("R$24,00" — the live free_shipping_threshold and
+    shipping_fee_format). ``to_cents``/Decimal refuse the formatted
+    ones; this parser survives everything the platform has shown:
+
+        "R$0,00"        → 0        "US $172.71"  → 17271
+        "R$ 1.234,56"   → 123456   '"5.78"'      → 578
+        24.0            → 2400     "172.71"      → 17271
+
+    Unparseable input answers 0 — a threshold we cannot read is NOT a
+    reason to crash a freight quote.
+    """
+    if value in (None, ""):
+        return 0
+    raw = str(value).strip()
+    cleaned = _MONEY_NOISE.sub("", raw).strip()
+    if not cleaned or cleaned in {"-", ".", ","}:
+        return 0
+    parts = _SEPARATORS.findall(cleaned)
+    if len(parts) > 1:
+        # two separators: the LAST one is the decimal, the others are
+        # thousands ("1.234,56" → 1234.56 | "1,234.56" → 1234.56)
+        idx = max(cleaned.rfind(","), cleaned.rfind("."))
+        head = cleaned[:idx].replace(",", "").replace(".", "")
+        tail = cleaned[idx + 1:]
+        cleaned = f"{head}.{tail}" if tail else head
+    elif len(parts) == 1:
+        # a single separator: decimal (AliExpress BR sends "24,00")
+        cleaned = cleaned.replace(",", ".")
+    try:
+        return int(
+            Decimal(cleaned).quantize(_HUNDREDTH, rounding=ROUND_HALF_UP) * 100
+        )
+    except (InvalidOperation, ValueError):
+        return 0
 
 
 def to_cents(amount: float | int | str | Decimal) -> int:

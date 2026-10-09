@@ -129,3 +129,43 @@ class TestTrialBalance:
         # Both invariants must hold simultaneously
         assert is_balanced(postings)
         assert trial_balance_is_zero(postings)
+
+
+class TestAcquisitionPosting:
+    """The supplier chain gets PAID — every layer with its own account."""
+
+    def test_every_layer_debits_and_cash_credits(self):
+        from mape.core.accounting import (
+            Account, posting_acquisition, income_statement, trial_balance,
+        )
+
+        posting = posting_acquisition(
+            product_cents=4444, freight_cents=2000,
+            fx_fee_cents=44, transfer_fee_cents=1500, import_tax_cents=700,
+            order_id="DS-77",
+        )
+        # debits = 44.44 + 20.00 + 0.44 + 15.00 + 7.00 = 86.88 = landed
+        dre = income_statement([posting])
+        assert dre.cost_of_goods_cents == 4444
+        assert dre.shipping_cents == 2000
+        assert dre.fx_fee_cents == 44
+        assert dre.transfer_fee_cents == 1500
+        assert dre.import_tax_cents == 700
+        assert dre.acquisition_fee_cents == 2244
+        # the zero-sum invariant holds ACROSS accounts: Σ debits = Σ credits
+        tbs = list(trial_balance([posting]))
+        assert sum(t.debit_total_cents for t in tbs) == \
+            sum(t.credit_total_cents for t in tbs)
+
+    def test_zero_layers_leave_them_out(self):
+        from mape.core.accounting import (
+            Account, posting_acquisition, income_statement,
+        )
+
+        posting = posting_acquisition(
+            product_cents=1000, freight_cents=0, order_id="DS-78",
+        )
+        dre = income_statement([posting])
+        assert dre.fx_fee_cents == 0
+        assert dre.acquisition_fee_cents == 0
+        assert dre.net_profit_cents == -1000  # cost only, honest DRE

@@ -121,7 +121,16 @@ def cmd_report(args) -> int:
     print(f"  Custo (COGS):       {format_brl(dre.cost_of_goods_cents):>14}")
     print(f"  Comissões:          {format_brl(dre.commission_cents):>14}")
     print(f"  Taxas cartão (PDV): {format_brl(dre.payment_fee_cents):>14}")
-    print(f"  Frete:              {format_brl(dre.shipping_cents):>14}")
+    print("  Frete:              {frete:>14}".format(
+        frete=format_brl(dre.shipping_cents)))
+    if dre.acquisition_fee_cents:
+        # The world's cut on the acquisition chain — visible, never
+        # dissolved: câmbio + tarifas bancárias + importação
+        print(f"  Câmbio (spread):    {format_brl(dre.fx_fee_cents):>14}")
+        print(f"  Tarifa bancária:    "
+              f"{format_brl(dre.transfer_fee_cents):>14}")
+        print(f"  Imposto importaç.:  "
+              f"{format_brl(dre.import_tax_cents):>14}")
     print(f"  Perdas (devolução): {format_brl(dre.return_loss_cents):>14}")
     print("  --------------------------")
     print(f"  Lucro bruto:        {format_brl(dre.gross_profit_cents):>14}")

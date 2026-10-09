@@ -281,7 +281,8 @@ def test_bulk_quantity_fulfilled(stack):
 # ---------------------------------------------------------------------------
 
 
-def _orchestrator(stack, placer, product_info=None, freight=None):
+def _orchestrator(stack, placer, product_info=None, freight=None,
+                  cost_composer=None):
     return DropshipOrchestrator(
         order_store=stack["orders"],
         product_store=stack["products"],
@@ -289,6 +290,7 @@ def _orchestrator(stack, placer, product_info=None, freight=None):
         order_placer=placer,
         product_info=product_info,
         freight_quoter=freight,
+        cost_composer=cost_composer,
     )
 
 
@@ -662,3 +664,95 @@ class TestIdempotentRetry:
         assert result.freight_cents == 0
         assert result.landed_cost_cents == 1200      # product only, known
         assert result.realized_margin_cents == 950   # catalog == paid
+
+
+class TestAcquisitionComposition:
+    """The USD→BRL ground: FX + spread + transfer + import as VISIBLE
+    layers on the order row (core.costs through the orchestrator)."""
+
+    def test_usd_cost_lands_in_brl_with_every_layer(self, stack):
+        """ds.order.create answers USD; the books speak BRL. The
+        composed landed converts with the live-rate and adds the
+        fees — persisted cent by cent."""
+        from decimal import Decimal as D
+
+        from mape.core.costs import AcquisitionCost
+
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def placer(params):
+            # the supplier charged US$ 8.00 (order_amount in USD)
+            return {"order_id": "AE-FX-1", "order_amount": "8.00"}
+
+        def composer(supplier_cents, freight_cents):
+            return AcquisitionCost(
+                product_supplier_cents=supplier_cents,
+                supplier_currency="USD",
+                freight_cents=freight_cents,
+                transfer_fee_cents=1500,
+                fx_rate=D("5.50"), fx_spread_percent=D("1"),
+                market_currency="BRL",
+            )
+
+        def freight(pid, q, prov, sku_id=""):
+            return {"code": "CAINIAO_STD", "freight_cents": 2000}
+
+        result = _orchestrator(
+            stack, placer, cost_composer=composer,
+            freight=freight,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+        ).fulfill("DS-1", ADDRESS)
+        assert result.supplier_order_id == "AE-FX-1"
+        # product: 8.00 × 5.50 × 1.01 = R$ 44.44
+        assert result.supplier_cost_cents == 4444
+        # 44.44 + 20.00 (freight) + 15.00 (transfer) = R$ 79.44
+        assert result.landed_cost_cents == 7944
+
+        order = stack["orders"].find_by_external_id("DS-1")
+        assert order.fx_rate == "5.50"
+        assert order.transfer_fee_cents == 1500
+        assert order.fx_fee_cents == 44  # the visible spread layer
+        assert order.destination_currency == "BRL"
+
+    def test_fx_down_after_placement_exposes_the_gap_never_crashes(self, stack):
+        """The order PLACED and then the FX went down: no crash, no
+        invented rate — the raw amount lands with fx_rate='' and the
+        trace tells the truth."""
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def placer(params):
+            return {"order_id": "AE-FX-2", "order_amount": "9.00"}
+
+        def composer(supplier_cents, freight_cents):
+            from mape.market.fx import ConversionUnavailable
+
+            raise ConversionUnavailable("no live rate, no cache")
+
+        result = _orchestrator(
+            stack, placer, cost_composer=composer,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+        ).fulfill("DS-1", ADDRESS)
+        assert result.supplier_order_id == "AE-FX-2"
+        # raw fallback: the supplier amount + no conversion
+        assert result.supplier_cost_cents == 900
+        order = stack["orders"].find_by_external_id("DS-1")
+        assert order.fx_rate == ""  # the EXPOSED gap
+        assert order.supplier_order_id == "AE-FX-2"  # placement survived
+
+    def test_without_composer_the_legacy_math_stays(self, stack):
+        """Simulation/same-currency paths: no composer, no behavior
+        change — the ground moves nothing it did not promise."""
+        stack["products"].save(_product("MUG-01"))
+        stack["orders"].save(_verified_order())
+
+        def placer(params):
+            return {"order_id": "AE-9", "order_amount": "10.00"}
+
+        result = _orchestrator(
+            stack, placer,
+            product_info=lambda pid, sku_id="": {"available_stock": 5},
+        ).fulfill("DS-1", ADDRESS)
+        assert result.supplier_cost_cents == 1000
+        assert result.landed_cost_cents == 1000

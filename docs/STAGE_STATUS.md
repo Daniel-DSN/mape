@@ -59,7 +59,42 @@ Prova viva (2026-10-09):
   promos/products como lista direta) — parsers tolerantes + testes
   com os DOIS shapes
 
-## Etapa: AUTOMAÇÃO DA AUTENTICAÇÃO — estado final (2026-10-09, noite)
+## Etapa: CUSTO DE AQUISIÇÃO REAL — chão preparado (2026-10-09, noite)
+
+A cadeia de aquisição agora tem TODAS as camadas do mundo real, cada
+uma VISÍVEL e auditável (o pedido AE cobra USD — lei do doc FAQ 1640;
+os livros falam BRL):
+
+- **core/costs.py** (puro + 8 testes): `AcquisitionCost` compõe
+  produto (USD) × câmbio VIVO (FxService — AwesomeAPI, prova:
+  1 USD = R$ 4,9961) + spread de conversão + tarifa fixa de
+  transferência + frete real + importação → LANDED honesto. Sem taxa
+  = recusa (nunca inventar); moeda igual = sem conversão
+- **Orders**: +4 colunas persistidas (`fx_rate`, `fx_fee_cents`,
+  `transfer_fee_cents`, `import_charges_cents`) via evolução de
+  schema; mapeadas no repo (insert/update/read); no contrato
+  (StoredOrder)
+- **Orquestrador**: port `cost_composer` injetado no modo --real;
+  câmbio caindo DEPOIS do pedido → fallback que EXPOE a lacuna
+  (fx_rate=''), nunca inventa, nunca crasha (2 testes)
+- **Contabilidade**: contas novas (FX_FEE/TRANSFER_FEE/IMPORT_TAX
+  _EXPENSE) + `posting_acquisition` (partidas dobradas, ΣD=ΣC
+  provado) + DRE com linha "Câmbio+tarifas" quando existir
+- **Config**: `MAPE_FX_SPREAD_PERCENT`, `MAPE_TRANSFER_FEE_CENTS`
+  no .env.example
+
+### O que preenche o chão (próximos passos naturais)
+- [ ] Dono seta os valores REAIS de spread/tarifa do seu banco/cartão
+      no `.env` (e a fonte: cartão internacional tem IOF — decidir se
+      entra como spread ou como TAX_EXPENSE)
+- [ ] `estimated_import_charges` do ds.product.get capturado no
+      real_product_info → camada import_charges automática
+- [ ] `posting_acquisition` LIGADO ao fluxo (postar no momento do
+      --real) + período fiscal (Simples/MEI) como TAX_EXPENSE no DRE
+- [ ] Imposto de importação real BR (regra dos US$50/60% ICMS...)
+      quando o regime mudar — o lugar nasce primeiro, a lei depois
+
+## Etapa: AUTOMAÇÃO DA AUTENTICAÇÃO — estado final (2026-10-09)
 
 ### A lei matemática (descoberta empírica, medida ao vivo)
 App em TESTE: janela do refresh_token = **48h ABSOLUTAS** (renovou agora →

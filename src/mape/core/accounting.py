@@ -60,6 +60,17 @@ class Account(str, Enum):
     RETURN_LOSS = "return_loss"
     """Damage from returns (non-resellable goods, lost fees) — debit."""
 
+    FX_FEE_EXPENSE = "fx_fee_expense"
+    """The bank/card conversion spread on supplier payments — debit."""
+
+    TRANSFER_FEE_EXPENSE = "transfer_fee_expense"
+    """The FIXED cost of MOVING money to the supplier (wire/
+    Payoneer/boleto) — debit."""
+
+    IMPORT_TAX_EXPENSE = "import_tax_expense"
+    """Import duties/taxes paid at destination (AE's
+    estimated_import_charges) — debit."""
+
 
 _DEBIT_NATURE = {
     Account.CASH: True,
@@ -70,6 +81,9 @@ _DEBIT_NATURE = {
     Account.SHIPPING_EXPENSE: True,
     Account.TAX_EXPENSE: True,
     Account.RETURN_LOSS: True,
+    Account.FX_FEE_EXPENSE: True,
+    Account.TRANSFER_FEE_EXPENSE: True,
+    Account.IMPORT_TAX_EXPENSE: True,
     Account.REVENUE: False,
 }
 
@@ -182,6 +196,49 @@ def posting_sale(breakdown, sku: str) -> Posting:
             (Account.RECEIVABLE, channel_fees),
             (Account.RECEIVABLE, shipping_absorbed),
         ],
+    )
+
+
+def posting_acquisition(
+    product_cents: int,
+    freight_cents: int,
+    fx_fee_cents: int = 0,
+    transfer_fee_cents: int = 0,
+    import_tax_cents: int = 0,
+    order_id: str = "",
+) -> Posting:
+    """The acquisition posting: the supplier chain gets PAID.
+
+    The dropship order's real costs leave the account — every layer
+    with its own address (the landed total is never a single blob):
+
+      Debit  COST_OF_GOODS         the product (converted, books' ccy)
+      Debit  SHIPPING_EXPENSE      the REAL quoted freight
+      Debit  FX_FEE_EXPENSE        the conversion spread (câmbio)
+      Debit  TRANSFER_FEE_EXPENSE  the bank/wire fixed fee
+      Debit  IMPORT_TAX_EXPENSE    duties paid at destination
+      Credit CASH                  the landed total
+
+    Balance proof: debits = product + freight + fees = landed
+                   credits = landed ✓
+    """
+    landed = (
+        product_cents + freight_cents
+        + fx_fee_cents + transfer_fee_cents + import_tax_cents
+    )
+    debits = [(Account.COST_OF_GOODS, product_cents)]
+    if freight_cents:
+        debits.append((Account.SHIPPING_EXPENSE, freight_cents))
+    if fx_fee_cents:
+        debits.append((Account.FX_FEE_EXPENSE, fx_fee_cents))
+    if transfer_fee_cents:
+        debits.append((Account.TRANSFER_FEE_EXPENSE, transfer_fee_cents))
+    if import_tax_cents:
+        debits.append((Account.IMPORT_TAX_EXPENSE, import_tax_cents))
+    return Posting.build(
+        f"acquisition {order_id}".strip(),
+        debits=debits,
+        credits=[(Account.CASH, landed)],
     )
 
 
@@ -313,10 +370,26 @@ class IncomeStatement:
     payment_fee_cents: int = 0
     return_loss_cents: int = 0
     tax_cents: int = 0
+    fx_fee_cents: int = 0
+    """The conversion spread on supplier payments (câmbio)."""
+    transfer_fee_cents: int = 0
+    """The bank cost of MOVING money to the supplier."""
+    import_tax_cents: int = 0
+    """Import duties/taxes paid at destination."""
 
     @property
     def gross_profit_cents(self) -> int:
         return self.revenue_cents - self.cost_of_goods_cents
+
+    @property
+    def acquisition_fee_cents(self) -> int:
+        """The world's cut on the acquisition chain: câmbio + tarifas
+        bancárias + importação — one visible DRE line."""
+        return (
+            self.fx_fee_cents
+            + self.transfer_fee_cents
+            + self.import_tax_cents
+        )
 
     @property
     def net_profit_cents(self) -> int:
@@ -328,6 +401,9 @@ class IncomeStatement:
             - self.payment_fee_cents
             - self.return_loss_cents
             - self.tax_cents
+            - self.fx_fee_cents
+            - self.transfer_fee_cents
+            - self.import_tax_cents
         )
 
     @property
@@ -359,6 +435,9 @@ def income_statement(postings: list[Posting]) -> IncomeStatement:
         payment_fee_cents=account_balance(postings, Account.PAYMENT_FEE_EXPENSE),
         return_loss_cents=account_balance(postings, Account.RETURN_LOSS),
         tax_cents=account_balance(postings, Account.TAX_EXPENSE),
+        fx_fee_cents=account_balance(postings, Account.FX_FEE_EXPENSE),
+        transfer_fee_cents=account_balance(postings, Account.TRANSFER_FEE_EXPENSE),
+        import_tax_cents=account_balance(postings, Account.IMPORT_TAX_EXPENSE),
     )
 
 

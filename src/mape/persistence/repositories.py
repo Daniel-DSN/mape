@@ -201,7 +201,8 @@ class SqliteOrderRepository(_BaseRepo):
                     landed_cost_cents, realized_margin_cents,
                     issue_status, frozen_status, fund_status,
                     fulfillment_state, payment_state,
-                    tracking_number, tracking_carrier, tracking_status, tracked_at)
+                    tracking_number, tracking_carrier, tracking_status, tracked_at,
+                    fx_rate, fx_fee_cents, transfer_fee_cents, import_charges_cents)
                 VALUES (:external_order_id, :channel, :sku, :quantity,
                     :unit_price_cents, :commission_cents, :buyer_paid_shipping_cents,
                     :verdict, :real_margin_cents, :fraud_flagged, :tenant_id,
@@ -211,7 +212,8 @@ class SqliteOrderRepository(_BaseRepo):
                     :landed_cost_cents, :realized_margin_cents,
                     :issue_status, :frozen_status, :fund_status,
                     :fulfillment_state, :payment_state,
-                    :tracking_number, :tracking_carrier, :tracking_status, :tracked_at)
+                    :tracking_number, :tracking_carrier, :tracking_status, :tracked_at,
+                    :fx_rate, :fx_fee_cents, :transfer_fee_cents, :import_charges_cents)
                 ON CONFLICT(external_order_id) DO UPDATE SET
                     verdict=:verdict, real_margin_cents=:real_margin_cents,
                     sku_id=:sku_id,
@@ -232,7 +234,11 @@ class SqliteOrderRepository(_BaseRepo):
                     tracking_number=:tracking_number,
                     tracking_carrier=:tracking_carrier,
                     tracking_status=:tracking_status,
-                    tracked_at=:tracked_at
+                    tracked_at=:tracked_at,
+                    fx_rate=:fx_rate,
+                    fx_fee_cents=:fx_fee_cents,
+                    transfer_fee_cents=:transfer_fee_cents,
+                    import_charges_cents=:import_charges_cents
             """), self._order_params(order))
 
     def update_fulfillment(self, external_order_id: str, **fields) -> None:
@@ -259,6 +265,8 @@ class SqliteOrderRepository(_BaseRepo):
             "fulfillment_state", "payment_state",
             "tracking_number", "tracking_carrier", "tracking_status",
             "tracked_at",
+            "fx_rate", "fx_fee_cents", "transfer_fee_cents",
+            "import_charges_cents",
         )
         updates = {k: v for k, v in fields.items() if k in allowed}
         if not updates:
@@ -305,6 +313,10 @@ class SqliteOrderRepository(_BaseRepo):
             "tracking_carrier": order.tracking_carrier,
             "tracking_status": order.tracking_status,
             "tracked_at": order.tracked_at,
+            "fx_rate": order.fx_rate,
+            "fx_fee_cents": order.fx_fee_cents,
+            "transfer_fee_cents": order.transfer_fee_cents,
+            "import_charges_cents": order.import_charges_cents,
         }
 
     def find_by_external_id(self, external_id: str) -> StoredOrder | None:
@@ -391,6 +403,10 @@ class SqliteOrderRepository(_BaseRepo):
             tracking_carrier=col("tracking_carrier"),
             tracking_status=col("tracking_status"),
             tracked_at=col("tracked_at"),
+            fx_rate=col("fx_rate"),
+            fx_fee_cents=col_int("fx_fee_cents"),
+            transfer_fee_cents=col_int("transfer_fee_cents"),
+            import_charges_cents=col_int("import_charges_cents"),
         )
 
 

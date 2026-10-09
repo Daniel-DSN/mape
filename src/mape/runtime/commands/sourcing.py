@@ -676,7 +676,7 @@ def cmd_dropship(args) -> int:
         SqliteOrderRepository, SqliteProductRepository,
         create_engine_from_config, run_migrations,
     )
-    from ..runtime.dropship import DropshipOrchestrator
+    from ...runtime.dropship import DropshipOrchestrator
 
     if not args.order_id:
         print("Usage: python -m mape dropship --order-id ORDER-123 [--real]")
@@ -820,6 +820,47 @@ def cmd_dropship(args) -> int:
 
         real_freight_quoter = freight_quoter_for(client, market_of(country))
 
+        # The acquisition composition: ds.order.create charges USD (doc
+        # FAQ 1640), the books speak the market currency. LIVE fx via
+        # FxService (never invented — unavailable = the flow refuses
+        # composition, the order still places with the raw supplier
+        # amount visible), spread/transfer/import layers from config.
+        from ...market.fx import FxService
+        from ...core.costs import AcquisitionCost
+
+        market_ctx = market_of(country)
+        env_all = load_env()
+        fx_service = FxService()
+
+        def real_cost_composer(supplier_cents: int, freight_cents: int):
+            supplier_currency = "USD"  # doc: pay_currency stays USD
+            if supplier_currency == market_ctx.currency:
+                return AcquisitionCost(
+                    product_supplier_cents=supplier_cents,
+                    supplier_currency=supplier_currency,
+                    freight_cents=freight_cents,
+                    market_currency=market_ctx.currency,
+                )
+            # FX down → FxService raises ConversionUnavailable → the
+            # orchestrator catches it and EXPOSES the gap (fx_rate=''
+            # on the row) — a rate is never invented (lei do FxService)
+            quote = fx_service.rate(supplier_currency, market_ctx.currency)
+            from decimal import Decimal as D
+
+            return AcquisitionCost(
+                product_supplier_cents=supplier_cents,
+                supplier_currency=supplier_currency,
+                freight_cents=freight_cents,
+                market_currency=market_ctx.currency,
+                fx_rate=quote.rate,
+                fx_spread_percent=D(
+                    env_all.get("MAPE_FX_SPREAD_PERCENT", "0") or "0"
+                ),
+                transfer_fee_cents=int(
+                    env_all.get("MAPE_TRANSFER_FEE_CENTS", "0") or 0
+                ),
+            )
+
         order_placer = real_supplier_order
         print("  → REAL MODE: freight → product.get → ds.order.create (GOP)")
     else:
@@ -840,6 +881,9 @@ def cmd_dropship(args) -> int:
         order_placer=order_placer,
         product_info=real_product_info,
         freight_quoter=real_freight_quoter,
+        cost_composer=(
+            real_cost_composer if getattr(args, "real", False) else None
+        ),
     )
 
     # country/province/city/address are REQUIRED by ds.order.create
@@ -857,6 +901,12 @@ def cmd_dropship(args) -> int:
     }
 
     result = orchestrator.fulfill(args.order_id, address)
+    if result and result.status == "failed":
+        # An honest ✗: a failed result is TRUTHY — printing ✓ here
+        # lied about a real failure (the incomplete-address case ran
+        # as a fake success in the wild).
+        print(f"\n  ✗ Order {args.order_id}: {result.reason}")
+        return 1
     if result:
         from ...core.money import from_cents
         print(f"\n  ✓ Order {args.order_id} → AliExpress "

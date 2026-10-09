@@ -161,6 +161,13 @@ ORDER_FLOW_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("orders", "tracking_carrier", "TEXT NOT NULL DEFAULT ''"),
     ("orders", "tracking_status", "TEXT NOT NULL DEFAULT ''"),
     ("orders", "tracked_at", "TEXT NOT NULL DEFAULT ''"),
+    # The acquisition chain's visible layers (2026-10-09): FX
+    # conversion, bank transfer, import charges — each layer a
+    # column, margins auditable cent by cent
+    ("orders", "fx_rate", "TEXT NOT NULL DEFAULT ''"),
+    ("orders", "fx_fee_cents", "INTEGER NOT NULL DEFAULT 0"),
+    ("orders", "transfer_fee_cents", "INTEGER NOT NULL DEFAULT 0"),
+    ("orders", "import_charges_cents", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 

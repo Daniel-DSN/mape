@@ -131,15 +131,19 @@ def test_keys(
     except AliexpressApiError as exc:
         message = str(exc).lower()
         code = exc.code or ""
+        # the RAW answer rides every verdict — an IP-whitelist refusal
+        # and an unknown key are DIFFERENT diseases that both mention
+        # "app key"; the raw code/message is the diagnosis
         if "app" in message and "key" in message:
             return ProbeResult(
                 keys_valid=False, code=code,
-                verdict="app key desconhecido pela plataforma",
+                verdict=f"app key desconhecido/possível whitelist de IP "
+                        f"(resposta crua: {exc})"[:200],
             )
         if "sign" in message or "signature" in message:
             return ProbeResult(
                 keys_valid=False, code=code,
-                verdict="app secret incorreto (assinatura não bate)",
+                verdict=f"app secret incorreto (resposta crua: {exc})"[:200],
             )
         if "code" in message:
             # "invalid/expired/used code" — the sign passed, only the

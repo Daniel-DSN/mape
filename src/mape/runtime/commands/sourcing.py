@@ -1929,6 +1929,9 @@ def cmd_ae_order_cancel(args) -> int:
             ctx = p.chromium.launch_persistent_context(
                 str(_system_chrome_dir()), channel="chrome",
                 headless=False,
+                # 2.2GB of real profile + session restore: the default
+                # 180s pipe handshake loses the race on cold start
+                timeout=600_000,
                 args=["--no-first-run", "--no-default-browser-check"])
             pg = ctx.pages[0] if ctx.pages else ctx.new_page()
             pg.goto(url, wait_until="domcontentloaded", timeout=60000)
@@ -1940,10 +1943,16 @@ def cmd_ae_order_cancel(args) -> int:
             while "CANCEL" not in platform_status() and _time.time() < deadline:
                 try:
                     pg.evaluate("""() => {
+                        // cancelar (qualquer variante curta: "Cancel",
+                        // "Cancel Order", "Cancelar", "Cancelar pedido")
+                        // + o modal de confirmação (confirm/ok/enviar/sim)
+                        const needles =
+                            /^(cancel.{0,14}|confirm(ar)?|ok|submit|enviar|sim)$/i;
                         for (const el of document.querySelectorAll(
                                 'button, a, div[role=button], span')) {
                             const t = (el.innerText || '').trim();
-                            if (el.offsetWidth && /^cancel( order|ar)?$/i.test(t)) {
+                            if (el.offsetWidth && t.length <= 25
+                                    && needles.test(t)) {
                                 el.click(); return true;
                             }
                         }

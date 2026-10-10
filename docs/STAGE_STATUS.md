@@ -43,6 +43,16 @@ feito com partidas explícitas e auditáveis:
   vivo (19/65 cookies, journal descartado); agora a backup API do
   SQLite lê main+journal coerentes (65/65) — o auth --browser também
   se beneficia
+- **Decisão final do dono (2026-10-10): ZERO ESFORÇO** — a janela de
+  pagamento expira sozinha: pay_timeout_second=86400 → expira
+  **2026-10-11 01:04**; a plataforma cancela, sem cobrança
+- **CRON OPERACIONAL INSTALADO** (crontab, log em data/cron.log):
+  - 08:00 e 20:00: `refresh-aliexpress` (keep-alive do access na
+    janela de 48h; quando ela morrer, o log mostrará e o re-auth
+    2-cliques cobre — o LAUNCH é a cura permanente)
+  - 02:30: `ae-order-cancel` da ordem (porta honesta: até a
+    expiração loga "ainda vivo"; DEPOIS confirma o CANCEL e fecha
+    sozinho — idempotente)
 - Ordem real 8214860837765079: livros já desfeitos manualmente;
   cancelamento na plataforma = 1 clique no app (ou --system-profile
   com Chrome fechado, eu rodo)

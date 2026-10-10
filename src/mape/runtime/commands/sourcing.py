@@ -1611,6 +1611,13 @@ def cmd_listing_qualifications(args) -> int:
 
 
 
+def flow_orders_find(engine, external_id: str):
+    """One honest read of the order row — shared by the poll's glues."""
+    from ...persistence.repositories import SqliteOrderRepository
+
+    return SqliteOrderRepository(engine).find_by_external_id(external_id)
+
+
 def _reconcile_real_amount(
     engine, external_id: str, ae_order_id: str, amount_raw,
 ) -> None:
@@ -1785,6 +1792,26 @@ def cmd_dropship_status(args) -> int:
         verdict = flow.sync_tracking(external_id)
         if verdict is not None:
             print(f"  persisted:  {verdict.detail}")
+
+        # THE ML GLUE: when the sale came from ML (ME2), the tracking
+        # climbs back to the buyer's order — the sale's cycle closes
+        # (dropship placed it; ML's tracking tells the buyer).
+        try:
+            order_row = flow_orders_find(engine, external_id)
+            if (order_row is not None
+                    and (order_row.channel or "") == "mercadolivre"
+                    and order_row.tracking_number):
+                from .ml_sales import _ml_client, push_ml_tracking
+
+                ml_client, _ = _ml_client()
+                msg = push_ml_tracking(
+                    ml_client, external_id,
+                    order_row.tracking_number,
+                    order_row.tracking_carrier or "",
+                )
+                print(f"  ML: {msg}")
+        except Exception as exc:  # noqa: BLE001 — nunca mata o poll
+            print(f"  ! ML tracking: {str(exc)[:90]}")
 
         # THE BOOKS TRUE-UP: order.get's amount is the REAL charge —
         # the placement-time composition was the best live estimate.

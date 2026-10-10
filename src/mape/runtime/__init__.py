@@ -16,6 +16,7 @@ from .commands import order_risk as _order_risk
 from .commands import auth as _auth
 from .commands import sales as _sales
 from .commands import sourcing as _sourcing
+from .commands import ml_sales as _ml_sales
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -98,6 +99,21 @@ def main(argv: list[str] | None = None) -> int:
                             dest="system_profile",
                             help="Abre o Chrome REAL no pedido e clica "
                             "cancelar (Chrome precisa estar FECHADO)")
+    publish_ml = sub.add_parser(
+        "publish-ml", help="Publica um produto do catálogo no ML (preço "
+        "resolvido pela fórmula, ME2, dropship)",
+    )
+    publish_ml.add_argument("--sku", default=None, help="SKU AE-<produto>")
+    publish_ml.add_argument("--dry-run", action="store_true",
+                            help="Monta o payload e NÃO publica")
+    scan_ml = sub.add_parser(
+        "scan-ml", help="Varre os pools de tendência AE → shortlist "
+        "publicável (nacionais primeiro, baixa devolução)",
+    )
+    scan_ml.add_argument("--limit", type=int, default=40,
+                         help="Máximo de candidatos (default 40)")
+    scan_ml.add_argument("--per-pool", type=int, default=5,
+                          help="Amostra por pool (default 5)")
 
     pay_parser = sub.add_parser(
         "dropship-pay",
@@ -530,6 +546,8 @@ def main(argv: list[str] | None = None) -> int:
         "dropship": _sourcing.cmd_dropship,
         "dropship-status": _sourcing.cmd_dropship_status,
         "ae-order-cancel": _sourcing.cmd_ae_order_cancel,
+        "publish-ml": _ml_sales.cmd_publish_ml,
+        "scan-ml": _ml_sales.cmd_scan_ml,
         "dropship-pay": _sourcing.cmd_dropship_pay,
         "schedule": _admin.cmd_schedule,
         "report": _admin.cmd_report,

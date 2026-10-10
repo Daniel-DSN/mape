@@ -96,6 +96,18 @@ class GatewayClient:
         self._budget.consume()
         return self._request("POST", path, json_body=json_body)
 
+    def put(self, path: str, json_body: dict | None = None) -> Any:
+        """PUT with auth injection — status changes (closing a
+        listing), stock/price edits: side effects, never cached."""
+        self._budget.consume()
+        return self._request("PUT", path, json_body=json_body)
+
+    def delete(self, path: str) -> Any:
+        """DELETE with auth injection — closing a listing is a side
+        effect too: never cached, budget consumed."""
+        self._budget.consume()
+        return self._request("DELETE", path)
+
     def protection_status(self) -> dict:
         """How much budget is left, how many entries cached."""
         return {

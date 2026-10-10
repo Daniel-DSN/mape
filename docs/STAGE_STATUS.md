@@ -3,6 +3,49 @@
 > Primeiro arquivo a ler, último a escrever. Toda sessão atualiza
 > este estado ao final de cada bloco (regra anti-círculo do AGENTS.md).
 
+Atualizado: 2026-10-10 (noite) · Suite: **1450 passed** · Bloqueios: **0**
+
+## 🏪 A LOJA ML ESTÁ NO AR (2026-10-10)
+
+**Decisão do dono**: revenda via Mercado Livre PF (CPF) + dropship AE
+(o único canal que casa identidade-grátis + capital-zero + modelo).
+AE-seller esquecido (exige MEI ~R$80/mês — voltar quando a margem
+provar). Shopee descartada (logística fechada doméstica × dropship).
+
+**O que está vivo AGORA**:
+- **17-19 anúncios ATIVOS** no ML (primeiro: MLB7784446054 caneca
+  R$57,23; lote de 24 publicados, 4 fechados por comportas honestas:
+  2 forbidden da própria ML, peruca + cosmético fugidos do gate —
+  hints ampliados + teto MAPE_ML_MAX_LANDED_CENTS=R$300 instalados)
+- O schema NOVO da API de itens descoberto campo a campo ao vivo:
+  family_name (substitui title) + condition + attributes com o trio
+  BRAND/MANUFACTURER/MODEL + catalog_required por categoria
+  (responder com verdade parseada do título ou PULAR o produto)
+- Preço = FÓRMULA (landed × câmbio vivo + taxa ML configurável +
+  piso 15%) — nunca copiado (busca ML fechada p/ apps: 403 medido)
+- Scanner: 124 pools varridos, ShipFromBR primeiro, famílias de alta
+  devolução rejeitadas no gate
+- Gateway ML completo: put()/delete() + multiget com envelope
+- Tracking glue: venda ML → dropship AE → dropship-status --external-id
+  → tracking sobe pro ML sozinho (3 formas tentadas, erros íntegros)
+- Comandos: publish-ml (dry-run incluso) + scan-ml
+
+**Ciclos que fecham sozinhos quando a 1ª venda chegar**:
+webhook ML → 9 leis → veredito → dropship AE (provenado) → tracking
+push (cola acima) → DRE honesto (aquisição reconciliada com amount
+real). A taxa ML REAL da 1ª venda corrige MAPE_ML_FEE_TABLE no .env.
+
+### Pós-boot (a máquina foi DESLIGADA por ordem do dono)
+- cron retoma sozinho (refresh-aliexpress 2x/dia; ae-order-cancel
+  diário confirma a expiração da ordem 8214860837765079)
+- janela refresh AE: expira ~2026-10-11 noite → re-auth 2 cliques
+  (auth-aliexpress --browser) na próxima sessão; LAUNCH = cura
+- responder perguntas/compras no ML (app) mantém a loja saudável
+
+
+> Primeiro arquivo a ler, último a escrever. Toda sessão atualiza
+> este estado ao final de cada bloco (regra anti-círculo do AGENTS.md).
+
 Atualizado: 2026-10-10 · Suite: **1431 passed** · Bloqueios: **0**
 
 ## 🎯 CICLO PONTA A PONTA REAL: ✅ CONCLUÍDO e DESFEITO POR DECISÃO

@@ -87,6 +87,17 @@ def main(argv: list[str] | None = None) -> int:
     status_parser.add_argument("--wait", type=int, default=0,
                                help="Seconds to wait for AE to index the "
                                     "new order (polls every 5s; doc ~10s)")
+    cancel_ae = sub.add_parser(
+        "ae-order-cancel",
+        help="Cancel a placed AE order: books unwind + (com "
+        "--system-profile e Chrome fechado) o clique de cancelar",
+    )
+    cancel_ae.add_argument("--order-id", default=None,
+                            help="NOSSA ordem (external_order_id)")
+    cancel_ae.add_argument("--system-profile", action="store_true",
+                            dest="system_profile",
+                            help="Abre o Chrome REAL no pedido e clica "
+                            "cancelar (Chrome precisa estar FECHADO)")
 
     pay_parser = sub.add_parser(
         "dropship-pay",
@@ -518,6 +529,7 @@ def main(argv: list[str] | None = None) -> int:
         "source-aliexpress": _sourcing.cmd_source_aliexpress,
         "dropship": _sourcing.cmd_dropship,
         "dropship-status": _sourcing.cmd_dropship_status,
+        "ae-order-cancel": _sourcing.cmd_ae_order_cancel,
         "dropship-pay": _sourcing.cmd_dropship_pay,
         "schedule": _admin.cmd_schedule,
         "report": _admin.cmd_report,

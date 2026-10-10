@@ -79,9 +79,12 @@ def seed_profile_from_system_chrome(profile: Path) -> int:
     """Copy the live session files into the automation profile.
 
     Returns how many items were copied. The user's Chrome can stay
-    OPEN — we copy, we never lock the original profile. Chrome keeps
-    recent writes in memory, so sessions from the last few minutes
-    may not have landed yet: when in doubt, close Chrome first.
+    OPEN — we copy, we never lock the original profile.
+
+    The Cookies file is SQLite LIVE: a plain cp tears it (the
+    unflushed journal gets discarded on the copy — 19 of 65 cookies
+    arrived, the session died at the login wall). The SQLite backup
+    API reads main+journal COHERENTLY instead.
     """
     source = _system_chrome_dir() / "Default"
     if not source.exists():
@@ -93,18 +96,36 @@ def seed_profile_from_system_chrome(profile: Path) -> int:
         if not src.exists():
             continue
         try:
-            if src.is_dir():
+            if name == "Cookies":
+                import sqlite3
+
+                dst = profile / "Default" / "Cookies"
+                if dst.exists():
+                    dst.unlink()
+                src_conn = sqlite3.connect(f"file:{src}?immutable=0", uri=True)
+                dst_conn = sqlite3.connect(str(dst))
+                with dst_conn:
+                    src_conn.backup(dst_conn)
+                src_conn.close()
+                dst_conn.close()
+                # the journal is transient state, not portable truth
+                stale_journal = profile / "Default" / "Cookies-journal"
+                if stale_journal.exists():
+                    stale_journal.unlink()
+                copied += 1
+            elif src.is_dir():
                 import shutil
 
                 dst = profile / "Default" / name
                 if dst.exists():
                     shutil.rmtree(dst, ignore_errors=True)
                 shutil.copytree(src, dst)
+                copied += 1
             else:
                 import shutil
 
                 shutil.copy2(src, profile / "Default" / name)
-            copied += 1
+                copied += 1
         except OSError:
             continue  # locked/half-written: skip, never crash the auth
     return copied

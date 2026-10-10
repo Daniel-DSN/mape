@@ -563,3 +563,33 @@ def posting_fulfillment_reversal(
         debits=[(Account.INVENTORY, catalog_cost_cents)],
         credits=[(Account.COST_OF_GOODS, catalog_cost_cents)],
     )
+
+
+def posting_purchase_cancellation(order_id: str, acquisition_cents: int) -> Posting:
+    """The purchase is undone — the books follow reality.
+
+    An unpaid, cancelled supplier order never moved money: the
+    acquisition entries (estimate + adjustment) reverse here in one
+    place:
+
+      Debit  CASH           acquisition total  (the money stays)
+      Credit COST_OF_GOODS  acquisition total  (the cost never existed)
+    """
+    return Posting.build(
+        f"order cancellation {order_id}".strip(),
+        debits=[(Account.CASH, acquisition_cents)],
+        credits=[(Account.COST_OF_GOODS, acquisition_cents)],
+    )
+
+
+def posting_sale_refund(order_id: str, revenue_cents: int) -> Posting:
+    """The sale unwinds — the buyer's money goes back.
+
+      Debit  REVENUE  revenue   (it is no longer revenue)
+      Credit CASH     revenue   (the refund)
+    """
+    return Posting.build(
+        f"sale cancellation {order_id}".strip(),
+        debits=[(Account.REVENUE, revenue_cents)],
+        credits=[(Account.CASH, revenue_cents)],
+    )

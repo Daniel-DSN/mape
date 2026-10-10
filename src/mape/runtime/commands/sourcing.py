@@ -1867,3 +1867,132 @@ def cmd_dropship_pay(args) -> int:
     icon = "✓" if verdict.ok else "•"
     print(f"  {icon} {external_id}: {verdict.state} — {verdict.detail}")
     return 0 if verdict.ok else 1
+
+
+def cmd_ae_order_cancel(args) -> int:
+    """Cancel a placed AE order: books unwind ALWAYS, the platform
+    side with --system-profile (the REAL profile — Chrome CLOSED).
+
+    The cancel landscape (measured live, 2026-10-10):
+    - NO accessible cancel API exists for DS buyer orders (the corpus
+      cancels are seller-side + NO_ACCESS)
+    - a COPIED profile cannot cancel: the session is DEVICE-BOUND
+      (anti-hijack) — sensitive pages force re-login on a new device
+    - the REAL profile IS the valid device: --system-profile opens
+      the user's own Chrome at the order page and clicks Cancel
+
+    Order of truth: CONFIRM the platform cancel first (poll the
+    order status), THEN unwind the books — the ledger follows
+    reality, never the wish.
+    """
+    import json as _json
+    import time as _time
+
+    external_id = str(getattr(args, "order_id", "") or "").strip()
+    if not external_id:
+        print("Usage: python -m mape ae-order-cancel --order-id "
+              "PDV-... [--system-profile]")
+        return 1
+
+    from ...persistence import create_engine_from_config, run_migrations
+    from ...persistence.repositories import (
+        SqliteOrderRepository, SqlitePostingRepository,
+    )
+
+    engine = create_engine_from_config(
+        db_path=project_root() / "data" / "mape.db")
+    run_migrations(engine)
+    orders = SqliteOrderRepository(engine)
+    postings = SqlitePostingRepository(engine)
+    order = orders.find_by_external_id(external_id)
+    if order is None:
+        print(f"! ordem {external_id} não existe")
+        return 1
+    if not order.supplier_order_id:
+        print(f"! ordem {external_id} não tem pedido AliExpress")
+        return 1
+
+    client = aliexpress_client(require_tokens=False)
+
+    def platform_status() -> str:
+        result = client.get_order(order.supplier_order_id).get("result") or {}
+        return str(result.get("order_status") or "")
+
+    # 1) the platform side — only with the REAL profile (device truth)
+    status = platform_status()
+    if "CANCEL" not in status.upper() and getattr(args, "system_profile", False):
+        from ...runtime.commands.auth_browser import _system_chrome_dir
+        from playwright.sync_api import sync_playwright
+
+        url = ("https://www.aliexpress.com/p/order/index.html")
+        with sync_playwright() as p:
+            ctx = p.chromium.launch_persistent_context(
+                str(_system_chrome_dir()), channel="chrome",
+                headless=False,
+                args=["--no-first-run", "--no-default-browser-check"])
+            pg = ctx.pages[0] if ctx.pages else ctx.new_page()
+            pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+            pg.wait_for_timeout(8000)
+            print("Janela aberta na sua lista de pedidos.")
+            print("Se o botão não for clicado sozinho, clique CANCELAR "
+                  "no pedido", order.supplier_order_id)
+            deadline = _time.time() + 300
+            while "CANCEL" not in platform_status() and _time.time() < deadline:
+                try:
+                    pg.evaluate("""() => {
+                        for (const el of document.querySelectorAll(
+                                'button, a, div[role=button], span')) {
+                            const t = (el.innerText || '').trim();
+                            if (el.offsetWidth && /^cancel( order|ar)?$/i.test(t)) {
+                                el.click(); return true;
+                            }
+                        }
+                        return false;
+                    }""")
+                except Exception:
+                    pass
+                _time.sleep(3)
+            ctx.close()
+
+    status = platform_status()
+    if "CANCEL" not in status.upper():
+        print(f"! pedido {order.supplier_order_id} ainda {status!r} na "
+              "plataforma — livros NÃO desfeitos (a realidade manda).")
+        print("  sem --system-profile, o cancelamento é 1 clique no "
+              "app AliExpress; ou rode com --system-profile e Chrome "
+              "fechado.")
+        return 1
+
+    # 2) the books follow the confirmed reality (idempotent by
+    #    ledger descriptions)
+    from ...core.accounting import (
+        posting_purchase_cancellation, posting_sale_refund,
+    )
+    from ...core.contracts import StoredPosting
+
+    existing = {pp.description for pp in postings.list_all()}
+    lines = lambda posting: _json.dumps([
+        {"account": l.account.value, "amount": l.amount_cents,
+         "debit": l.is_debit} for l in posting.lines
+    ])
+
+    pc = posting_purchase_cancellation(
+        order.supplier_order_id, order.supplier_cost_cents or 0,
+    )
+    if pc.description not in existing and (order.supplier_cost_cents or 0):
+        postings.save(StoredPosting(
+            description=pc.description, lines_json=lines(pc)))
+        print(f"  + {pc.description} (COGS {order.supplier_cost_cents} revertido)")
+
+    sr = posting_sale_refund(external_id, order.unit_price_cents * order.quantity)
+    if sr.description not in existing and order.unit_price_cents:
+        postings.save(StoredPosting(
+            description=sr.description, lines_json=lines(sr)))
+        print(f"  + {sr.description} (reembolso "
+              f"{order.unit_price_cents * order.quantity}¢)")
+
+    orders.update_fulfillment(
+        external_id, fulfillment_state="cancelled", payment_state="")
+    print(f"✓ {external_id}: cancelado na plataforma ({status}), "
+          "livros desfeitos, ordem marcada cancelled")
+    return 0

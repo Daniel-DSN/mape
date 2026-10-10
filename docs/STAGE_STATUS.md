@@ -3,9 +3,49 @@
 > Primeiro arquivo a ler, último a escrever. Toda sessão atualiza
 > este estado ao final de cada bloco (regra anti-círculo do AGENTS.md).
 
-Atualizado: 2026-10-10 · Suite: **1424 passed** · Bloqueios: **0**
+Atualizado: 2026-10-10 · Suite: **1431 passed** · Bloqueios: **0**
 
-## 🎯 CICLO PONTA A PONTA REAL: ✅ CONCLUÍDO (2026-10-09/10)
+## 🎯 CICLO PONTA A PONTA REAL: ✅ CONCLUÍDO e DESFEITO POR DECISÃO
+
+Prova viva completa (2026-10-09/10): venda → veredito → frete real →
+verdade USD → câmbio vivo → **ordem AE 8214860837765079
+(PLACE_ORDER_SUCCESS, US$ 7,61)** → reconciliação do valor real
+(R$ 37,97) → COGS único honesto → DRE 47,44%.
+
+**Decisão do dono (2026-10-10): cancelar a compra.** O unwind foi
+feito com partidas explícitas e auditáveis:
+- "order cancellation 8214860837765079": Débito CASH 37,97 / Crédito
+  COGS 37,97 (não paga — o dinheiro nunca saiu)
+- "sale cancellation PDV-20261009133059-1": Débito REVENUE 89,90 /
+  Crédito CASH 89,90 (venda teste reembolsada)
+- ordem: fulfillment_state=cancelled (supplier_order_id PRESERVADO —
+  a auditoria conta a história)
+- DRE final: só a venda MUG original (28,00 / 4,00 / 14,29%),
+  balancete zerado — exatamente o pré-teste
+
+### Cancelamento AUTOMÁTICO: mapeado e implementado (2026-10-10)
+- **API**: não existe caminho acessível — todas as cancel do corpus
+  são seller-side + NO_ACCESS (medido ao vivo)
+- **Perfil COPIADO**: impossível — a sessão de comprador é vinculada
+  ao DISPOSITIVO (anti-hijack); páginas sensíveis forçam re-login em
+  dispositivo novo (testado com 65/65 cookies, headless e headful)
+- **Perfil REAL**: o caminho que funciona — novo comando
+  `mape ae-order-cancel --order-id X [--system-profile]`:
+  1. porta honesta: SÓ desfaz os livros com o cancelamento CONFIRMADO
+     na plataforma (poll primeiro — "a realidade manda", provado ao
+     vivo: recusou com o pedido ainda PLACE_ORDER_SUCCESS)
+  2. --system-profile: abre o Chrome REAL (fechado) na lista de
+     pedidos, clica cancelar automaticamente (JS click + poll até
+     CANCEL*), aí desfaz os livros
+  3. partidas puras: posting_purchase_cancellation +
+     posting_sale_refund (testadas, ΣD=ΣC)
+- **Bônus da batalha**: bug de semeadura morto — cp rasgava o SQLite
+  vivo (19/65 cookies, journal descartado); agora a backup API do
+  SQLite lê main+journal coerentes (65/65) — o auth --browser também
+  se beneficia
+- Ordem real 8214860837765079: livros já desfeitos manualmente;
+  cancelamento na plataforma = 1 clique no app (ou --system-profile
+  com Chrome fechado, eu rodo)
 
 **A provação viva** — venda PDV real (R$ 89,90 PIX, margem prevista
 R$ 55,11) → veredito proceed → frete real (CAINIAO_FULFILLMENT_STD

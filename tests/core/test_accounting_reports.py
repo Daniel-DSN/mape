@@ -211,3 +211,33 @@ class TestReconciliationPostings:
         tbs = list(trial_balance([posting]))
         assert sum(t.debit_total_cents for t in tbs) == \
             sum(t.credit_total_cents for t in tbs)
+
+
+class TestCancellationPostings:
+    """Compra e cancelamento automáticos — o unwind como partidas."""
+
+    def test_purchase_cancellation_keeps_the_cash(self):
+        from mape.core.accounting import (
+            posting_purchase_cancellation, Account,
+        )
+
+        posting = posting_purchase_cancellation("8214860837765079", 3797)
+        debits = [(l.account, l.amount_cents) for l in posting.lines if l.is_debit]
+        credits = [(l.account, l.amount_cents) for l in posting.lines if not l.is_debit]
+        # não paga: o dinheiro nunca saiu — volta pro caixa
+        assert debits == [(Account.CASH, 3797)]
+        assert credits == [(Account.COST_OF_GOODS, 3797)]
+
+    def test_sale_refund_returns_the_buyers_money(self):
+        from mape.core.accounting import (
+            posting_sale_refund, Account, trial_balance,
+        )
+
+        posting = posting_sale_refund("PDV-1", 8990)
+        debits = [(l.account, l.amount_cents) for l in posting.lines if l.is_debit]
+        credits = [(l.account, l.amount_cents) for l in posting.lines if not l.is_debit]
+        assert debits == [(Account.REVENUE, 8990)]
+        assert credits == [(Account.CASH, 8990)]
+        tbs = list(trial_balance([posting]))
+        assert sum(t.debit_total_cents for t in tbs) == \
+            sum(t.credit_total_cents for t in tbs)

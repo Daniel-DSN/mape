@@ -1991,7 +1991,12 @@ def cmd_ae_order_cancel(args) -> int:
             ctx.close()
 
     status = platform_status()
-    if "CANCEL" not in status.upper():
+    closed = ("CANCEL" in status.upper()
+              # an unpaid DS order that times out answers FINISH with
+              # end_reason PAYMENT_TIMEOUT_BUYER — measured live
+              # (2026-10-11): closed is closed
+              or status == "FINISH")
+    if not closed:
         print(f"! pedido {order.supplier_order_id} ainda {status!r} na "
               "plataforma — livros NÃO desfeitos (a realidade manda).")
         print("  sem --system-profile, o cancelamento é 1 clique no "

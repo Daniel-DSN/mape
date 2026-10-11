@@ -42,17 +42,6 @@ ponta operando em produção.
 6. Nunca rodar a suite sem `MAPE_TEST_MODE=1` (conftest já impõe); a
    suite nunca disca produção.
 
-## Supervisão contínua do port Go (desde 2026-10-11)
-
-O port Go (`~/Projetos/mape-go`) é supervisionado por
-`scripts/supervise_go.sh` (cron a cada 30min):
-- testa o HEAD commitado DELA num worktree isolado (nunca toca a
-  árvore de trabalho dela; WIP sujo é livre, HEAD verde é a regra)
-- log em `data/supervisao/{log.jsonl,last.txt}`; alertas de HEAD
-  quebrado entram no canal oficial `mape-go/HANDOFF.md`
-- o HANDOFF.md é o PROTOCOLO entre as casas: réplica ↔ réplica
-- quando o dono perguntar "como vai o Go?", ler `last.txt` e o log
-
 ## Verificação obrigatória (nesta ordem, ao final de todo bloco)
 
 ```bash

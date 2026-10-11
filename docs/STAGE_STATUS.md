@@ -5,6 +5,23 @@
 
 Atualizado: 2026-10-10 (noite) · Suite: **1450 passed** · Bloqueios: **0**
 
+## 🏪 LOJA ML: ESVAZIADA POR PEDIDO DO DONO (2026-10-11)
+
+- 23 anúncios fechados (todos; 2 sob moderação ML são imutáveis e
+  nunca ativaram — a própria ML os negará); registry com motivo por
+  item; caneca stage listed → settled
+- A estrutura fica PRONTA: publish-ml/scan-ml ressurtem quando o
+  dono quiser religar a loja (mesmo pipeline, mesmos comportas)
+
+## 🔌 AE RE-AUTH: O FLUXO MANUAL É O CAMINHO (2026-10-11)
+
+- O navegador automatizado é DETECTADO (vínculo de dispositivo +
+  anti-bot — Google/AE não completam login nele; dono confirmou ao
+  vivo). O fluxo oficial da casa: authorize URL na JANELA DO DONO →
+  2 cliques → code colado → 'auth-aliexpress --code' troca sozinho
+- Janela de refresh 48h NOVA (2026-10-11 ~08:30) + access 24h;
+  cron 08:00/20:00 mantém; próxima re-auth ~2026-10-13 (2 cliques)
+
 ## 🏪 A LOJA ML ESTÁ NO AR (2026-10-10)
 
 **Decisão do dono**: revenda via Mercado Livre PF (CPF) + dropship AE

@@ -1,5 +1,14 @@
 # Mape
 
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
+[![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-61dafb)](frontend/)
+[![Tests](https://img.shields.io/badge/tests-959%20passed-brightgreen)](#testes)
+
+**Real margin for every sale — marketplace or counter — with a verdict on whether the product lifecycle advances.**
+
+Mape is a margin and arbitrage system for Mercado Livre + AliExpress: it computes the true margin of each sale (fees, shipping, taxes, supplier cost) and decides by verdict whether the next lifecycle step advances: `PROCEED` / `RECHECK` / `QUARANTINE` / `DISCARD`. Backend in Python / FastAPI / SQLite with 959 tests; dashboard in React + TypeScript + Vite; it also handles dropshipping fulfillment and point-of-sale (PDV).
+
 > Uma fórmula, margens honestas, ciclo de vida do produto com checkpoint.
 
 O Mape calcula a margem real de cada venda (marketplace ou balcão) e decide,
